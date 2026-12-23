@@ -260,3 +260,23 @@ Round 1 above describes v1.
   **not opened**: IEEE journal papers, and no official open copy turned up in a web search. The Kim, Jo and Kim paper is
   **not opened**: it is cited by 2612.06673 as to appear, an arXiv title search and a web search did not find it, and
   its Zenodo artifact host is blocked in this session.
+
+## E1 weight level, P4 (RL) and C1 (SFT) from the same parent (2026-12-23)
+
+Data: `results/e1-weights-local/`. CPU, descriptive only: no rule or verdict rests on it. Intervals are bootstrap
+over 196 matrices and do not cover pair-to-pair variation.
+
+| Quantizer | P4 pi (RL) | P4 pi minus permuted | C1 pi (SFT) | C1 pi minus permuted |
+|---|---|---|---|---|
+| INT4 | 1.014 [1.009, 1.019] | +0.010 [+0.003, +0.017] | 1.000 [1.000, 1.000] | -0.000 [-0.000, +0.000] |
+| INT3 | 1.025 [1.011, 1.038] | +0.019 [-0.001, +0.038] | 1.000 [1.000, 1.000] | +0.000 [+0.000, +0.001] |
+| INT2 | 1.047 [1.009, 1.082] | +0.094 [+0.052, +0.134] | 0.996 [0.993, 1.000] | +0.018 [+0.014, +0.022] |
+| NVFP4 | 0.998 [0.994, 1.002] | -0.005 [-0.021, +0.009] | 0.998 [0.997, 1.000] | +0.003 [+0.002, +0.004] |
+
+- As on P1, no weight-level erasure (pi < 1 by a meaningful amount) on either pair.
+- Delta size: median relative weight change 0.11% for P4 (RL) and 17% for C1 (SFT), about 150 times larger. So
+  "RL vs SFT" differs in delta size by two orders of magnitude, and any contrast needs matching on |delta|/step.
+- 73% of P4's delta entries are exactly zero (C1: 1%). The cause is not checked (storage precision of the child, or
+  weights that training never moved). Check before using P4 for function-level claims.
+- P4 MXFP4 has permuted-delta pi 1.249 against 1.001 for the real delta. On P1 the MXFP4 row was a bf16 lattice
+  artifact; do not read this row without the same de-latticing check.

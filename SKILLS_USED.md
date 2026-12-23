@@ -83,3 +83,4 @@ See `docs/scouting/` and the earlier Doc; same skills, broader fields.
 - Paper skeleton drafted by a subagent from repo files only; unsupported claims listed and kept out.
 - A6: trace-calibrated GPTQ arm added as report-only before any result (experiment-design: confound named, primary rules untouched).
 - quant-eval-gate: checked that the add-on run cannot change the earlier variants or the verdict before queuing anything.
+- Weight-level replication on P4/C1, reported as descriptive only; anomalies (zeros, MXFP4) flagged rather than interpreted.
