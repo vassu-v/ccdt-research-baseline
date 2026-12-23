@@ -310,3 +310,6 @@ over traces; quantizer-seed spread is what the null bands cover. One model pair.
 - RTN-W3 shows no pull toward the parent beyond weight noise (rho difference -0.029 [-0.048, -0.010]). GPTQ-W3 is
   slightly above weight noise (+0.022 [0.005, 0.038]; flip-to-parent share +0.031 [0.018, 0.044]), but weight noise
   is not shaped like GPTQ's error and these intervals omit seed spread, so this is not evidence of reversion.
+- Caveats from blind review (`review/blind-2026-12-23-e1-p1.md`): every dithered-RTN seed damages the parent more
+  than plain RTN (ratio 0.88, inside the pre-set 0.8-1.25 window); a tighter match could close part of the 0.71 vs
+  0.65 gap. There is no dithered run at 4 bits. S is a share of the output difference, not a measure of behaviour.
