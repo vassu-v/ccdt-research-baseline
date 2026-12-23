@@ -1,0 +1,131 @@
+{
+ "note": "Manual log: queries run with the WebSearch tool; pages then opened with WebFetch. search_sources.py could not run (APIs blocked).",
+ "log": [
+  {
+   "source": "websearch",
+   "query": "2-bit quantization reasoning models AIME MATH-500 collapse 2026 arXiv",
+   "status": "ok",
+   "date": "2026-12-23"
+  },
+  {
+   "source": "websearch",
+   "query": "2-bit weight quantization DeepSeek-R1-Distill-Qwen reasoning MATH-500 AIME results",
+   "status": "ok",
+   "date": "2026-12-23"
+  },
+  {
+   "source": "websearch",
+   "query": "Hadamard rotation incoherence scalar INT2 quantization-aware training distillation reasoning LLM 2026",
+   "status": "ok",
+   "date": "2026-12-23"
+  },
+  {
+   "source": "websearch",
+   "query": "low-rank error compensation 2-bit LLM reasoning traces distillation cheap recovery GPU hours",
+   "status": "ok",
+   "date": "2026-12-23"
+  },
+  {
+   "source": "websearch",
+   "query": "QTIP OR AQLM OR QuIP# 2-bit reasoning model evaluation AIME GSM8K long chain-of-thought degradation",
+   "status": "ok",
+   "date": "2026-12-23"
+  },
+  {
+   "source": "websearch",
+   "query": "incoherence processing scalar quantization 2-bit reasoning model QuIP# vs GPTQ Qwen3 AIME vLLM",
+   "status": "ok",
+   "date": "2026-12-23"
+  },
+  {
+   "source": "websearch",
+   "query": "on-policy self-distillation quantized reasoning model few GPU hours 2-bit recovery scales only LoRA 2026",
+   "status": "ok",
+   "date": "2026-12-23"
+  },
+  {
+   "source": "websearch",
+   "query": "rotation Hadamard 2-bit weight-only quantization reasoning LLM DeepSeek-R1-Distill GSM8K MATH QuaRot SpinQuant W2A16",
+   "status": "ok",
+   "date": "2026-12-23"
+  },
+  {
+   "source": "websearch",
+   "query": "quantization-aware training only scales and zero-points on-policy distillation reasoning low-bit LLM parameter-efficient",
+   "status": "ok",
+   "date": "2026-12-23"
+  },
+  {
+   "source": "websearch",
+   "query": "2-bit quantized reasoning model recovery GPU hours budget efficient QAT incoherence init 2026 arXiv",
+   "status": "ok",
+   "date": "2026-12-23"
+  },
+  {
+   "source": "websearch",
+   "query": "LoRA on-policy distillation quantized model reasoning recovery single GPU INT2 frozen base low-rank correction thinking model",
+   "status": "ok",
+   "date": "2026-12-23"
+  },
+  {
+   "source": "websearch",
+   "query": "compute-efficient recovery of 2-bit LLM reasoning initialization quality matters rollouts quantized student cheap distillation budget frontier",
+   "status": "ok",
+   "date": "2026-12-23"
+  },
+  {
+   "source": "websearch",
+   "query": "train only quantization step sizes scales end-to-end distillation reasoning model 2-bit E2E-QP chain-of-thought recovery",
+   "status": "ok",
+   "date": "2026-12-23"
+  },
+  {
+   "source": "websearch",
+   "query": "termination-aware OR think token mixed-precision quantization dense reasoning model 2-bit 3-bit bit allocation non-termination",
+   "status": "ok",
+   "date": "2026-12-23"
+  },
+  {
+   "source": "websearch",
+   "query": "quantized student on-policy distillation rotated weights QuaRot SpinQuant initialization reasoning QAT 2-bit Qwen3 R1-distill",
+   "status": "ok",
+   "date": "2026-12-23"
+  },
+  {
+   "source": "websearch",
+   "query": "openreview 2026 2-bit reasoning quantization efficient scalar kernels AIME low-cost recovery",
+   "status": "ok",
+   "date": "2026-12-23"
+  },
+  {
+   "source": "websearch",
+   "query": "parameter-efficient QAT LoRA quantized reasoning model chain-of-thought 2-bit 3-bit on-policy OR self-generated Qwen3 2026",
+   "status": "ok",
+   "date": "2026-12-23"
+  },
+  {
+   "source": "websearch",
+   "query": "random Hadamard transform before quantization-aware training extreme low-bit LLM weights improves QAT convergence",
+   "status": "ok",
+   "date": "2026-12-23"
+  },
+  {
+   "source": "arxiv-api",
+   "query": "(blocked from shell)",
+   "status": "error",
+   "error": "shell access to export.arxiv.org blocked in this environment"
+  },
+  {
+   "source": "openalex",
+   "query": "(blocked from shell)",
+   "status": "error",
+   "error": "shell access blocked"
+  },
+  {
+   "source": "s2",
+   "query": "(blocked from shell)",
+   "status": "error",
+   "error": "shell access blocked"
+  }
+ ]
+}

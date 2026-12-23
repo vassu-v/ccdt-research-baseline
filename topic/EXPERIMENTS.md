@@ -1,0 +1,102 @@
+# T3 Method proposal and experiment plan (topic B)
+
+Working name: **RISE-2** (Rotated Init, Scale-only on-policy distillation, Efficient 2-bit). Status: proposal; nothing has been run. All accuracy numbers below that are not ours are quoted from papers and marked as such.
+
+## 0. The claim we want to be able to make (pre-registered wording)
+
+"At about 2.14-2.3 bits per weight with a strictly scalar INT2/INT3 g128 format that runs on standard kernels, a randomized-Hadamard GPTQ init followed by at most 8 single-GPU hours of on-policy distillation that trains only group scales and norm gains recovers at least 80% of the reasoning accuracy that full-parameter on-policy QAT reaches with the same budget, and closes at least half of the gap between plain 2-bit PTQ and the best published 2-bit reasoning results (OnQ, ThinkBit)."
+
+If E1 or E2 fails its kill rule, the claim is withdrawn or narrowed (rules in section 5).
+
+## 1. Method
+
+### 1.1 Format (efficiency claim, stated precisely)
+- Weight-only, all linear layers of decoder blocks; embeddings and lm_head stay fp16 (same as OnQ and Reasoning-QAT; ThinkBit counts them separately).
+- Asymmetric uniform INT2, group size 128 along the input dimension, one fp16 scale and one 2-bit integer zero point per group: **2 + 18/128 = 2.14 bpw** on quantized linears. This is the GPTQ/OnQ format.
+- Optional 3-bit pinning of a fraction p of linear-layer parameters (INT3 g128: 3.14 bpw). Average = 2.14 + p. Default p = 0.125 gives **2.27 bpw**; p = 0 gives 2.14 bpw.
+- Incoherence: each linear y = W x is stored as W = U Q V^T with Q the INT2 matrix and U, V randomized block-Hadamard transforms (random signs times Sylvester Hadamard blocks of size 2^k dividing the dimension; block size 128-512 for Qwen2 dims 1536/8960). At inference this needs a fast Walsh-Hadamard transform on the layer's input (V) and output (U), as in QuIP#/QTIP/QuaRot. A deployment variant keeps only rotations that can be merged offline (residual-stream and per-head V/O rotations, QuaRot/SpinQuant style) plus one online Hadamard before down_proj; E1 measures the fully online per-linear variant (an upper bound on what rotation can give), and E3 measures the mergeable variant.
+- Kernel compatibility: Q is a plain GPTQ-format INT2 tensor; any INT2 GPTQ kernel plus an FWHT works (no codebook, no trellis decode). Reported HARP/QuIP# numbers (not ours) show 2-bit + RHT Llama-2-7B at 142 tok/s vs 61 tok/s FP16 on an RTX 5080, so FWHT cost is small relative to the memory saving. We will measure our own decode speed only if a kernel is available; we will not claim a speedup we did not measure.
+- Calibration cost target: GPTQ with rotation for a 1.5-1.7B model < 0.5 GPU-h on a T4; recovery <= 8 GPU-h on one 24-80 GB GPU. Every run logs wall-clock and GPU type; the paper reports total GPU-hours including teacher rollouts.
+
+### 1.2 Algorithm
+1. **Calibration data**: 128 sequences x 2048 tokens of reasoning traces. Default: the BF16 model's own traces on math training prompts (self-generated, as FAQ/RECAP/SAGE/OnQ do); cheap fallback for T4: OpenR1-Math traces (R1-generated, matches R1-distill).
+2. **Rotated GPTQ** per decoder block, sequentially (quantized outputs feed the next block): H = E[x x^T] from calibration; H_V = V^T H V; W' = U^T W V; GPTQ on W' with damp 0.01, block size 128, MSE-searched clipping per group; dequantize W_eff = U Q V^T.
+3. **(Optional) termination-aware pinning**: on cached BF16 traces, for each linear l, quantize only l to INT2 and measure teacher-forced KL(teacher || student) averaged over (a) all tokens and (b) "termination positions": the `</think>` token, the 16 tokens before it, the answer box tokens, and the top-10% teacher-entropy positions. Pin the top-p parameters by score (b) at INT3. Compare against pinning by score (a) at the same p (H3).
+4. **Scale-only on-policy distillation (E2)**: freeze integer codes; trainable = group scales (fp16 master copy in fp32), RMSNorm gains (and optionally zero points as continuous values rounded at export). Loop: sample student rollouts (temperature 0.6, max 8k tokens rising to 16k) on math prompts; score the visited prefixes with the frozen BF16 teacher; minimize token-level reverse KL (on-policy, as OnQ/Train-Where/OnlineQAT) with full-vocabulary KL on student-visited positions; AdamW lr 1e-4 for scales (they are small-scale parameters), cosine, grad clip 1.0. Budget is wall-clock-capped (8 GPU-h including rollouts).
+5. Export: integer codes + updated scales; re-verify bit-exactness of the fake-quant model vs the packed format on 100 random groups.
+
+### 1.3 Why it might work (and why it might not)
+- For: incoherence removes the outlier columns that make INT2 g128 grids waste levels; ThinkBit and Reasoning-QAT show init quality matters (GPTQ start beats RTN start; ThinkBit ablation "GPTQ start 35.0" vs full 43.0 MATH); Train-Where shows on-policy needs a viable init; on-policy KL corrects exactly the long-trace exposure bias that offline scale recalibration (ThinkBit Rec-h2) cannot see.
+- Against: scalar rotation PTQ was chance-level at 2 bits in 2610.28537 (pipeline details unknown) and SpinQuant+GPTQ looped in 2603.04162; scales are ~0.8% of weights at g128 and may not have enough capacity (ParetoQ: at <=2 bits QAT "reconstructs" rather than compensates). E1 and the E2 factorial test both objections directly.
+
+## 2. Baselines
+
+| Baseline | Why | How we get it |
+|---|---|---|
+| BF16 teacher | ceiling | run |
+| RTN INT2 g128 | floor | ours |
+| GPTQ INT2 g128 (act-order, MSE clip, same calibration) | standard scalar PTQ | ours (pure PyTorch) |
+| GPTAQ INT2 g128 | strongest closed-form GPTQ variant | ours if time (20-line change), else cite as not run |
+| HIGGS-style Hadamard + Gaussian Lloyd-Max 4-level grid | prior "rotation + non-uniform scalar" | ours (E1 arm A4) |
+| GSQ 2-bit | best simple scalar PTQ | official code if it runs on Qwen2/3; else not run |
+| QTIP 2-bit (or YAQA/VPTQ) | VQ accuracy bar | official code; Qwen2 port is a risk; report "not run" if it fails in 2 h |
+| EfficientQAT W2 g128 (Block-AP) | OnQ's init, fallback init for us | official code, budget-matched |
+| Full-parameter OPD (OnQ-style, our reimplementation) at the same 8 GPU-h | the key matched-budget comparison | ours, same loop as ours with all latent weights trainable (STE) |
+| OnQ, ThinkBit, ReasoningQAT (ICLR 2026), OnlineQAT reported numbers | best published 2-bit reasoning | quoted with their protocols, never mixed with ours in one column |
+
+## 3. Models, data, metrics
+
+- Models: DeepSeek-R1-Distill-Qwen-1.5B (E1, T4); Qwen3-1.7B (E2, directly comparable to OnQ/ThinkBit/OnlineQAT tables); Qwen3-4B and Qwen3-8B (E3, 80 GB GPU).
+- Generation settings: temperature 0.6, top-p 0.95 (R1/Qwen3 recommended), max new tokens 8k in E1 (T4 constraint, stated) and 32k in E2/E3 for headline numbers; one fixed prompt template per model.
+- Metrics:
+  - Accuracy: MATH-500 (full set in E2/E3; fixed 100-problem stratified subset in E1), AIME 2024 + 2025 (60 problems, avg@16), GSM8K (full test in E2/E3; 200 in E1), GPQA-Diamond and a LiveCodeBench subset as held-out domains in E3.
+  - Reasoning process: termination rate (closed `</think>` and a parseable `\boxed{}` within budget), loop rate (an n-gram of 20 tokens repeated >= 4 times in a 1024-token window, the 2606.02011 criterion), mean and median CoT tokens, correct-only CoT length.
+  - Distribution: WikiText-2 perplexity (2048 context), teacher-forced KL on held-out BF16 traces (all tokens; high-entropy top-10% positions; termination positions).
+  - Cost: GPU type, GPU-hours split into calibration, rollouts, teacher scoring, training.
+- Answer checking: `math-verify` (Hugging Face) when installed, otherwise a normaliser plus sympy equivalence; the same checker for every arm.
+
+## 4. Statistics (statistical-power)
+
+- Unit of analysis: the problem. Samples per problem are nested within problem (avoid pseudoreplication); arms are compared paired by problem (mean per-problem accuracy difference, paired bootstrap 95% CI over problems, 10k resamples) and, for binary single-sample comparisons, McNemar.
+- Quantization randomness (Hadamard signs, calibration subset) is a second source of variance: key arms use 2 quantization seeds in E1 and 3 in E2; we report both the per-seed results and the mean.
+- Power (computed with `scripts/power_calc.py`, pure Python normal approximation and a paired simulation with heterogeneous problem difficulty; not with statsmodels, which is not installed here):
+  - E1, 100 MATH problems x 2 samples, paired: power 0.78 to detect +10 points from a 15% base, 0.99 for +15 points. Two-proportion (unpaired) approximation: 0.81 for 10% vs 25%, only 0.52 for 10% vs 20%. So E1 can detect the large effect H1 predicts (>= 10 points) but not small ones; that is intended for a kill test.
+  - E2/E3, MATH-500 x 4 samples: power ~0.75 for a 5-point paired difference at 50% base (0.57 for 4 points). Minimum detectable effect is about 5-6 points; claims below that will be reported as "no significant difference".
+  - AIME 60 problems x 16 samples: power ~0.98 for 8 points at a 20% base, ~0.94 for 10 points with 8 samples. AIME claims below ~6 points are not made.
+- Multiple comparisons: the confirmatory tests are pre-registered (H1 in E1; the init and trainables main effects in E2); everything else is exploratory and labelled so.
+
+## 5. Experiments, kill/go rules, compute
+
+### E1: init viability (smallest falsifying experiment; free T4) -> `notebooks/E1_rotated_scalar_init.ipynb`
+- Model: R1-Distill-Qwen-1.5B, fp16.
+- Arms: A0 FP16; A1 RTN INT2; A2 GPTQ INT2 (act-order, MSE clip); A3 Hadamard (two-sided) + GPTQ INT2; A4 Hadamard + Lloyd-Max 4-level scalar (HIGGS-like baseline); sanity A5 GPTQ INT3 (should be near 2504.04823's W3 numbers at 32k; lower at 8k); optional E1b: A3 + termination-aware pinning p = 0.125 vs generic pinning p = 0.125.
+- Metrics: MATH-100 x 2 samples, GSM8K-200 x 1, 8k-token budget; termination, loop rate, CoT length; WikiText-2 ppl; teacher-forced KL (all / high-entropy / termination positions).
+- **Kill/go (pre-registered):**
+  - GO for H1 if A3 MATH-100 >= 20% AND A3 - A2 >= 10 points (paired bootstrap CI excluding 0) AND A3 termination >= 40%.
+  - KILL the "PTQ init is enough" premise if A3 < 10% MATH-100 or A3 - A2 < 5 points. Then E2 uses a block-reconstruction init (EfficientQAT Block-AP with rotation), and the efficiency claim is restated with that cost included.
+  - Sanity gate: A0 must reach >= 60% MATH-100 at 8k tokens (R1-1.5B is ~84% at 32k per 2601.14888); if not, fix the prompt/parser before reading any quantized arm.
+  - E1b: keep termination-aware pinning only if it beats generic pinning by >= 5 MATH points or >= 10 points lower non-termination; else drop H3.
+- Compute: GPTQ ~10-20 min per arm on a T4; generation ~20-50 min per arm (vLLM if it runs on the T4, HF batched generate as fallback); total about 4-6 h for A0-A5, +2 h for E1b. Fits one Kaggle session (12 h cap).
+
+### E2: matched-budget factorial on Qwen3-1.7B (one rented 24-80 GB GPU, ~8-9 h per cell at most; 4 cells over 2-4 sessions)
+- Factors: init {plain GPTQ, rotated GPTQ (or the E1 fallback)} x trainables {scales+norms, full latent weights with STE}; identical data, budget (8 GPU-h), rollout length schedule, teacher; 3 seeds for the two rotated cells, 1 seed for the plain cells if budget is short (stated).
+- Output: accuracy-vs-GPU-hour curves (evaluate checkpoints at 1, 2, 4, 8 h on MATH-500 x 1 sample, final at x 4 plus AIME avg@16, GSM8K full).
+- **Kill/go:** headline claim holds if rotated+scales reaches >= 80% of rotated+full's MATH-500 accuracy at 8 GPU-h and beats plain+full at 8 GPU-h. If scales-only < 60% of full: switch the trainable set to scales + rank-16 LoRA on MLPs (+~0.05-0.1 bpw as an fp16 low-rank path) and restate the format as "INT2 + low-rank", or report the negative result.
+- Reference points (quoted, not ours, different protocols): Qwen3-1.7B W2 MATH-500 OnQ 69.33, ReasoningQAT 60.60, EfficientQAT 36.20 (OnQ Table 1); ThinkBit selected 79.5 at 31.6 GPU-h (ThinkBit protocol).
+- Compute: 4 cells x <= 8 h + evaluation ~2 h each on an A100-80GB or L40S; roughly 40 GPU-hours total. Needs Shorya's go (paid compute).
+
+### E3: scale-up and deployment check (80 GB GPU)
+- Qwen3-4B and Qwen3-8B, the winning E2 cell vs GPTQ, EfficientQAT, and quoted OnQ/ThinkBit numbers; mergeable-rotation variant vs fully online rotation; decode throughput if an INT2 kernel + FWHT is available.
+- Compute: ~8-9 h per model per method on one 80 GB GPU (8B OPD rollouts dominate); 2-3 sessions.
+
+## 6. Threats to validity (scientific-critical-thinking)
+- **Protocol mismatch**: published numbers use different AIME sets (24-26 vs 24/25 vs AIME-120), budgets (8k-32k) and samplers. We never put quoted and measured numbers in one ranking; we reproduce the 1-2 baselines that matter (GPTQ, EfficientQAT, full OPD) under our protocol.
+- **Length confound**: a method can raise accuracy by stopping sooner or later. Report accuracy at fixed budgets, termination, loop rate and CoT length together.
+- **Fake-quant vs real kernels**: E1/E2 evaluate dequantized fp16 weights; bit-exactness to the packed INT2 format is checked; speed claims only from measured kernels.
+- **Selection on test**: no checkpoint selection on MATH-500/AIME (ThinkBit's stated limitation); select on a held-out slice of MATH train.
+- **fp16 overflow on T4**: Qwen-family activations can overflow fp16; the sanity gate on A0 and a NaN/inf check on logits catch this.
+- **Teacher-forced KL is a proxy**: used only for diagnosis and pinning, never as the headline.
+- **Contamination**: R1-distill and Qwen3 may have seen MATH/GSM8K; this affects all arms equally but limits absolute claims; AIME 2025 is the cleanest set.
+
+## 7. Logging
+Each run writes `results/<run_id>/{config.json, metrics.json, generations.jsonl, timing.json}` and appends one line to `docs/run-log.md`. Seeds: torch/numpy/python seeded; Hadamard sign seed and calibration subset seed recorded separately.

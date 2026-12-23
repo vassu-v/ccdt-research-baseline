@@ -1,0 +1,9 @@
+{"schema_version": "1.0",
+ "criteria": [
+  {"name": "novelty", "description": "Distance from closest prior work found in the logged search (0-5)", "weight": 3, "direction": "higher", "minimum": 0, "maximum": 5},
+  {"name": "win_plausibility", "description": "Chance the method beats strong baselines on reasoning at 2-2.5 bpw (0-5)", "weight": 3, "direction": "higher", "minimum": 0, "maximum": 5},
+  {"name": "efficiency_fit", "description": "Fits the brief: scalar codes, standard kernels, <=9 h single-GPU calibration (0-5)", "weight": 2, "direction": "higher", "minimum": 0, "maximum": 5},
+  {"name": "compute_burden", "description": "GPU cost to get a publishable result (0 low - 5 high)", "weight": 2, "direction": "lower", "minimum": 0, "maximum": 5},
+  {"name": "scoop_risk", "description": "Risk that a strong group publishes first (0 low - 5 high)", "weight": 2, "direction": "lower", "minimum": 0, "maximum": 5},
+  {"name": "cheap_falsifiability", "description": "Can a T4 run kill it in under a day (0-5)", "weight": 2, "direction": "higher", "minimum": 0, "maximum": 5}
+ ]}

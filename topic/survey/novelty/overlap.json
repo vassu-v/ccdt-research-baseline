@@ -1,0 +1,175 @@
+{
+  "verdict": "incremental",
+  "confidence": "high",
+  "closest": {
+    "id": "2610.29378",
+    "id_type": "arxiv",
+    "title": "Right On Q: Recovering Reasoning under Quantization via Self-Generated Trajectories",
+    "year": 2026,
+    "evidence": "full-text",
+    "notes": "Same problem, format and models; OPD trains full latent weights from Block-AP init, no rotation, no budget claim, GPU-h not reported",
+    "problem": "same",
+    "method": "partial",
+    "data": "same",
+    "claim": "partial",
+    "score": 3.0,
+    "unknowns": 0
+  },
+  "matrix": [
+    {
+      "id": "2610.29378",
+      "id_type": "arxiv",
+      "title": "Right On Q: Recovering Reasoning under Quantization via Self-Generated Trajectories",
+      "year": 2026,
+      "evidence": "full-text",
+      "notes": "Same problem, format and models; OPD trains full latent weights from Block-AP init, no rotation, no budget claim, GPU-h not reported",
+      "problem": "same",
+      "method": "partial",
+      "data": "same",
+      "claim": "partial",
+      "score": 3.0,
+      "unknowns": 0
+    },
+    {
+      "id": "2610.34886",
+      "id_type": "arxiv",
+      "title": "ThinkBit: Search Codewords, Recalibrate Scales, Select by Reasoning",
+      "year": 2026,
+      "evidence": "full-text",
+      "notes": "Strictly scalar 2.0-bpw mixed tiers; scale recalibration is offline KL and weak (MATH 46.6 at 1.7B); QAT needed; 31.6-280 GPU-h; no rotation",
+      "problem": "same",
+      "method": "partial",
+      "data": "same",
+      "claim": "partial",
+      "score": 3.0,
+      "unknowns": 0
+    },
+    {
+      "id": "2601.14888",
+      "id_type": "arxiv",
+      "title": "What Makes Low-Bit Quantization-Aware Training Work for Reasoning LLMs? A Systematic Study",
+      "year": 2026,
+      "evidence": "full-text",
+      "notes": "GPTQ init helps QAT efficiency; offline KD; no rotation; no budget frontier",
+      "problem": "same",
+      "method": "partial",
+      "data": "same",
+      "claim": "different",
+      "score": 2.5,
+      "unknowns": 0
+    },
+    {
+      "id": "2609.26708",
+      "id_type": "arxiv",
+      "title": "Train Where the Quantized Model Goes: On-Policy Distillation for Low-Bit Reasoning",
+      "year": 2026,
+      "evidence": "full-text",
+      "notes": "OPD after 253-820 GPU-h QAD; ternary/INT4 mix; full params; shows bad init gives no useful rollouts",
+      "problem": "same",
+      "method": "partial",
+      "data": "partial",
+      "claim": "different",
+      "score": 2.0,
+      "unknowns": 0
+    },
+    {
+      "id": "2610.28537",
+      "id_type": "arxiv",
+      "title": "Beyond 4 Bits: Data-Centric Post-Training Quantization and Recovery",
+      "year": 2026,
+      "evidence": "full-text",
+      "notes": "Cheap short recovery but for VQ codebooks (YAQA); scalar rotation PTQ found chance-level at 2 bits; not on-policy; QA+GSM8K/HumanEval",
+      "problem": "partial",
+      "method": "partial",
+      "data": "partial",
+      "claim": "partial",
+      "score": 2.0,
+      "unknowns": 0
+    },
+    {
+      "id": "2610.09346",
+      "id_type": "arxiv",
+      "title": "OnlineQAT: On-Policy Distillation for Ultra-Low-Bit Large Language Models",
+      "year": 2026,
+      "evidence": "full-text",
+      "notes": "OPD at W2 g128 on Qwen3-1.7B, full params, no rotation, no cost claim, small W2 gain",
+      "problem": "same",
+      "method": "partial",
+      "data": "partial",
+      "claim": "different",
+      "score": 2.0,
+      "unknowns": 0
+    },
+    {
+      "id": "2606.02011",
+      "id_type": "arxiv",
+      "title": "Extreme Low-Bit Inference in Reasoning Models: Failure Modes and Targeted Recovery",
+      "year": 2026,
+      "evidence": "full-text",
+      "notes": "Diagnosis on GPTQ W2; inference-time FP16 plan + loop rescue; names QuIP# as untested",
+      "problem": "same",
+      "method": "different",
+      "data": "same",
+      "claim": "different",
+      "score": 2.0,
+      "unknowns": 0
+    },
+    {
+      "id": "2606.04238",
+      "id_type": "arxiv",
+      "title": "Recover-LoRA for Aggressive Quantization",
+      "year": 2026,
+      "evidence": "full-text",
+      "notes": "LoRA KD on synthetic data at INT2 gate/up; offline; math recovers worst",
+      "problem": "partial",
+      "method": "partial",
+      "data": "partial",
+      "claim": "different",
+      "score": 1.5,
+      "unknowns": 0
+    },
+    {
+      "id": "2407.11062",
+      "id_type": "arxiv",
+      "title": "EfficientQAT: Efficient Quantization-Aware Training for Large Language Models",
+      "year": 2024,
+      "evidence": "abstract",
+      "notes": "E2E-QP trains only step sizes end-to-end, offline, not reasoning, no rotation",
+      "problem": "partial",
+      "method": "partial",
+      "data": "different",
+      "claim": "different",
+      "score": 1.0,
+      "unknowns": 0
+    },
+    {
+      "id": "2611.37751",
+      "id_type": "arxiv",
+      "title": "RTAQ: Reasoning Termination-Aware Quantization for Mixture-of-Experts Architecture",
+      "year": 2026,
+      "evidence": "full-text",
+      "notes": "Termination-aware 3-bit pinning of MoE experts at ~2.02 bpw; dense models and training not covered",
+      "problem": "partial",
+      "method": "partial",
+      "data": "different",
+      "claim": "different",
+      "score": 1.0,
+      "unknowns": 0
+    }
+  ],
+  "search": {
+    "queries": 19,
+    "sources_answered": [
+      "websearch"
+    ],
+    "failed": [
+      "arxiv-api: error (shell access to export.arxiv.org blocked in this environment)",
+      "openalex: error (shell access blocked)",
+      "s2: error (shell access blocked)"
+    ]
+  },
+  "gate": {
+    "passed": true,
+    "problems": []
+  }
+}

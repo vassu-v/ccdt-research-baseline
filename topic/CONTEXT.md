@@ -26,3 +26,7 @@ Initial scouting (docs/scouting/sub4-ptq.md) found 2-bit codebook research
 compute-heavy and crowded. This branch's first job is a deeper landscape
 survey focused on reasoning at 2 bits, then a hard gap check on the most
 promising angle.
+
+Update 2026-12-23: T1-T4 done. Chosen angle and gap verdict in `FINDINGS.md`; plan in
+`EXPERIMENTS.md`; E1 notebook (`notebooks/E1_rotated_scalar_init.ipynb`) is ready for a free T4
+and has not been run.
