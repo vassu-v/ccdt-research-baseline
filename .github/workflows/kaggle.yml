@@ -15,6 +15,15 @@ on:
         description: "Experiment config, e.g. kaggle/topic-a-e1.json"
         required: true
         type: string
+  # Sessions can't press Run workflow, so they queue runs by pushing
+  # kaggle/queue/request.json = {"action": "push|status|output", "config": "kaggle/....json"}
+  push:
+    paths:
+      - "kaggle/queue/request.json"
+
+concurrency:
+  group: kaggle-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write   # only used by 'output' to commit results back to this branch
@@ -28,6 +37,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Resolve action and config
+        id: req
+        env:
+          IN_ACTION: ${{ inputs.action }}
+          IN_CONFIG: ${{ inputs.config }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json
+          r = json.load(open("kaggle/queue/request.json"))
+          a = r.get("action", "push")
+          assert a in ("push", "status", "output"), a
+          c = r["config"]
+          assert c.startswith("kaggle/") and c.endswith(".json") and ".." not in c, c
+          print("action=" + a)
+          print("config=" + c)
+          PY
+          else
+            echo "action=$IN_ACTION" >> "$GITHUB_OUTPUT"
+            echo "config=$IN_CONFIG" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -38,7 +69,7 @@ jobs:
       - name: Read config
         id: cfg
         run: |
-          python3 - "${{ inputs.config }}" >> "$GITHUB_OUTPUT" <<'PY'
+          python3 - "${{ steps.req.outputs.config }}" >> "$GITHUB_OUTPUT" <<'PY'
           import json, sys
           c = json.load(open(sys.argv[1]))
           print("slug=" + c["slug"])
@@ -53,20 +84,20 @@ jobs:
           if [ -z "$KAGGLE_USERNAME" ]; then echo "::error::Repo variable KAGGLE_USERNAME is not set (see README)"; exit 1; fi
 
       - name: Push notebook to Kaggle
-        if: inputs.action == 'push'
+        if: steps.req.outputs.action == 'push'
         run: |
           python3 scripts/kaggle_bundle.py "${{ steps.cfg.outputs.notebook }}" \
             --scripts ${{ steps.cfg.outputs.scripts }} \
             --slug "${{ steps.cfg.outputs.slug }}" --user "$KAGGLE_USERNAME" \
-            --gpu "${{ steps.cfg.outputs.gpu }}" --config "${{ inputs.config }}" --out build/kaggle
+            --gpu "${{ steps.cfg.outputs.gpu }}" --config "${{ steps.req.outputs.config }}" --out build/kaggle
           kaggle kernels push -p build/kaggle
 
       - name: Kernel status
-        if: inputs.action == 'status'
+        if: steps.req.outputs.action == 'status'
         run: kaggle kernels status "$KAGGLE_USERNAME/${{ steps.cfg.outputs.slug }}"
 
       - name: Pull outputs and commit them to results/
-        if: inputs.action == 'output'
+        if: steps.req.outputs.action == 'output'
         run: |
           OUT="results/${{ steps.cfg.outputs.slug }}"
           mkdir -p "$OUT"
@@ -77,4 +108,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$OUT"
           git commit -m "Kaggle outputs: ${{ steps.cfg.outputs.slug }}" || echo "No new outputs"
+          git pull --rebase || true
           git push
