@@ -29,7 +29,11 @@ Updated 2026-12-23, about 09:30 UTC. **No GPU results yet.**
   identical, norm gains differ slightly. Rescaling the start codes explains only 5.4% of the weight change.
 - **E2 ready to smoke-test** (`scripts/e2_run.py`, `notebooks/E2_scale_opd.ipynb`, `kaggle/topic-b-e2*.json`): scales +
   gains only, resume through attached kernel output. CPU tests pass; never run on a GPU. Estimate about 6 h wall on
-  T4 x2 (12 T4-h if quota counts both), so it needs a quota decision. The full-parameter arm is not built.
+  T4 x2 (12 T4-h if quota counts both), so it needs a quota decision.
+- **Full-parameter arm built** (`scripts/e2_full.py`, `kaggle/topic-b-e2-full*.json`): needs a finished scales-only run;
+  CPU tests pass, never on a GPU; about 5.5-6.5 h wall more (11-13 T4-h if both count). Its checkpoint is about 11 GB,
+  so never use the `output` action on an unfinished full-arm session. Fixed a likely out-of-memory bug in the
+  held-out loss of the shared code.
 - **Swap diagnostic ready** (`scripts/s2_swap.py`, `kaggle/topic-b-s2-swap.json`, about 3.8 T4-h estimated), rules
   written before any S1 result; needs S1 outputs in `results/qr-topic-b-s1/`.
 - **Novelty** (`topic/survey/closest_two.md`): the "which stored part carries recovery" diagnostic is partly done;

@@ -215,7 +215,8 @@ def sequence_loss(student, teacher, ids: torch.Tensor, prompt_len: int, kind: st
     tdev = next(teacher.parameters()).device                       # may be the other T4
     with torch.no_grad():
         th = teacher.model(x.to(tdev), use_cache=False).last_hidden_state[0, start:start + n]
-    sh = student.model(x, use_cache=False).last_hidden_state[0, start:start + n]
+    with torch.set_grad_enabled(backward):                         # eval must not keep a graph
+        sh = student.model(x, use_cache=False).last_hidden_state[0, start:start + n]
     head = student.lm_head
     leaf = sh.detach().requires_grad_(backward)                   # backprop the head chunk by chunk
     total = 0.0

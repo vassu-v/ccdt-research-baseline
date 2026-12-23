@@ -1,0 +1,20 @@
+{
+  "slug": "qr-topic-b-e2-full-smoke",
+  "notebook": "notebooks/E2_full.ipynb",
+  "gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "kernel_sources": [
+    "qr-topic-b-e2-smoke"
+  ],
+  "params": {
+    "budget_hours": 1.5,
+    "math_n": 8,
+    "half_n": 8,
+    "math_max_tokens": 1024,
+    "lrs_latent": [
+      5e-06
+    ],
+    "save_every": 1
+  },
+  "note": "FULL plumbing, speed and GPU/CPU memory check on the E2 smoke's output; not evidence. Also check the printed peak GiB. About 0.5 h wall (estimate)."
+}

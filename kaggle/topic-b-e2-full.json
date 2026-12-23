@@ -1,0 +1,14 @@
+{
+  "slug": "qr-topic-b-e2-full",
+  "notebook": "notebooks/E2_full.ipynb",
+  "gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "kernel_sources": [
+    "qr-topic-b-e2",
+    "qr-topic-b-s1"
+  ],
+  "params": {
+    "budget_hours": 11.0
+  },
+  "note": "E2 arm FULL, after ON finished and was evaluated. About 5.5-6.5 h wall on T4 x2 (estimate). If ON needed qr-topic-b-e2-s2, attach that instead of qr-topic-b-e2."
+}

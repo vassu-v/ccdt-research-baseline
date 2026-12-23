@@ -1,0 +1,15 @@
+{
+  "slug": "qr-topic-b-e2-full-s2",
+  "notebook": "notebooks/E2_full.ipynb",
+  "gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "kernel_sources": [
+    "qr-topic-b-e2-full",
+    "qr-topic-b-s1"
+  ],
+  "params": {
+    "budget_hours": 11.0,
+    "require_resume": true
+  },
+  "note": "Second session of FULL, only if the first ran out of time: resumes from qr-topic-b-e2-full's output."
+}
