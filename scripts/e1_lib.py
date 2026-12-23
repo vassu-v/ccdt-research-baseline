@@ -199,14 +199,16 @@ def quantize(x: torch.Tensor, scale: torch.Tensor, zero: torch.Tensor, spec: QSp
     return levels[idx] * scale
 
 
-def rtn_quantize(W: torch.Tensor, spec: QSpec) -> torch.Tensor:
-    """Round-to-nearest per group (no Hessian)."""
+def rtn_quantize(W: torch.Tensor, spec: QSpec, params_out: Optional[list] = None) -> torch.Tensor:
+    """Round-to-nearest per group (no Hessian). params_out receives (scale, zero) per group, in column order."""
     rows, cols = W.shape
     g = spec.group_size if spec.group_size > 0 else cols
     Q = torch.empty_like(W)
     for c in range(0, cols, g):
         s, z = find_params(W[:, c:c + g], spec)
         Q[:, c:c + g] = quantize(W[:, c:c + g], s, z, spec)
+        if params_out is not None:
+            params_out.append((s, z))
     return Q
 
 
@@ -215,13 +217,15 @@ def rtn_quantize(W: torch.Tensor, spec: QSpec) -> torch.Tensor:
 # ----------------------------------------------------------------------------
 
 def gptq_quantize(W: torch.Tensor, H: torch.Tensor, spec: QSpec, act_order: bool = True,
-                  damp: float = 0.01, block: int = 128) -> Tuple[torch.Tensor, float]:
+                  damp: float = 0.01, block: int = 128,
+                  params_out: Optional[list] = None) -> Tuple[torch.Tensor, float]:
     """Return (dequantized Q, proxy loss). W: (rows, cols) fp32, H: (cols, cols) fp32.
 
     With act_order, groups are 'static': group parameters are fit on the original column
     order before the error-feedback pass, so the stored format keeps contiguous groups
     (same as gptqmodel's static_groups). Without act_order, parameters are fit on the
     error-updated weights when each group is reached (standard GPTQ).
+    params_out receives the (scale, zero) actually used, one per group, in column order.
     """
     W = W.clone().float()
     H = H.clone().float()
@@ -235,6 +239,8 @@ def gptq_quantize(W: torch.Tensor, H: torch.Tensor, spec: QSpec, act_order: bool
     static = None
     if act_order:
         static = [find_params(W[:, c:c + g], spec) for c in range(0, cols, g)]
+        if params_out is not None:
+            params_out.extend(static)
         perm = torch.argsort(torch.diag(H), descending=True)
         W = W[:, perm]
         H = H[perm][:, perm]
@@ -264,6 +270,8 @@ def gptq_quantize(W: torch.Tensor, H: torch.Tensor, spec: QSpec, act_order: bool
             elif col % g == 0:
                 ahead = torch.cat([W1[:, i:], W[:, i2:]], dim=1)[:, :g]
                 cur = find_params(ahead, spec)
+                if params_out is not None:
+                    params_out.append(cur)
             q = quantize(w.unsqueeze(1), cur[0], cur[1], spec).squeeze(1)
             Q1[:, i] = q
             err = (w - q) / d
@@ -351,8 +359,14 @@ def _layer_forward(layer, x, kwargs):
 
 
 @torch.no_grad()
-def quantize_model(model, calib: torch.Tensor, arm: ArmConfig, device, log: Callable = print) -> dict:
-    """Sequential layer-wise fake quantization in place. Returns stats (bits, losses, time)."""
+def quantize_model(model, calib: torch.Tensor, arm: ArmConfig, device, log: Callable = print,
+                   collect: Optional[dict] = None) -> dict:
+    """Sequential layer-wise fake quantization in place. Returns stats (bits, losses, time).
+
+    If `collect` is a dict it is filled, per quantized linear, with the stored form in the
+    rotated basis: {"codes": int8 (rows, cols), centred (code - zero); "scale": fp32
+    (rows, n_groups); "rin", "rout": RHT or None}. Uniform grids only.
+    """
     t0 = time.time()
     stats = {"arm": arm.name, "layers": [], "n_params_q": 0, "n_bits_q": 0.0}
     if arm.method == "fp16":
@@ -407,13 +421,23 @@ def quantize_model(model, calib: torch.Tensor, arm: ArmConfig, device, log: Call
             if rin is not None:    # (.) V
                 Wr = rin.right(Wr)
 
+            params = None
+            if collect is not None:
+                if spec.kind != "uniform":
+                    raise ValueError("collect needs integer codes: uniform grids only")
+                params = []
             if arm.method == "rtn":
-                Qr, loss = rtn_quantize(Wr, spec), float("nan")
+                Qr, loss = rtn_quantize(Wr, spec, params_out=params), float("nan")
             else:
                 H = Hs[n]
                 if rin is not None:
                     H = rotate_hessian(H, rin)
-                Qr, loss = gptq_quantize(Wr, H, spec, act_order=arm.act_order)
+                Qr, loss = gptq_quantize(Wr, H, spec, act_order=arm.act_order, params_out=params)
+            if collect is not None:
+                scale = torch.cat([s for s, _ in params], 1)
+                g = spec.group_size if spec.group_size > 0 else cols
+                codes = torch.round(Qr / scale.repeat_interleave(g, dim=1)[:, :cols])
+                collect[full] = {"codes": codes.to(torch.int8), "scale": scale, "rin": rin, "rout": rout}
 
             Weff = Qr
             if rin is not None:    # (.) V^T

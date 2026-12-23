@@ -10,3 +10,5 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-B) | Method red team, baseline survey, E1 code review; fixed review findings; built S0/S1 no-training runner; all tested on CPU only | hypothesis judged likelier to fail than pass; CPU tests pass; no GPU run | topic/reviews/, scripts/s1_run.py, STATUS.md
 2026-12-23 | Claude (topic-B) | Checked topic A's Kaggle smoke before queuing S1 | S1 not queued: smoke kernel had no internet (name resolution failed) | STATUS.md
 2026-12-23 | Claude (topic-B) | Queued S0/S1 on Kaggle through kaggle/queue/request.json | queued; result not yet known | kaggle/topic-b-s1.json
+2026-12-23 | Claude (topic-B) | S0 weight comparison on CPU (public checkpoints) | 92.9% codes unchanged, zero points identical, median scale change 5.1% | results/s0-local/
+2026-12-23 | Claude (topic-B) | Fixed E2 distillation code; close reading of two nearest papers | CPU tests pass; diagnostic partly done | scripts/e2_scale_opd.py, topic/survey/closest_two.md

@@ -22,8 +22,19 @@ Updated 2026-12-23, about 09:30 UTC. **No GPU results yet.**
 
 ## Kaggle runs
 - Start a run by pushing `kaggle/queue/request.json` (`{"action": "push|status|output", "config": ..., "note": ...}`).
-- **S1 queued** (`kaggle/topic-b-s1.json`, free T4 x2, about 3 T4-h estimated), after topic A's kernel ran more than
-  20 minutes, so notebook internet works. Result not yet known.
+- **S1** (`kaggle/topic-b-s1.json`) pushed 11:43 UTC, still running at 13:44 UTC.
+
+## While S1 runs (no GPU used)
+- **S0 done on CPU** (`results/s0-local/`): 7.1% of codes differ, scales differ by 5.1% (median), zero points are
+  identical, norm gains differ slightly. Rescaling the start codes explains only 5.4% of the weight change.
+- **E2 distillation code fixed**, CPU tests pass (`scripts/tests/test_e2_cpu.py`). Not run on a GPU; no runner,
+  notebook or Kaggle resume yet.
+- **Novelty** (`topic/survey/closest_two.md`): the "which stored part carries recovery" diagnostic is partly done;
+  the swap test looks open (short search, most paper tables not readable here).
+
+## Caution
+`scripts/e1_lib.py` changed after S1 was bundled. If S1 is cut and must resume, bundle it from commit `b95b171`,
+or finished arms are redone.
 
 ## Needs Shorya
 Nothing right now.

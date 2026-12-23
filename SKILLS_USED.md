@@ -67,3 +67,10 @@ Not used this session: openai-define-goal (the goal and success rules were alrea
 ## 2026-12-22: First scouting round (broad CS topics)
 
 See `docs/scouting/` and the earlier Doc; same skills, broader fields.
+
+## 2026-12-23 | Topic B, work while S1 runs
+- **research-loop**: unblocked work between status checks, git as ledger, no extra GPU run.
+- **quant-eval-gate**: checked that recovered weights sit on the INT2 grid (100% of groups) before comparing parts.
+- **novelty-check**: close reading of the two nearest papers by a subagent; verdict and limits written down.
+- **experiment-design**: weight-space result recorded as descriptive only; the accuracy claim waits for S1's swap arms.
+- Practices: CPU tests rerun by the orchestrating session before committing subagent code.

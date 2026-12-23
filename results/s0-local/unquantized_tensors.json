@@ -1,0 +1,12 @@
+{
+ "norm": {
+  "tensors": 113,
+  "max_rel_change": 0.02237246371805668,
+  "identical_after_dtype_cast": 2
+ },
+ "embedding": {
+  "tensors": 1,
+  "max_rel_change": 0.0,
+  "identical_after_dtype_cast": 1
+ }
+}
