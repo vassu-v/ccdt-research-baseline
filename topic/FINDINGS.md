@@ -207,3 +207,26 @@ Full report: `topic/survey/prior-art.md` (subagent; the orchestrator re-checked 
   same decoding settings; minimal GPTQ implemented in pure PyTorch for T4.
 - `evaluating-llms-harness`: evaluation protocol for E2 (MATH-500/AIME, same prompts and decoding
   for every variant; lm-eval only for sanity tasks, custom vLLM loop for long CoT).
+
+## First real-model measurement: E1 weight level, P1 (2026-12-23)
+
+Data: `results/e1-weights-local/` (revisions and code commit in its README). CPU, one pair.
+Intervals are 95% bootstrap over the 196 matrices; they do not cover pair-to-pair variation.
+
+| Quantizer | pi (retention) | pi minus permuted-delta pi | pi minus noise pi | median RTN error / delta norm |
+|---|---|---|---|---|
+| INT8 | 1.000 [1.000, 1.001] | +0.0001 [-0.0003, +0.0004] | +0.0004 [+0.0000, +0.0007] | 5 |
+| INT4 | 1.011 [1.007, 1.016] | -0.0025 [-0.0089, +0.0040] | +0.0093 [+0.0031, +0.0155] | 85 |
+| INT3 | 1.023 [1.010, 1.035] | -0.0031 [-0.0180, +0.0117] | +0.0166 [-0.0017, +0.0341] | 181 |
+| INT2 | 1.009 [0.949, 1.056] | -0.019 [-0.079, +0.030] | +0.021 [-0.053, +0.078] | 417 |
+| NVFP4 | 1.006 [0.992, 1.019] | +0.006 [-0.002, +0.013] | n/a | 76 |
+| MXFP4 | 1.59 [1.58, 1.61] | +0.006 [-0.003, +0.014] | n/a | 94 |
+
+- The pre-registered weight prediction for erasure was pi < 1 (e.g. <= 0.8). It is not seen.
+- The real RL delta is kept about as much as the same delta permuted within rows: no sign at the
+  weight level that quantization treats the learned direction specially.
+- The delta is tiny (median relative weight change 0.12%; median |delta|/step about 0.002 at INT4),
+  so rounding error is far larger than it (INT4: 85x). "pi near 1" means preserved on average,
+  buried in noise; it does not show the behaviour survives.
+- pi near 1 is what dithering predicts in this regime, so this was a weak test of erasure.
+- MXFP4 pi of 1.59 is also seen with the permuted delta, so it is not specific to RL. Cause not checked.

@@ -62,3 +62,8 @@ See `docs/scouting/` and the earlier Doc; same skills, broader fields.
 - **openai-jupyter-notebook**: notebook kept thin over a script that can be tested offline.
 - Best practices: offline toy test before any GPU time; orchestrator reran the test, read the diff to the shared bundler and confirmed the E1 bundle is unchanged.
 - Not tested: GPU/fp16, Kaggle, real models, batch-32 memory, AIME24 loading, resume through kernel_sources. vLLM backend not implemented.
+
+### 2026-12-23: E1 weight level on P1
+- **experiment-design**: read against the pre-registered prediction; permuted-delta and noise controls; bootstrap intervals over matrices, with their limit stated (one pair).
+- **quant-eval-gate**: INT8 row as sanity check (pi 1.000).
+- **research-loop**: pinned model revisions and code commit; results and ledger in git.

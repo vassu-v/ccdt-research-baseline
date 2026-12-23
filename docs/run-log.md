@@ -12,3 +12,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-A, round 2) | Tried to start the kaggle smoke run (workflow dispatch) | refused, HTTP 403; no run, no GPU time. Workflow steps pass with a stand-in kaggle command | .github/workflows/kaggle.yml
 2026-12-23 | Claude (topic-A, round 2) | GPTQ vs gptqmodel 7.15.0 on synthetic layers | error ratio 1.0000 in 4 of 4 cases | topic/EXPERIMENTS.md 1.7
 2026-12-23 | Claude (topic-A, subagent, checked by orchestrator) | Built E2 generation harness; kaggle_bundle.py now passes optional dataset/kernel sources | toy CPU test passes, E1 bundle unchanged; not run on GPU, Kaggle or real models; no results | scripts/e2_generate.py, scripts/test_e2_toy.py
+2026-12-23 | Claude (topic-A) | E1 weight-level run on real P1 pair (CPU, code 9424c92) | pi 1.011 at INT4, same as permuted delta; no weight-level sign of erasure; not the go/no-go | results/e1-weights-local/, topic/FINDINGS.md
