@@ -20,10 +20,9 @@ Updated 2026-12-23, about 09:30 UTC. **Nothing has run on a GPU yet.**
 2. Run E1 smoke, then core.
 3. Only then write the E2 training code. The draft `scripts/e2_scale_opd.py` is untested and crashes on first call.
 
-## Needs Shorya
-Repo secret `KAGGLE_API_TOKEN` and repo variable `KAGGLE_USERNAME`, then Actions > kaggle > Run workflow
-(branch `topic-b-efficient-2bit`, action `push`) with:
-- `kaggle/topic-b-s1.json`
-- `kaggle/topic-b-e1-smoke.json`
-
-Then action `output` with the same config to pull results back. GPU hours are shared with topic A, whose smoke test goes first.
+## Kaggle runs
+- Since commit 9fc7ccb a run can be started by pushing `kaggle/queue/request.json`
+  (`{"action": "push|status|output", "config": "kaggle/<name>.json", "note": "<unique>"}`). No clicks needed.
+- The orchestrator session reports the Kaggle secret and username variable are set. Not yet proven by a run.
+- **Waiting (10:10 UTC):** topic A's smoke run goes first; its branch has no run request and no smoke results yet.
+  Then queue `kaggle/topic-b-s1.json` (push, then status, then output).
