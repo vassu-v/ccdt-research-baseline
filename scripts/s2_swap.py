@@ -316,11 +316,13 @@ def analyse(cfg):
 
     d = dict(cells={"c%ds%dg%d" % k: row(v) for k, v in sorted(cells.items())},
              refits={"c%dg%d" % k: row(v) for k, v in sorted(refits.items())})
-    if len(cells) == 8:
+    full = cells[0, 0, 0]["n"]                     # A_start: every evaluated problem
+    short = {"c%ds%dg%d" % k: v["n"] for k, v in cells.items() if v["n"] < full}
+    if len(cells) == 8 and not short:
         d["factorial"] = factorial_rules({k: v["per_problem"] for k, v in cells.items()}, cfg["n_boot"])
     else:
         d["factorial"] = dict(missing=["c%ds%dg%d" % (c, s, g) for c in (0, 1) for s in (0, 1) for g in (0, 1)
-                                       if (c, s, g) not in cells])
+                                       if (c, s, g) not in cells], short_of_problems=short)
     if (1, 0) in refits:
         d["refit"] = refit_rules(*(cells[c]["per_problem"] for c in ((0, 0, 0), (1, 1, 1), (1, 0, 0))),
                                  refits[0, 0]["per_problem"], refits[1, 0]["per_problem"], cfg["n_boot"])

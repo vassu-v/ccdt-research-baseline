@@ -16,3 +16,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-B) | Built E2 runner/notebook/resume and the swap diagnostic (not queued) | CPU tests pass for E1, S1, S2-swap, E2 | scripts/e2_run.py, scripts/s2_swap.py
 2026-12-23 | Claude (topic-B) | Paper skeleton with related work and S0 section; checked code-recovery ambiguity | 99.92% of groups unique | topic/PAPER_DRAFT.md
 2026-12-23 | Claude (topic-B) | Built the E2 full-parameter arm; fixed eval-time gradient graph | CPU tests pass for all six suites; not queued | scripts/e2_full.py
+2026-12-23 | Claude (topic-B) | Method section drafted; fixed scale-gradient mismatch between the two arms and a silent 100-problem fallback in the swap test (before any GPU run) | CPU tests pass | topic/PAPER_DRAFT.md

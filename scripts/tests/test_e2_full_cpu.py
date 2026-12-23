@@ -61,6 +61,12 @@ def test_init_and_gradients(model_dir, start_dir, calib):
     assert int((m.resid == -128).sum()) >= 16
     m.theta.requires_grad_(True)
     m.gw = None
+    probe0 = torch.randn(m.codes.shape, generator=torch.Generator().manual_seed(3))
+    (m.weight_rotated() * probe0).sum().backward()                 # default: dw/ds = code
+    plain = (probe0 * m.codes.float()).reshape(m.theta.shape[0], -1, G).sum(-1) * m.scales().detach()
+    assert torch.allclose(m.theta.grad, plain, atol=1e-6)
+    m.theta.grad, m.gw = None, None
+    m.lsq_scale_grad = True
     probe = torch.randn(m.codes.shape, generator=torch.Generator().manual_seed(2))
     (m.weight_rotated() * probe).sum().backward()
 

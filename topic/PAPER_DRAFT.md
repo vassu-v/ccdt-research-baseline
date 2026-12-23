@@ -1,6 +1,6 @@
 # Which stored parameters carry 2-bit reasoning recovery? A diagnostic, with accuracy against training budget
 
-Status: skeleton (2026-12-23). Written: related work (section 2) and the weight comparison (section 4).
+Status: skeleton (2026-12-23). Written: related work (section 2), the weight comparison (section 4) and the methods in 6.1 and 7.1.
 No accuracy has been measured by us. S1 has no results. Numbers quoted from papers are theirs, not ours.
 
 Working venue guess: workshop or TMLR (our judgement, not a plan of record).
@@ -147,15 +147,48 @@ Gate: if recovered minus start is under 15 points, stop and fix the harness.
 *Empty. Filled by the swap-and-refit factorial (`scripts/s2_swap.py`, `kaggle/topic-b-s2-swap.json`; about 3.8
 T4-hours, estimate; not run). Runs after S1 and only if the gap is at least 15 points.*
 
-Planned: the eight cells of codes x scales x gains, zero points following codes; Shapley shares with 95% intervals
-over problems; the codes x scales interaction; the refit control; termination per cell. Decision rules are fixed in
-`topic/EXPERIMENTS.md`, "S2-swap". The result will describe this checkpoint pair only.
+### 6.1 Method: swap and refit (not yet run on a GPU)
+
+A cell takes its integer codes, group scales and RMSNorm gains each from the start (0) or recovered (1) checkpoint.
+Zero points follow the codes. Recovered codes and scales are the reconstruction of section 4.1. No cell is trained.
+All eight cells use the same level-stratified set of 200 MATH-500 problems and one scorer. Four cells and the
+start-code refit are reused from S1; its two swap cells cover 100 problems, and S2-swap generates the other 100.
+
+Each factor gets its Shapley value over the eight cells, reported in points and as a share of the recovered-minus-start
+gap. The codes x scales interaction is averaged over the two gain settings. Intervals are 95% percentile bootstraps
+over problems (10,000 draws). The sampler is seeded per run, not per problem, so arms do not share random numbers.
+
+The refit keeps a cell's codes and zero points and solves, for each output row, for the group scales that best match
+the full-precision layer output on 32 calibration sequences of 2,048 tokens, with full-precision inputs to each layer
+and a small ridge (1e-4) toward the start scales. It is run on start codes and on recovered codes. The difference in
+accuracy between the two, with start gains, over the gap, is the code effect under a generic scale fit.
 
 ## 7. Accuracy against training budget
 
 *Empty. Filled by the training screen, E2 stage S2 (`kaggle/topic-b-e2-s2.json`; about 11 T4-hours, estimate; not run).*
-Planned: scales and gains against all parameters, same start, loss, prompts and token count, at half and full budget.
-One training seed, so a screen and not evidence. Report `rho = (A_arm - A_init) / (A_reference - A_init)`.
+### 7.1 Method: two on-policy arms (not yet run on a GPU)
+
+Both arms start from the calibrated checkpoint, without rotation, with Qwen3-1.7B as teacher. Zero points, embedding
+and output head stay fixed. In each round the current student samples responses to 32 math prompts (temperature 0.6,
+top-p 0.95, loop stop; cap 2,048 tokens for 8 rounds, then 4,096 for 8, then 8,192), and takes 8 AdamW steps of 4
+responses each. The loss is a Dynamic KL over the union of teacher and student top-20 tokens plus a remainder bucket,
+averaged over response tokens. Weight decay is zero and the clipping norm is 1. Training prompts come from
+OpenR1-Math, dropping any that share a 10-word run with a MATH-500 problem.
+
+**Scales and gains.** Codes are frozen. Each group scale is `s0 * exp(theta)`; theta and the RMSNorm gains train.
+The theta learning rate is the one of 3e-4, 1e-3, 3e-3 with the lowest held-out loss after an offline pass over teacher
+traces. The gain learning rate is 1e-5. The run stops after the round that reaches 3.4 million response tokens.
+
+**All latents.** The full-precision latent weights of the start train as well, with codes
+`clamp(round(latent / s) + z, 0, 3)`. A latent gets the weight gradient straight through while `latent / s + z` is in
+[0, 3], and none outside. The scale gradient is the same plain derivative of
+`s * code` as in the first arm, so the two differ in which tensors train. The latent learning rate is chosen from 1e-6, 5e-6, 2e-5 in the same offline way, with the first arm's
+theta rate. Latent gradients are clipped separately. The arm uses the first arm's prompt order, seeds and token target,
+but samples from its own student, so the training tokens differ.
+
+**Evaluation.** Each arm is scored on the same 200 problems at the end and on the first 100 of them near half budget.
+The first arm is also scored with each layer's theta replaced by its mean. With `A` the accuracy,
+`rho = (A_arm - A_start) / (A_recovered - A_start)`. One training seed, so this is a screen and not evidence.
 Kill and go rules: `topic/reviews/method_redteam_and_e2_plan.md`, section 2.
 
 ## 8. Confirmation across seeds

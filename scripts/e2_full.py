@@ -11,9 +11,10 @@ traces, prompts, eval set, theta learning rate, token budget, ON results). S1's 
 rho and the refit baseline.
 
 Quantizer: q = clamp(round(latent / s) + z, 0, 3), w = s * (q - z), s = s0 * exp(theta), z fixed.
-Gradients are LSQ's (arXiv 1902.08153) without its gradient scale, which Adam cancels: the
-latent gets dL/dw where latent/s + z lies in [0, 3] and 0 outside; s gets dL/dw * (q - x) inside
-and dL/dw * (q - z) outside, x = latent/s + z.
+Latent gradients are LSQ's (arXiv 1902.08153) without its gradient scale, which Adam cancels: the
+latent gets dL/dw where latent/s + z lies in [0, 3] and 0 outside. s gets dL/dw * (q - z), as in
+the scales-only arm, so the two arms differ only in whether latents train (LSQ's s gradient,
+dL/dw * (q - x) inside the range, is behind FullLinear.lsq_scale_grad and off).
 
 Memory: latents (fp32) and their Adam moments (bf16) stay in CPU RAM and visit the GPU one
 tensor at a time. The GPU holds what ON holds (int8 codes) plus, in training only, an int8
@@ -103,7 +104,12 @@ class _STE(torch.autograd.Function):
 
 class FullLinear(E2.ScaleLinear):
     """A ScaleLinear whose integer codes follow a latent weight. Buffers added by make_full:
-    zero (out, groups), resid int8 (x - q in units of 1/254; -128 marks a clipped latent)."""
+    zero (out, groups), resid int8 (x - q in units of 1/254; -128 marks a clipped latent).
+
+    By default theta gets the same derivative as in the scales-only arm (dw/ds = code), so the
+    two arms differ only in whether the latents train. Set lsq_scale_grad for LSQ's version."""
+
+    lsq_scale_grad = False
 
     def weight_rotated(self) -> torch.Tensor:
         if torch.is_grad_enabled() and self.theta.requires_grad:
@@ -113,8 +119,10 @@ class FullLinear(E2.ScaleLinear):
     def accumulate(self, grad: torch.Tensor) -> torch.Tensor:
         g = grad.float()
         self.gw = g.clone() if self.gw is None else self.gw.add_(g)
-        clipped = self.resid == -128
-        d = torch.where(clipped, self.codes.float(), self.resid.float() / -254.0)      # dw/ds
+        if self.lsq_scale_grad:                          # dw/ds with the rounding term
+            d = torch.where(self.resid == -128, self.codes.float(), self.resid.float() / -254.0)
+        else:                                            # as the scales-only arm: dw/ds = code
+            d = self.codes.float()
         n_out, groups = self.theta.shape
         return (g * d).reshape(n_out, groups, self.group).sum(-1) * self.scales().detach()
 
