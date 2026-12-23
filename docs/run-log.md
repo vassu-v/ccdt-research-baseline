@@ -27,3 +27,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-A) | E1 smoke v3 (float32) on T4: 1883 s, sanity gate passed (delta cos 1.0, second pass exact); output download had skipped some same-size files, restored from the run's zip | pipeline clean; 4-trace numbers are not results | results/qr-topic-a-e1-smoke/
 2026-12-23 | Claude (topic-A) | Queued the full E1 run on P1 (float32, A3-A5) | queued; estimate 4.5-8 h, not measured | kaggle/topic-a-e1.json
 2026-12-23 | Claude (topic-A) | While full E1 runs: report script, per-bin pooling fix, E2 in float32, P4 configs | toy tests pass; nothing queued | scripts/e1_report.py, kaggle/topic-a-e1-p4.json
+2026-12-23 | Claude (topic-A, subagent) | Drafted paper skeleton and related work; no results in it beyond P1 weight level | draft; open points: PIVOT rule has no rho condition, 2612.01177 v2 needs a re-read | topic/PAPER_SKELETON.md

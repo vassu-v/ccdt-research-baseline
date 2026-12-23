@@ -80,3 +80,4 @@ See `docs/scouting/` and the earlier Doc; same skills, broader fields.
 ### 2026-12-23: work during the full E1 run
 - **experiment-design**: replication pair prepared before P1 results, with its one setting change written down first.
 - **quant-eval-gate**: E2 precision aligned with E1.
+- Paper skeleton drafted by a subagent from repo files only; unsupported claims listed and kept out.
