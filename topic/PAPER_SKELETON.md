@@ -69,7 +69,8 @@ quantization. 2605.15208 reports bias appearing at low bits without testing a ba
 RL-tuned reasoning models, measuring per token along long traces, and comparing with null bands.
 
 **Why small updates may survive or vanish.** The dither argument is not ours: 2611.38614 states it as a lemma and
-credits Schuchman (1964; not opened) and Gray and Stockham (1993; not opened). It also shows a failure case: updates
+credits Schuchman (1964; not opened) and Gray and Stockham (1993; not opened). Its lemma assumes |update| below the step and a rounding phase that is uniform and independent of
+the update, which it calls a heuristic modelling assumption. It also shows a failure case: updates
 concentrated on near-zero weights can fall into one quantization cell (their setting is unlearning). Merging a small
 update into an already low-precision release loses much of it (2611.32064, 2609.04526); our releases are not on the
 quantization grid. 2611.22186 finds that shuffled or Gaussian copies of a quantization error do not reproduce the
@@ -83,10 +84,20 @@ mostly where the base is uncertain (2612.00364), which is why we need matched nu
 **Quantizers that use the fine-tuning change.** QuantLRM (2602.02581) turns fine-tuning updates into channel
 importance inside AWQ-style scaling. DAQ (2603.22324) searches FP8 scales that preserve the update. AAQ
 (2511.07842) uses a parent-contrastive loss for safety. Token-weighted GPTQ Hessians exist (2503.01820, 2612.01177,
-2609.17890 for pruning). We propose no method unless E1 shows erasure. GPTQ and AWQ papers: **not opened**.
+2609.17890 for pruning). In 2612.01177 the KL weighting was the method of v1; v2 keeps it only as an exploratory control
+(W3-cl) inside a study of calibration data. We propose no method unless E1 shows erasure.
+
+The two standard baselines: GPTQ (2210.17323, v2) quantizes layer by layer using approximate second-order information,
+with 128 C4 segments of 2,048 tokens for calibration in its experiments; AWQ (2306.00978, v6) protects salient channels,
+found from activation statistics, by per-channel scaling without backpropagation. Both read in part. Our E1 GPTQ is a
+minimal implementation calibrated on WikiText-2, not either paper's setup.
 
 **Not opened, could matter.** A blog post reporting an informal flip-to-parent count, and a workshop paper
-("Quantization does not undo abliteration", Kim, Jo and Kim) known only through 2612.06673. Open both first.
+("Quantization does not undo abliteration", Kim, Jo and Kim; ARTMAN at ACSAC 2026, listed as to appear) known only through
+2612.06673. That paper reports that Kim et al. quantized rank-1 edits of two 7-8B models with GPTQ, AWQ, GGUF, NF4 and
+round-to-nearest, found no quantizer restored refusal, and argued that a full-magnitude edit is kept in expectation.
+Second-hand; do not cite it as read. Its artifact DOI (10.5281/zenodo.24269294) is on a host this session could not reach.
+Open both first.
 
 ## 3. Method (E1, as pre-registered)
 
@@ -225,7 +236,7 @@ Use only if a primary passes every condition **and** the replication passes.
 - **Do not claim:** that all RL gains are lost, that this holds for all quantizers, or an accuracy effect without E2.
   A passing RTN with a non-passing GPTQ is a claim about RTN only.
 - **Next:** E2; then E3, a parent-referenced method (GPTQ weighted by KL(RL||parent), INT scale search preserving
-  the update). It must beat RTN, AWQ, GPTQ (generic and self-trace), QWER-style weights (2612.01177), FisherQuant
+  the update). It must beat RTN, AWQ, GPTQ (generic and self-trace), QWER-style weights (2612.01177 v1; W3-cl in v2), FisherQuant
   (2612.33476), QuantLRM and DAQ ported to INT. The method is a small step from existing ones.
 - One pair passing and replication failing is **not** a GO: report it as ambiguous.
 

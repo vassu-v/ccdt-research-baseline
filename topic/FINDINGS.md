@@ -235,3 +235,28 @@ Intervals are 95% bootstrap over the 196 matrices; they do not cover pair-to-pai
   scales are powers of two, so many parent values sit exactly on rounding midpoints. Spreading each parent
   value within its own bf16 spacing (delta unchanged) gives pi = 1.006 on 9 matrices (layers 0, 13, 27),
   against 1.594 without. Do not use the MXFP4 row on this pair.
+
+## Correction, 2026-12-23: 2612.01177 v2, and the skeleton's unopened citations
+
+Read in part: [2612.01177 v1](https://arxiv.org/abs/2612.01177v1) and [v2](https://arxiv.org/abs/2612.01177v2) (20 Dec 2026, latest; no v3).
+Round 1 above describes v1.
+
+- **What v2 changed:** new title ("Does Three-Bit Quantization Make Reasoning Models Think Longer? It Depends on the
+  Calibration Data"), 6 to 19 pages, now a preregistered study of calibration data against decoding rule. WikiText
+  calibration makes solved MATH-500 problems about twice as long as self-trace calibration (log +0.69 [0.61, 0.77],
+  their numbers) and lowers accuracy; the effect recurs, smaller, on R1-Distill-7B.
+- **KL weighting:** no longer the contribution. It survives as an exploratory control, W3-cl: token weight
+  1 + KL_t / mean KL, KL from BF16 to a 3-bit GPTQ model, on windows half from BF16 traces and half from that model.
+  On MATH-500 it is within 0.2 points of self-trace GPTQ in accuracy (-1.2 vs -1.4); on AIME -12.5 vs -14.2, with no
+  interval on the difference. v2 therefore does not show that the weighting recovers accuracy. It also differs from
+  W3-self in calibration data, not only in weights.
+- **Still holds:** token-weighted GPTQ by KL to the model's own full precision is prior work (cite v1 for the method).
+  Parent-referenced weights are not in either version. The E3 baseline "QWER-style weights" stays as written.
+- **Outdated above:** "accuracy recovery untested" and "one model" describe v1.
+- **For E1:** our GPTQ-W3 is calibrated on WikiText-2, the setting v2 finds more damaging on its models. Read GPTQ-W3
+  results with that in mind; the pre-registered plan is unchanged.
+- **Citations:** GPTQ (2210.17323 v2) and AWQ (2306.00978 v6) are now opened (in part). The dither statement was checked
+  in [2611.38614](https://arxiv.org/abs/2611.38614) (Lemma A.1), but Schuchman (1964) and Gray and Stockham (1993) are
+  **not opened**: IEEE journal papers, and no official open copy turned up in a web search. The Kim, Jo and Kim paper is
+  **not opened**: it is cited by 2612.06673 as to appear, an arXiv title search and a web search did not find it, and
+  its Zenodo artifact host is blocked in this session.

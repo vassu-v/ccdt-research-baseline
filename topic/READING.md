@@ -15,7 +15,7 @@ Status: opened = page read by an agent; to-read = found, not yet opened.
 | [RECAP (2610.15259)](https://arxiv.org/pdf/2610.15259) | Reasoning-trace calibration | opened (scout) |
 | [Quantization Meets Reasoning (2505.11574)](https://arxiv.org/pdf/2505.11574) | W4 math degradation taxonomy + DPO restore; no delta analysis | opened (topic-A lead, 2026-12-23) |
 | [Quantization Inflates Reasoning (EMNLP 2026, 2606.25519)](https://aclanthology.org/2026.emnlp-main.2059.pdf) | CoT token inflation at INT3/INT4; no RL-vs-base | opened (topic-A lead, 2026-12-23) |
-| [QWER (2612.01177)](https://arxiv.org/pdf/2612.01177) | KL-weighted GPTQ Hessian on reasoning traces: closest prior art to PAQ step 1 | opened (topic-A lead, 2026-12-23) |
+| [QWER (2612.01177)](https://arxiv.org/pdf/2612.01177) | (v2 is a different study, see FINDINGS correction 2026-12-23) KL-weighted GPTQ Hessian on reasoning traces: closest prior art to PAQ step 1 | opened (topic-A lead, 2026-12-23) |
 | [Safety & skill of LRMs under compute constraints (2509.18382)](https://arxiv.org/html/2509.18382v1) | Quantizes L1 (GPTQ INT4/8); no parent comparison | opened (topic-A lead, 2026-12-23) |
 | [QAD for NVFP4 (2601.20088)](https://arxiv.org/html/2601.20088v1) | QAT can break RL capabilities; QAD from BF16 teacher recovers | opened (topic-A lead, 2026-12-23) |
 | [QeRL (2510.11696)](https://arxiv.org/html/2510.11696v1) | Quantization noise raises entropy: confound for reversion | opened (topic-A lead, 2026-12-23) |
