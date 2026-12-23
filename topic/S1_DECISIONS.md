@@ -24,6 +24,7 @@ Written 2026-12-23 16:55 UTC, before any S1 output was seen.
 | Forced answer closes half the gap or more | Report termination as the main story; keep the swap, hold training |
 | Rotation arm at least start - 5 points | Keep the rotated-start claim for a later stage |
 | Rotation arm below start - 15 points | Drop the rotated start |
+| Rotation arm between those | Keep it only as a secondary arm (plan section 2) |
 
 ## Quota
 Kaggle's remaining hours cannot be read from here. Count S1's wall time once it ends (twice that if both T4s are
