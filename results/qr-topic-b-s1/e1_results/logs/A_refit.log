@@ -1,0 +1,23 @@
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:01<05:53,  1.14s/it]Loading weights:  40%|████      | 125/311 [00:01<00:01, 135.34it/s]Loading weights:  59%|█████▉    | 185/311 [00:01<00:00, 151.65it/s]Loading weights:  73%|███████▎  | 226/311 [00:01<00:00, 158.27it/s]Loading weights:  83%|████████▎ | 258/311 [00:01<00:00, 168.51it/s]Loading weights:  92%|█████████▏| 286/311 [00:02<00:00, 181.44it/s]Loading weights: 100%|██████████| 311/311 [00:02<00:00, 141.98it/s]
+Traceback (most recent call last):
+  File "/kaggle/working/s1_run.py", line 481, in <module>
+    main()
+    ~~~~^^
+  File "/kaggle/working/s1_run.py", line 459, in main
+    return worker(cfg, a.worker, a.deadline)
+  File "/kaggle/working/s1_run.py", line 370, in worker
+    info = build(cfg, name, model, dev)
+  File "/kaggle/working/s1_run.py", line 293, in build
+    quant = refit_scales(model, start, calib, dev, g, cfg["refit_damp"])   # needs FP weights: before loading
+  File "/usr/local/lib/python3.13/dist-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+  File "/kaggle/working/s1_run.py", line 273, in refit_scales
+    new = torch.linalg.solve(A, rhs.unsqueeze(-1)).squeeze(-1).float().cpu()
+          ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+torch.AcceleratorError: CUDA error: no kernel image is available for execution on the device
+Search for `cudaErrorNoKernelImageForDevice' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing CUDA_LAUNCH_BLOCKING=1
+Compile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.
+

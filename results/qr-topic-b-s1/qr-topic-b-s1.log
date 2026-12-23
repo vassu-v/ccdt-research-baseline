@@ -1,0 +1,130 @@
+[{"stream_name":"stderr","time":10.779072588,"data":"/usr/local/lib/python3.13/dist-packages/nbformat/validator.py:434: MissingIDFieldWarning: Cell is missing an id field, this will become a hard error in future nbformat versions. You may want to use `normalize()` on your notebooks before validations (available since nbformat 5.1.4). Previous versions of nbformat are fixing this issue transparently, and will stop doing so in the future.\n"}
+,{"stream_name":"stderr","time":10.779126754,"data":"  _validate(nbdict, ref, version, version_minor, relax_add_props)\n"}
+,{"stream_name":"stderr","time":12.275592345,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":12.275648143,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":12.27565468,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":12.275659477,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":13.020958633,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":13.020991993,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":13.020997363,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":13.021001187,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":14.422418706,"data":"wrote e1_params.json\n"}
+,{"stream_name":"stderr","time":44.714903726,"data":"ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.\n"}
+,{"stream_name":"stderr","time":44.714950253,"data":"bigframes 2.51.0 requires google-cloud-bigquery-storage\u003c3.0.0,\u003e=2.30.0, which is not installed.\n"}
+,{"stream_name":"stderr","time":44.714955358,"data":"litellm 1.109.1 requires huggingface-hub\u003c2.0,\u003e=0.34.0, but you have huggingface-hub 2.8.0 which is incompatible.\n"}
+,{"stream_name":"stderr","time":44.714959139,"data":"cudf-cu13 26.6.0 requires pyarrow\u003c24,\u003e=19.0.0, but you have pyarrow 27.0.0 which is incompatible.\n"}
+,{"stream_name":"stderr","time":44.714962913,"data":"gradio 6.30.0 requires pillow\u003c13.0,\u003e=8.0, but you have pillow 13.0.0 which is incompatible.\n"}
+,{"stream_name":"stderr","time":44.920138145,"data":"ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.\n"}
+,{"stream_name":"stderr","time":44.920192841,"data":"bigframes 2.51.0 requires google-cloud-bigquery-storage\u003c3.0.0,\u003e=2.30.0, which is not installed.\n"}
+,{"stream_name":"stderr","time":44.920199936,"data":"litellm 1.109.1 requires huggingface-hub\u003c2.0,\u003e=0.34.0, but you have huggingface-hub 2.8.0 which is incompatible.\n"}
+,{"stream_name":"stderr","time":44.920204957,"data":"cudf-cu13 26.6.0 requires pyarrow\u003c24,\u003e=19.0.0, but you have pyarrow 27.0.0 which is incompatible.\n"}
+,{"stream_name":"stderr","time":44.920209606,"data":"gradio 6.30.0 requires pillow\u003c13.0,\u003e=8.0, but you have pillow 13.0.0 which is incompatible.\n"}
+,{"stream_name":"stderr","time":44.920213953,"data":"\n"}
+,{"stream_name":"stderr","time":44.920218118,"data":"ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.\n"}
+,{"stream_name":"stderr","time":44.920235113,"data":"bigframes 2.51.0 requires google-cloud-bigquery-storage\u003c3.0.0,\u003e=2.30.0, which is not installed.\n"}
+,{"stream_name":"stderr","time":44.920238829,"data":"litellm 1.109.1 requires huggingface-hub\u003c2.0,\u003e=0.34.0, but you have huggingface-hub 2.8.0 which is incompatible.\n"}
+,{"stream_name":"stderr","time":44.920242366,"data":"cudf-cu13 26.6.0 requires pyarrow\u003c24,\u003e=19.0.0, but you have pyarrow 27.0.0 which is incompatible.\n"}
+,{"stream_name":"stderr","time":44.920245826,"data":"gradio 6.30.0 requires pillow\u003c13.0,\u003e=8.0, but you have pillow 13.0.0 which is incompatible.\n"}
+,{"stream_name":"stdout","time":45.014408635,"data":"Writing e1_lib.py\n"}
+,{"stream_name":"stdout","time":45.034487456,"data":"Writing e1_run.py\n"}
+,{"stream_name":"stdout","time":45.055714096,"data":"Writing s1_run.py\n"}
+,{"stream_name":"stdout","time":59.552921997,"data":"{'gpus': ['Tesla T4', 'Tesla T4'], 'torch': '2.11.0+cu130', 'transformers': '5.27.1'}\n"}
+,{"stream_name":"stdout","time":61.887996745,"data":"\n"}
+,{"stream_name":"stdout","time":61.888034707,"data":"Fetching 37 files:   0%|          | 0/37 [00:00\u003c?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":61.888060655,"data":"\n"}
+,{"stream_name":"stdout","time":64.913053154,"data":"Fetching 37 files:   3%|▎         | 1/37 [00:00\u003c00:04,  8.64it/s]\n"}
+,{"stream_name":"stdout","time":66.677198897,"data":"Fetching 37 files:  14%|█▎        | 5/37 [00:03\u003c00:20,  1.58it/s]\n"}
+,{"stream_name":"stdout","time":71.49402342,"data":"Fetching 37 files:  16%|█▌        | 6/37 [00:04\u003c00:27,  1.11it/s]\n"}
+,{"stream_name":"stdout","time":73.801177999,"data":"Fetching 37 files:  19%|█▉        | 7/37 [00:09\u003c00:56,  1.88s/it]\n"}
+,{"stream_name":"stdout","time":75.821874006,"data":"Fetching 37 files:  24%|██▍       | 9/37 [00:11\u003c00:44,  1.58s/it]\n"}
+,{"stream_name":"stdout","time":83.826334223,"data":"Fetching 37 files:  41%|████      | 15/37 [00:13\u003c00:17,  1.28it/s]\n"}
+,{"stream_name":"stdout","time":94.229698632,"data":"Fetching 37 files:  46%|████▌     | 17/37 [00:21\u003c00:30,  1.54s/it]\n"}
+,{"stream_name":"stdout","time":94.229729604,"data":"Fetching 37 files:  68%|██████▊   | 25/37 [00:32\u003c00:16,  1.40s/it]\n"}
+,{"stream_name":"stdout","time":94.592808889,"data":"Fetching 37 files:  89%|████████▉ | 33/37 [00:32\u003c00:03,  1.28it/s]\n"}
+,{"stream_name":"stdout","time":109.02834358,"data":"Fetching 37 files:  97%|█████████▋| 36/37 [00:32\u003c00:00,  1.56it/s]\n"}
+,{"stream_name":"stdout","time":109.028393928,"data":"Fetching 37 files: 100%|██████████| 37/37 [00:47\u003c00:00,  1.27s/it]\n"}
+,{"stream_name":"stdout","time":119.14942303,"data":"\n"}
+,{"stream_name":"stdout","time":119.149462019,"data":"Fetching 9 files:   0%|          | 0/9 [00:00\u003c?, ?it/s]\n"}
+,{"stream_name":"stdout","time":119.565952142,"data":"Fetching 9 files:  11%|█         | 1/9 [00:00\u003c00:00,  9.59it/s]\n"}
+,{"stream_name":"stdout","time":133.056836196,"data":"Fetching 9 files:  78%|███████▊  | 7/9 [00:00\u003c00:00, 17.42it/s]\n"}
+,{"stream_name":"stdout","time":140.502502749,"data":"Fetching 9 files:  89%|████████▉ | 8/9 [00:12\u003c00:00, 17.42it/s]\n"}
+,{"stream_name":"stdout","time":140.502549946,"data":"Fetching 9 files: 100%|██████████| 9/9 [00:21\u003c00:00,  3.17s/it]\n"}
+,{"stream_name":"stdout","time":140.502557862,"data":"Fetching 9 files: 100%|██████████| 9/9 [00:21\u003c00:00,  2.37s/it]\n"}
+,{"stream_name":"stdout","time":528.132225406,"data":"{'linears': 196, 'group_size': 128, 'groups': 11010048, 'quantized_weights': 1409286144, 'onq_groups_on_grid': 1.0, 'codes_unchanged': 0.9288842117502576, 'zero_unchanged': 1.0, 'median_rel_scale_change': 0.0512998104095459, 'weight_change_explained_by_rescaling': 0.05424686383235866, 'bytes_quantized_part': 377094144.0, 'bytes_other_fp16': 1244907520, 'missing_in_onq': ['lm_head.weight']}\n"}
+,{"stream_name":"stdout","time":557.372627132,"data":"\n"}
+,{"stream_name":"stdout","time":557.372666773,"data":"Generating test split:   0%|          | 0/500 [00:00\u003c?, ? examples/s]\n"}
+,{"stream_name":"stdout","time":557.372673693,"data":"Generating test split: 100%|██████████| 500/500 [00:00\u003c00:00, 8136.29 examples/s]\n"}
+,{"stream_name":"stdout","time":566.708073326,"data":"[  0.0 min] start A_fp16 on GPU 0\n"}
+,{"stream_name":"stdout","time":566.708104212,"data":"[  0.0 min] start A_start on GPU 1\n"}
+,{"stream_name":"stdout","time":21526.874715798,"data":"[349.3 min] A_fp16 exit code 0\n"}
+,{"stream_name":"stdout","time":21526.874780235,"data":"[349.3 min] start A_onq on GPU 0\n"}
+,{"stream_name":"stdout","time":26626.919967089,"data":"[434.3 min] A_start exit code 0\n"}
+,{"stream_name":"stdout","time":26626.92088503,"data":"[434.3 min] start A_rot_gptq on GPU 1\n"}
+,{"stream_name":"stdout","time":28867.133196525,"data":"[471.7 min] A_rot_gptq exit code 0\n"}
+,{"stream_name":"stdout","time":28867.133278441,"data":"[471.7 min] start A_refit on GPU 1\n"}
+,{"stream_name":"stdout","time":28907.132465169,"data":"[472.3 min] A_refit exit code 1\n"}
+,{"stream_name":"stdout","time":28907.132496677,"data":"[transformers] `torch_dtype` is deprecated! Use `dtype` instead!\n"}
+,{"stream_name":"stdout","time":28907.13250228,"data":"\n"}
+,{"stream_name":"stdout","time":28907.132506753,"data":"Loading weights:   0%|          | 0/311 [00:00\u003c?, ?it/s]\n"}
+,{"stream_name":"stdout","time":28907.132511741,"data":"Loading weights:   0%|          | 1/311 [00:01\u003c05:53,  1.14s/it]\n"}
+,{"stream_name":"stdout","time":28907.132516463,"data":"Loading weights:  40%|████      | 125/311 [00:01\u003c00:01, 135.34it/s]\n"}
+,{"stream_name":"stdout","time":28907.132522206,"data":"Loading weights:  59%|█████▉    | 185/311 [00:01\u003c00:00, 151.65it/s]\n"}
+,{"stream_name":"stdout","time":28907.132534972,"data":"Loading weights:  73%|███████▎  | 226/311 [00:01\u003c00:00, 158.27it/s]\n"}
+,{"stream_name":"stdout","time":28907.132539946,"data":"Loading weights:  83%|████████▎ | 258/311 [00:01\u003c00:00, 168.51it/s]\n"}
+,{"stream_name":"stdout","time":28907.132544717,"data":"Loading weights:  92%|█████████▏| 286/311 [00:02\u003c00:00, 181.44it/s]\n"}
+,{"stream_name":"stdout","time":28907.132549549,"data":"Loading weights: 100%|██████████| 311/311 [00:02\u003c00:00, 141.98it/s]\n"}
+,{"stream_name":"stdout","time":28907.132554305,"data":"Traceback (most recent call last):\n"}
+,{"stream_name":"stdout","time":28907.132558814,"data":"  File \"/kaggle/working/s1_run.py\", line 481, in \u003cmodule\u003e\n"}
+,{"stream_name":"stdout","time":28907.132563651,"data":"    main()\n"}
+,{"stream_name":"stdout","time":28907.132568137,"data":"    ~~~~^^\n"}
+,{"stream_name":"stdout","time":28907.132572547,"data":"  File \"/kaggle/working/s1_run.py\", line 459, in main\n"}
+,{"stream_name":"stdout","time":28907.132577281,"data":"    return worker(cfg, a.worker, a.deadline)\n"}
+,{"stream_name":"stdout","time":28907.132581795,"data":"  File \"/kaggle/working/s1_run.py\", line 370, in worker\n"}
+,{"stream_name":"stdout","time":28907.132586464,"data":"    info = build(cfg, name, model, dev)\n"}
+,{"stream_name":"stdout","time":28907.132619469,"data":"  File \"/kaggle/working/s1_run.py\", line 293, in build\n"}
+,{"stream_name":"stdout","time":28907.132623641,"data":"    quant = refit_scales(model, start, calib, dev, g, cfg[\"refit_damp\"])   # needs FP weights: before loading\n"}
+,{"stream_name":"stdout","time":28907.132627854,"data":"  File \"/usr/local/lib/python3.13/dist-packages/torch/utils/_contextlib.py\", line 124, in decorate_context\n"}
+,{"stream_name":"stdout","time":28907.132632081,"data":"    return func(*args, **kwargs)\n"}
+,{"stream_name":"stdout","time":28907.132635799,"data":"  File \"/kaggle/working/s1_run.py\", line 273, in refit_scales\n"}
+,{"stream_name":"stdout","time":28907.132639859,"data":"    new = torch.linalg.solve(A, rhs.unsqueeze(-1)).squeeze(-1).float().cpu()\n"}
+,{"stream_name":"stdout","time":28907.132643869,"data":"          ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n"}
+,{"stream_name":"stdout","time":28907.132647774,"data":"torch.AcceleratorError: CUDA error: no kernel image is available for execution on the device\n"}
+,{"stream_name":"stdout","time":28907.132651785,"data":"Search for `cudaErrorNoKernelImageForDevice' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\n"}
+,{"stream_name":"stdout","time":28907.132656046,"data":"CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\n"}
+,{"stream_name":"stdout","time":28907.132660066,"data":"For debugging consider passing CUDA_LAUNCH_BLOCKING=1\n"}
+,{"stream_name":"stdout","time":28907.132663842,"data":"Compile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"}
+,{"stream_name":"stdout","time":28907.132667716,"data":"\n"}
+,{"stream_name":"stdout","time":28907.132671411,"data":"\n"}
+,{"stream_name":"stdout","time":28907.13267498,"data":"[472.3 min] start A_swap_scales on GPU 1\n"}
+,{"stream_name":"stdout","time":36067.184857579,"data":"[591.7 min] A_onq exit code 0\n"}
+,{"stream_name":"stdout","time":36067.184915866,"data":"[591.7 min] A_swap_scales exit code 0\n"}
+,{"stream_name":"stdout","time":36067.184925895,"data":"not started (time budget): ['A_swap_codes']\n"}
+,{"stream_name":"stdout","time":36067.184929671,"data":"FAILED: ['A_refit']\n"}
+,{"stream_name":"stdout","time":36067.184933124,"data":"A_fp16 {'accuracy': 0.8, 'terminated': 0.83, 'truncated': 0.17, 'loop_rate': 0.26, 'mean_tokens': 4070.44, 'mean_tokens_correct': 3184.469}\n"}
+,{"stream_name":"stdout","time":36067.184936833,"data":"A_start {'accuracy': 0.0, 'terminated': 0.0, 'truncated': 1.0, 'loop_rate': 0.985, 'mean_tokens': 4866.56, 'mean_tokens_correct': 0.0}\n"}
+,{"stream_name":"stdout","time":36067.184940442,"data":"A_rot_gptq {'accuracy': 0.07, 'terminated': 0.16, 'truncated': 0.81, 'loop_rate': 0.845, 'mean_tokens': 964.8, 'mean_tokens_correct': 437.0}\n"}
+,{"stream_name":"stdout","time":36067.184944044,"data":"{\n"}
+,{"stream_name":"stdout","time":36067.184947276,"data":" \"accuracy\": {\n"}
+,{"stream_name":"stdout","time":36067.184950648,"data":"  \"A_fp16\": 0.8,\n"}
+,{"stream_name":"stdout","time":36067.184953998,"data":"  \"A_start\": 0.0,\n"}
+,{"stream_name":"stdout","time":36067.184957364,"data":"  \"A_rot_gptq\": 0.07\n"}
+,{"stream_name":"stdout","time":36067.184960685,"data":" }\n"}
+,{"stream_name":"stdout","time":36067.184963885,"data":"}\n"}
+,{"stream_name":"stdout","time":36067.184967101,"data":"arms failed: ['A_refit']\n"}
+,{"stream_name":"stdout","time":36067.629564628,"data":"exit code 1\n"}
+,{"stream_name":"stdout","time":36067.747975713,"data":"{\n"}
+,{"stream_name":"stdout","time":36067.748007932,"data":" \"accuracy\": {\n"}
+,{"stream_name":"stdout","time":36067.748056481,"data":"  \"A_fp16\": 0.8,\n"}
+,{"stream_name":"stdout","time":36067.748062731,"data":"  \"A_start\": 0.0,\n"}
+,{"stream_name":"stdout","time":36067.748067459,"data":"  \"A_rot_gptq\": 0.07\n"}
+,{"stream_name":"stdout","time":36067.748071576,"data":" }\n"}
+,{"stream_name":"stdout","time":36067.748075361,"data":"}\n"}
+,{"stream_name":"stderr","time":36071.704619999,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":36071.704654067,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":36072.11401113,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":36072.114039025,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":36073.26664489,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":36073.359931229,"data":"[NbConvertApp] Writing 119065 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":36076.046233508,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":36077.58236396,"data":"[NbConvertApp] Writing 785583 bytes to __results__.html\n"}
+]

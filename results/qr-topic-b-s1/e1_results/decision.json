@@ -1,0 +1,7 @@
+{
+ "accuracy": {
+  "A_fp16": 0.8,
+  "A_start": 0.0,
+  "A_rot_gptq": 0.07
+ }
+}

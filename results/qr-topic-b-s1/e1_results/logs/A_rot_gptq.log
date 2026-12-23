@@ -1,0 +1,38 @@
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:01<05:38,  1.09s/it]Loading weights:  41%|████      | 127/311 [00:01<00:01, 145.54it/s]Loading weights:  63%|██████▎   | 197/311 [00:01<00:00, 164.50it/s]Loading weights:  78%|███████▊  | 244/311 [00:01<00:00, 173.29it/s]Loading weights:  90%|█████████ | 281/311 [00:02<00:00, 169.39it/s]Loading weights: 100%|█████████▉| 310/311 [00:02<00:00, 184.05it/s]Loading weights: 100%|██████████| 311/311 [00:02<00:00, 145.84it/s]
+[A3_had_gptq_int2] layer 0 done, 27s
+[A3_had_gptq_int2] layer 4 done, 130s
+[A3_had_gptq_int2] layer 8 done, 234s
+[A3_had_gptq_int2] layer 12 done, 337s
+[A3_had_gptq_int2] layer 16 done, 440s
+[A3_had_gptq_int2] layer 20 done, 544s
+[A3_had_gptq_int2] layer 24 done, 647s
+  step 500: 0/200 done, 239 tok/s
+  step 1000: 6/200 done, 212 tok/s
+  step 1500: 13/200 done, 185 tok/s
+  step 2000: 20/200 done, 163 tok/s
+  step 2500: 30/200 done, 144 tok/s
+  step 3000: 37/200 done, 129 tok/s
+  step 3500: 53/200 done, 122 tok/s
+  step 4000: 60/200 done, 127 tok/s
+  step 4500: 66/200 done, 130 tok/s
+  step 5000: 74/200 done, 133 tok/s
+  step 5500: 82/200 done, 135 tok/s
+  step 6000: 89/200 done, 135 tok/s
+  step 6500: 101/200 done, 136 tok/s
+  step 7000: 106/200 done, 137 tok/s
+  step 7500: 116/200 done, 139 tok/s
+  step 8000: 121/200 done, 139 tok/s
+  step 8500: 127/200 done, 138 tok/s
+  step 9000: 137/200 done, 138 tok/s
+  step 9500: 145/200 done, 140 tok/s
+  step 10000: 152/200 done, 140 tok/s
+  step 10500: 158/200 done, 141 tok/s
+  step 11000: 168/200 done, 141 tok/s
+  step 11500: 176/200 done, 141 tok/s
+  step 12000: 182/200 done, 140 tok/s
+  step 12500: 189/200 done, 139 tok/s
+  step 13000: 194/200 done, 136 tok/s
+  step 13500: 197/200 done, 134 tok/s
+  step 14000: 199/200 done, 132 tok/s
+  step 14500: 199/200 done, 130 tok/s
