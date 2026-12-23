@@ -57,6 +57,19 @@ with "Run workflow", picking the branch) does three things:
 - **output**: downloads the run's outputs into `results/<slug>/` and commits
   them to the same branch, so agents can read them. Files over 50 MB are dropped.
 
+`env` (variables set in the notebook) and `accelerator` (default
+`NvidiaTeslaT4`) are optional config keys.
+
+### Topic A, experiment E1
+
+1. Do the one-time setup below.
+2. Actions tab > **kaggle** > Run workflow. Branch `topic-a-quant-undoes-rl`,
+   action `push`, config `kaggle/topic-a-e1-smoke.json`.
+3. Same form with action `status` until it says complete, then action `output`.
+   The results are committed to `results/qr-topic-a-e1-smoke/`.
+4. If the smoke run is clean, repeat with `kaggle/topic-a-e1.json` (the real
+   run, estimated 2-4 h). Smoke numbers are not results.
+
 ### One-time setup (owner only)
 
 1. On kaggle.com: Settings > API > create a new API token. Kaggle needs a

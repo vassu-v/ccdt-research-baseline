@@ -21,6 +21,8 @@ parent, concentrated at fork tokens; and can a parent-anchored quantizer (PAQ) f
 - **The core hypothesis may well be false, and there is a concrete reason (next section).**
   Treat the topic as "settle erasure vs noise", with PAQ as a conditional second half.
 
+**Round 2 (later on 2026-12-23) narrows this: see "Gap check, round 2" below.**
+
 ## Biggest risk: "erasure" may not happen; the likely effect is noise
 
 1. **Theory: RTN acts as subtractive dither on the delta.** Let w be a parent weight, δ the RL
@@ -121,6 +123,48 @@ arXiv, ACL Anthology, OpenReview (one PDF fetch failed: openreview.net/pdf/ec6f0
 retried), Hugging Face. Not covered: arXiv/OpenAlex/Semantic Scholar APIs (blocked), patents,
 grants, non-English venues, unindexed last-two-weeks preprints. **This is "no close prior work
 found in the logged search", not "no prior work exists".**
+
+## Gap check, round 2 (2026-12-23)
+
+**Verdict unchanged: PARTLY DONE. Confidence: medium.** What is left is narrower than round 1 said.
+
+### Corrections to round 1
+1. **DAQ already claims movement toward the parent** ([2603.22324](https://arxiv.org/html/2603.22324), read
+   through the Hugging Face paper page, sections 1-3). After FP8 quantization of an SFT'd DeepSeek-V3, the
+   style score drops from 1.709 towards the base model's 0.215, and the authors read this as "regression
+   toward base-model behavior". Their evidence is one score: no quantized parent, no noise control, no
+   per-token analysis, no RL. So "nobody measures movement toward the parent" is too strong. Say: not measured
+   with controls, and not for RL.
+2. **DAQ's sign-preservation rate and cosine of the delta are weight-level retention metrics.** E1's
+   weight-level numbers are a check, not a contribution. DAQ also notes these are undefined for AWQ and
+   SmoothQuant, which rescale the weights.
+3. **The dither argument is probably not ours.** A search excerpt of
+   [2611.38614](https://arxiv.org/pdf/2611.38614) (unlearning, bf16 writeback; **not opened**) states a
+   dithered-quantization lemma, E[change in Q(w)] = change in w, and credits Schuchman (1964). Open it before
+   writing any theory section.
+4. **A size-matched noise control is not new either:** 2611.00665 uses one (opened in round 1).
+
+### Other close work found
+| Paper | What it shows | What it lacks for us | Status |
+|---|---|---|---|
+| [2611.32064 Fix How It Acts](https://arxiv.org/abs/2611.32064) | Merging a small LoRA update loses about 2/3 of its norm in BF16 and 93% in FP8/NVFP4; trains against the rounded weights | No RL reasoning, no behavior-toward-parent measure | abstract opened |
+| [2605.15138 Forgetting That Sticks](https://arxiv.org/html/2605.15138) | Unlearning updates below the NF4 bin are lost and the knowledge returns; fixes it with a magnitude floor | Unlearning only | intro opened |
+| [2611.04887 FourSight](https://arxiv.org/html/2611.04887) | NVFP4 inside RL training degrades rollouts while weights stay largely intact | About training in low precision, not quantizing a finished model | abstract opened |
+| [2601.14888 Reasoning-QAT](https://arxiv.org/html/2601.14888) | PTQ, then QAT with distillation or RL, for reasoning models | No parent comparison | abstract opened |
+
+### What is still open (claim only this)
+For RL-tuned **reasoning** models under integer and FP4 weight quantization: (a) the delta measured in the
+**output** space with the parent quantized the same way, (b) flip-to-parent counts at RL-vs-parent
+disagreement positions, (c) both against an unbiased null, (d) RL against SFT from the same parent. No paper
+doing these was found in the logged search.
+
+### Search log, round 2
+WebSearch: quantization erases RL gains, reverts to base; PTQ of RL model vs quantized base, delta survival
+GRPO; fine-tuning removed, model moves back to parent; LoRA merge then quantize loses fine-tuning; model
+diffing and quantization; RLVR fragile under quantization; vanishing delta, FP4 merge; dithered quantization
+and noise control; quantized GRPO vs base, DeepScaleR / R1-Zero. Hugging Face paper search: quantized model
+reverts to base; RL-trained reasoning models under PTQ. 11 queries, two sources. Not covered: arXiv API and
+arxiv.org pages (blocked in this session), Semantic Scholar, patents, non-English venues.
 
 ## Skills used
 

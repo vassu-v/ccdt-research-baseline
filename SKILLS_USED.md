@@ -4,6 +4,18 @@ One entry per work session: which skills, which methods inside them, and the
 best practices followed. Newest first. Entries before 2026-12-23 11:00 IST used
 the full KalarisLabs skills, since replaced (see SKILLS_CATALOG.md).
 
+## 2026-12-23: Topic A, gap check round 2 and E1 preparation
+
+| Skill | Methods applied | Best practice followed |
+| --- | --- | --- |
+| novelty-check | 11 queries across WebSearch and Hugging Face papers; overlap judged against the closest papers; verdict with confidence | Corrected two round-1 overclaims (DAQ); unopened paper marked "not opened" |
+| lit-survey | Query families; snowball from DAQ and the unlearning papers | Cite only what was opened, and say how far it was read |
+| hf-papers | Read paper text through the Hugging Face connector (`hf://papers/<id>/paper.md`), since the site is blocked from the shell | Recorded which pages were abstract-only or missing |
+| experiment-design | Added a second null (random-offset RTN); known-answer tests (Q = parent, Q = child); amendment written before any real data | Rule only tightened; the loosening question left to the owner |
+| quant-eval-gate | INT8 sanity gate wired into the readout; GPTQ checked against RTN on reconstruction error; model commits recorded | Fake-quant in fp16 with a non-finite check |
+| openai-jupyter-notebook | Edited the existing notebook cell by cell; ran it top to bottom; resume and config guard | Ran the notebook as Kaggle would get it (bundled), twice |
+| research-loop | Read TASKS, FINDINGS and run log first and resumed; git as the ledger | No paid compute; no subagents except one page fetch |
+
 ## 2026-12-23: Skill set rebuilt from company repos
 
 | Skill | Methods applied | Best practice followed |

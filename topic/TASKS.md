@@ -4,6 +4,12 @@
 - [x] T3 Verify model pairs on Hugging Face (parent -> RL child), sizes, licences. Output topic/MODELS.md
 - [x] T4 Experiment plan with kill/go rules and power. Output topic/EXPERIMENTS.md
 - [x] T5 Notebook E1 (weights + teacher-forced reversion; Kaggle T4). Output notebooks/
-- [ ] T6 Run E1 (needs Shorya's compute choice)
+- [x] T2b Gap check, round 2 (FINDINGS.md). Still PARTLY DONE; claim narrowed
+- [x] T5b Make E1 runnable: tested end to end on a toy pair, controls fixed (EXPERIMENTS.md 1.7), Kaggle configs
+- [ ] T6a Owner: Kaggle secrets, then run `kaggle/topic-a-e1-smoke.json` (README)
+- [ ] T6b Run full E1, `kaggle/topic-a-e1.json`, only after the smoke run is clean
+- [ ] T7 Open 2611.38614 (dither lemma) on arXiv
+- [ ] T8 Owner decision: the PIVOT rule (EXPERIMENTS.md 1.7, last point)
 
-Status 2026-12-23 (topic-A lead): T1-T5 done. Gap verdict PARTLY DONE (diagnostic open, PAQ method pieces exist); main risk = erasure may be noise (see FINDINGS.md). T6 waits for Shorya's compute choice (E1 fits a free Kaggle T4, ~2-3 h per pair; run SMOKE first).
+Status 2026-12-23: E1 is ready to run on a free Kaggle T4 (estimate 2-4 h per pair). Nothing has been run on the
+real models. Waiting on the owner for T6a.
