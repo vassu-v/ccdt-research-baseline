@@ -116,3 +116,10 @@ Read the last three in full before writing any novelty claim.
 - **hypothesis-generation**: H1-H3 with predictions, rival explanations and controls; a project-level null.
 - **novelty-prior-art-check**: four-dimension decomposition, 19 logged queries, overlap matrix via `overlap_matrix.py` (source gate relaxed to 1 and stated), closest-five limitations read.
 - **statistical-power, experimental-design, scientific-critical-thinking, llm-compression, evaluating-llms-harness**: used for T3/T4 (see `topic/EXPERIMENTS.md`).
+
+### 5.1 Closest prior test, and it is negative (added 2026-12-23)
+
+2610.28537 (Beyond 4 Bits), Appendix A.7, "Scale-only recovery of a scalar 2-bit model": Phi-4-mini, Hadamard rotation + activation-ordered GPTQ, g128, integer codes frozen, only group scales trained (forward KL, web data, 1,024-token context). Their result: average QA barely leaves the floor, GSM8K and HumanEval stay near zero, "With fixed codes, rescaling does not rescue the scalar model." Page opened on the Hugging Face mirror.
+
+Differences from our plan: model, offline forward KL on web data, no RMSNorm gains, short recipe. So it does not decide our question, but it lowers the prior and must be cited. Full red team: `topic/reviews/method_redteam_and_e2_plan.md`.
+

@@ -110,3 +110,18 @@ If E1 or E2 fails its kill rule, the claim is withdrawn or narrowed (rules in se
 
 ## 7. Logging
 Each run writes `results/<run_id>/{config.json, metrics.json, generations.jsonl, timing.json}` and appends one line to `docs/run-log.md`. Seeds: torch/numpy/python seeded; Hadamard sign seed and calibration subset seed recorded separately.
+
+## E2 amendment, 2026-12-23 (made before any GPU run; replaces the paid-GPU E2 above)
+
+The E2 above needs a rented A100 (no go given) and its "80% of full" gate can pass with zero recovery. It is replaced by the staged free-T4 plan in `topic/reviews/method_redteam_and_e2_plan.md`, section 2. Summary:
+
+- Metric: `rho = (A_arm - A_init) / (A_reference - A_init)` on the same problems, seeds and sampler.
+- Start and reference: public Qwen3-1.7B W2 checkpoints (calibrated start; OnQ release), so E2 does not wait for E1. Verify their provenance in S0.
+- S0 (CPU): compare codes and scales of the two checkpoints. S1 (about 3 T4-h, no training): harness validity, rotated start, closed-form scale refit, forced-answer baseline, code/scale swaps.
+- S2 (about 11 T4-h): scales+gains against all-parameter training at the same token budget. KILL scale-only if rho < 0.3 with a flat curve. KILL the equal-budget claim if full beats it by 5 points or more. GO needs rho >= 0.5, gain >= 10 points with 95% CI above 0, within 3 points of full, and 5 points above the refit baseline. Otherwise GRAY: no more method compute, write the diagnostic.
+- S3, S4 (ablations, 3 seeds) only after GO.
+- If E1 kills rotation, drop rotation from the headline; S0-S2 are unaffected.
+- E1 order: run `core` first; run `extra` only if A3 reaches 10%.
+
+Hour figures are estimates, not measurements.
+
