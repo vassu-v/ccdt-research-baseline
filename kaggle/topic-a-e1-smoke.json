@@ -1,0 +1,13 @@
+{
+ "slug": "qr-topic-a-e1-smoke",
+ "notebook": "notebooks/E1_reversion_diagnostic.ipynb",
+ "scripts": [
+  "scripts/e1_reversion.py"
+ ],
+ "gpu": true,
+ "accelerator": "NvidiaTeslaT4",
+ "env": {
+  "E1_SMOKE": "1"
+ },
+ "note": "Pipeline test on the real models, tiny sizes. Run this first; its numbers are not results."
+}

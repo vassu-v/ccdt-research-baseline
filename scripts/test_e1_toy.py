@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Offline check of scripts/e1_reversion.py on a tiny random Qwen2 parent/child pair (CPU, about a minute).
+
+Needs torch, transformers, tokenizers, safetensors, numpy, matplotlib. Downloads nothing.
+Nothing printed here is a result about a real model.
+
+    python3 scripts/test_e1_toy.py
+"""
+import json, os, random, sys, tempfile, types
+import numpy as np
+import torch
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import e1_reversion as E
+import transformers
+from transformers import Qwen2Config, Qwen2ForCausalLM, PreTrainedTokenizerFast
+from tokenizers import Tokenizer, models, pre_tokenizers
+
+out = tempfile.mkdtemp(prefix="e1toy_")
+words = ["<pad>", "<eos>", "<unk>"] + [f"w{i}" for i in range(297)]
+tk = Tokenizer(models.WordLevel({w: i for i, w in enumerate(words)}, unk_token="<unk>"))
+tk.pre_tokenizer = pre_tokenizers.Whitespace()
+tok = PreTrainedTokenizerFast(tokenizer_object=tk, pad_token="<pad>", eos_token="<eos>", unk_token="<unk>")
+tok.chat_template = "{% for m in messages %}w1 {{ m['content'] }} {% endfor %}{% if add_generation_prompt %}w2{% endif %}"
+torch.manual_seed(0)
+cfg_m = Qwen2Config(vocab_size=300, hidden_size=128, intermediate_size=256, num_hidden_layers=2,
+                    num_attention_heads=4, num_key_value_heads=2, eos_token_id=1, pad_token_id=0, tie_word_embeddings=False)
+P = Qwen2ForCausalLM(cfg_m)
+with torch.no_grad():
+    for p in P.parameters():
+        if p.dim() == 2: p.mul_(4)
+P.save_pretrained(out + "/parent"); tok.save_pretrained(out + "/parent")
+with torch.no_grad():
+    for n, p in P.named_parameters():
+        if n.endswith("proj.weight"):
+            p.add_(0.003 * torch.randn_like(p) * (torch.rand_like(p) < 0.3))
+P.save_pretrained(out + "/child"); tok.save_pretrained(out + "/child")
+
+def fake_ds(name, *a, split=None, **k):
+    r = random.Random(1)
+    txt = lambda n: " ".join(f"w{r.randrange(297)}" for _ in range(n))
+    if "wikitext" in name: return {"text": [txt(200) for _ in range(50)]}
+    return [dict(problem=txt(8), answer="w5") for _ in range(20)]
+sys.modules["datasets"] = types.SimpleNamespace(load_dataset=fake_ds)
+import transformers
+transformers.AutoTokenizer.from_pretrained = lambda *a, **k: tok
+
+
+# --- unit checks: the dither control and GPTQ -------------------------------------------------
+W = torch.randn(256, 512) * 0.02
+d = 0.0005 * torch.sign(torch.randn_like(W))
+g = lambda: torch.Generator().manual_seed(7)
+_, _, step = E.rtn_int(W, 3, 128)
+err = (E.dither_rtn(W, 3, 128, g()) - W) / step
+assert abs(err.mean()) < 0.01 and abs(err.var() * 12 - 1) < 0.02, "dither error is not U(-s/2, s/2)"
+diff = E.dither_rtn(W + d, 3, 128, g()) - E.dither_rtn(W, 3, 128, g())
+assert abs((diff * d).sum() / (d * d).sum() - 1) < 0.05, "dither does not transmit the delta in expectation"
+X = torch.randn(4000, 512) @ torch.diag(torch.linspace(0.1, 2, 512))
+X += X[:, :1].clone()
+H = X.T @ X
+rec = lambda Q: float(((Q - W) @ H * (Q - W)).sum())
+assert rec(E.gptq_quantize_weight(W, H, 3, 128)) < rec(E.rtn_int(W, 3, 128)[0]), "GPTQ is not better than RTN"
+
+# --- end to end -------------------------------------------------------------------------------
+c = dict(parent_id=out + "/parent", child_id=out + "/child", group_size=16, calib_n=8, calib_len=64,
+         n_traces=6, max_new_tokens=40, gen_batch_size=4, topk=32, lm_head_chunk=16, bootstrap=200,
+         out_dir=out + "/run", dtype="float32",
+         tf_variants=("rtn_w8", "rtn_w3", "gptq_w3", "noise_w3", "dither_w3", "mxfp4", "nvfp4"), noise_seeds=(0, 1))
+os.makedirs(out + "/run", exist_ok=True)
+json.dump(c, open(out + "/cfg.json", "w"))
+E.main(["--config", out + "/cfg.json"])
+
+# --- known answers: a "quantized" child that is exactly the parent, or exactly the child ------
+R, P = E.load_record(out + "/run/tf/RL.pt"), E.load_record(out + "/run/tf/P.pt")
+edges = E.entropy_deciles(R), np.linspace(-1e9, 1e9, 11)
+for Q, want_S, want_rho in ((P, 0.0, 1.0), (R, 1.0, 0.0)):
+    a = E.variant_summary(R, P, Q, P, 50, *edges)["all"]
+    assert abs(a["S"][0] - want_S) < 1e-3 and abs(a["rho"][0] - want_rho) < 1e-3, a
+E.main(["--config", out + "/cfg.json"])        # second call must resume, not recompute
+print("ALL CHECKS PASSED (toy data in", out + ")")

@@ -1,7 +1,13 @@
 {
-  "slug": "qr-topic-a-e1-reversion",
-  "notebook": "notebooks/E1_reversion_diagnostic.ipynb",
-  "scripts": ["scripts/e1_reversion.py"],
-  "gpu": true,
-  "note": "SMOKE = True by default (~10 min). Set SMOKE = False in the config cell for the full run (~2-3 h per pair on a T4)."
+ "slug": "qr-topic-a-e1-reversion",
+ "notebook": "notebooks/E1_reversion_diagnostic.ipynb",
+ "scripts": [
+  "scripts/e1_reversion.py"
+ ],
+ "gpu": true,
+ "accelerator": "NvidiaTeslaT4",
+ "env": {
+  "E1_SMOKE": "0"
+ },
+ "note": "Full E1 on pair P1. Estimated 2-4 h on a T4 (not measured)."
 }

@@ -77,7 +77,7 @@ class E1Config:
     prompt_suffix: str = " Let's think step by step and output the final answer within \\boxed{}."
 
     # Teacher forcing / storage
-    topk: int = 128
+    topk: int = 256                             # EXPERIMENTS.md 1.3: top-256 + tail
     lm_head_chunk: int = 512
 
     # Runtime
@@ -148,6 +148,18 @@ def noise_matched(W: torch.Tensor, bits: int, group: int = 128, generator=None):
     _, _, step = rtn_int(Wf, bits, group)
     u = torch.rand(Wf.shape, generator=generator, device="cpu").to(Wf.device) - 0.5
     return Wf + u * step
+
+
+def dither_rtn(W: torch.Tensor, bits: int, group: int = 128, generator=None):
+    """Control: RTN on a randomly offset grid, Q(w) = s * (round(w/s + u) - u), u ~ U(-1/2, 1/2).
+
+    Unbiased, same error variance as RTN (s^2/12), and the same flip statistics between parent and
+    child when the same `generator` seed is used for both: Q(w+d) - Q(w) is a whole step with
+    probability about |d|/s. This is the dither null of FINDINGS.md made explicit."""
+    Wf = W.float()
+    _, _, step = rtn_int(Wf, bits, group)
+    u = torch.rand(Wf.shape, generator=generator, device="cpu").to(Wf.device) - 0.5
+    return (torch.round(Wf / step + u) - u) * step
 
 
 _FP4_GRID = torch.tensor([0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0])
@@ -274,6 +286,8 @@ RATIO_BINS = (0.0, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0, float("inf"))
 
 
 def snapshot(repo_id: str, revision: Optional[str] = None) -> str:
+    if os.path.isdir(repo_id):
+        return repo_id
     from huggingface_hub import snapshot_download
     return snapshot_download(repo_id, revision=revision,
                              allow_patterns=["*.safetensors", "*.json", "tokenizer*", "*.model", "*.txt"])
@@ -289,6 +303,28 @@ def tensor_index(path: str) -> Dict[str, str]:
                 for k in f.keys():
                     idx[k] = os.path.join(path, fn)
     return idx
+
+
+def pin_revisions(cfg: "E1Config") -> None:
+    """Resolve unpinned Hub ids to the commit hash actually downloaded, so config.json records it."""
+    for side in ("parent", "child"):
+        repo = getattr(cfg, f"{side}_id")
+        if not os.path.isdir(repo) and getattr(cfg, f"{side}_revision") is None:
+            setattr(cfg, f"{side}_revision", os.path.basename(snapshot(repo).rstrip("/")))
+
+
+def check_resume(cfg: "E1Config") -> None:
+    """Refuse to mix saved outputs with a config that would have produced different ones."""
+    path = os.path.join(cfg.out_dir, "config.json")
+    if not os.path.exists(path):
+        return
+    with open(path) as f:
+        old = json.load(f)
+    new = json.loads(json.dumps(asdict(cfg)))
+    skip = {"out_dir", "bootstrap", "gen_batch_size", "lm_head_chunk", "dtype", "tf_variants"}
+    diff = sorted(k for k in new if k not in skip and k in old and old[k] != new[k])
+    if diff:
+        raise RuntimeError(f"{path} was written with different settings for {diff}; use a new out_dir")
 
 
 def load_tensor(file: str, key: str) -> torch.Tensor:
@@ -438,7 +474,8 @@ def load_math500(n: int, seed: int) -> List[Dict]:
 def build_prompt_ids(tok, problem: str, suffix: str) -> List[int]:
     msgs = [{"role": "user", "content": problem + suffix}]
     if getattr(tok, "chat_template", None):
-        return tok.apply_chat_template(msgs, add_generation_prompt=True, tokenize=True)
+        # transformers 5 returns a dict-like BatchEncoding unless return_dict=False
+        return list(tok.apply_chat_template(msgs, add_generation_prompt=True, tokenize=True, return_dict=False))
     return tok(problem + suffix).input_ids
 
 
@@ -560,11 +597,18 @@ def restore_weights(model, saved: Dict[str, torch.Tensor]) -> None:
 
 @torch.no_grad()
 def apply_rtn(model, saved: Dict[str, torch.Tensor], kind: str, bits: int, group: int, seed: int = 0) -> None:
-    """kind = 'rtn' or 'noise' (noise-matched control)."""
+    """kind = 'rtn', 'noise' (noise-matched control) or 'dither' (random-offset RTN control)."""
     gen = torch.Generator(device="cpu").manual_seed(seed)
     for n, m in block_linears(model).items():
         W = saved[n].to(m.weight.device, torch.float32)
-        Wq = rtn_int(W, bits, group)[0] if kind == "rtn" else noise_matched(W, bits, group, gen)
+        if kind == "rtn":
+            Wq = rtn_int(W, bits, group)[0]
+        elif kind == "noise":
+            Wq = noise_matched(W, bits, group, gen)
+        elif kind == "dither":
+            Wq = dither_rtn(W, bits, group, gen)
+        else:
+            raise ValueError(kind)
         m.weight.copy_(Wq.to(m.weight.dtype))
 
 
@@ -694,6 +738,9 @@ def teacher_forced_record(model, traces: List[Dict], topk: int, chunk: int,
         for c0 in range(0, T, chunk):
             hc = hidden[c0:c0 + chunk]
             lp = F.log_softmax(model.lm_head(hc).float(), dim=-1)
+            if not torch.isfinite(lp.max(-1).values).all():
+                raise RuntimeError("non-finite logits during teacher forcing (fp16 overflow?): "
+                                   "set dtype='float32' and use a fresh out_dir")
             ents.append(-(lp.exp() * lp).sum(-1))
             ams.append(lp.argmax(-1).to(torch.int32))
             nlls.append(-lp.gather(-1, targets[c0:c0 + chunk].unsqueeze(-1)).squeeze(-1))
@@ -720,7 +767,8 @@ def teacher_forced_record(model, traces: List[Dict], topk: int, chunk: int,
 
 def save_record(rec: Dict, path: str) -> None:
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    torch.save(rec, path)
+    torch.save(rec, path + ".tmp")
+    os.replace(path + ".tmp", path)      # atomic: resume never sees a half-written record
 
 
 def load_record(path: str) -> Dict:
@@ -836,21 +884,41 @@ def variant_summary(R: Dict, Pm: Dict, Q: Dict, QP: Optional[Dict], B: int,
         a = {kk: np.array(v, dtype=float) for kk, v in s.items()}
         if a["cnt"].sum() == 0:
             continue
-        r = {"n_tokens": int(a["cnt"].sum())}
-        r["rho"] = _bootstrap_ratio(a["rho_num"], a["den"], B)
-        if not np.isnan(a["S_num"]).any():
-            r["S"] = _bootstrap_ratio(a["S_num"], a["den"], B)
-        r["dH_Q"] = _bootstrap_ratio(a["dH_Q"], a["cnt"], B)
-        r["dH_P"] = float(a["dH_P"].sum() / a["cnt"].sum())
-        r["R_index"] = _bootstrap_ratio(a["klqR"], a["klqR"] + a["klqP"], B)
-        r["dNLL"] = _bootstrap_ratio(a["dnll"], a["cnt"], B)
-        flipped = a["toP"] + a["other"]
-        if flipped.sum() > 0:
-            r["flip_rate"] = _bootstrap_ratio(flipped, a["keep"] + flipped, B)
-            r["toP_share_of_flips"] = _bootstrap_ratio(a["toP"], flipped, B)
-        r["_sums"] = {kk: v.tolist() for kk, v in a.items()}     # kept for paired comparisons
-        res[k] = r
+        res[k] = _stats_from_sums(a, B)
     return res
+
+
+def _stats_from_sums(a: Dict[str, np.ndarray], B: int) -> Dict:
+    """Pooled estimates and trace-bootstrap CIs from per-trace sums."""
+    r = {"n_tokens": int(a["cnt"].sum())}
+    r["rho"] = _bootstrap_ratio(a["rho_num"], a["den"], B)
+    if not np.isnan(a["S_num"]).any():
+        r["S"] = _bootstrap_ratio(a["S_num"], a["den"], B)
+    r["dH_Q"] = _bootstrap_ratio(a["dH_Q"], a["cnt"], B)
+    r["dH_P"] = float(a["dH_P"].sum() / a["cnt"].sum())
+    r["R_index"] = _bootstrap_ratio(a["klqR"], a["klqR"] + a["klqP"], B)
+    r["dNLL"] = _bootstrap_ratio(a["dnll"], a["cnt"], B)
+    flipped = a["toP"] + a["other"]
+    if flipped.sum() > 0:
+        r["flip_rate"] = _bootstrap_ratio(flipped, a["keep"] + flipped, B)
+        r["toP_share_of_flips"] = _bootstrap_ratio(a["toP"], flipped, B)
+    r["_sums"] = {kk: v.tolist() for kk, v in a.items()}     # kept for paired comparisons
+    return r
+
+
+def pool_seeds(summ: Dict[str, Dict], name: str, B: int) -> Optional[Dict]:
+    """Average the per-trace sums of `name`_s0, `name`_s1, ... into one summary."""
+    seeds = [v for k, v in summ.items() if re.fullmatch(re.escape(name) + r"_s\d+", k)]
+    if not seeds:
+        return None
+    out = {}
+    for b in seeds[0]:
+        if not all(b in d for d in seeds):
+            continue
+        a = {kk: np.mean([np.array(d[b]["_sums"][kk], dtype=float) for d in seeds], axis=0)
+             for kk in seeds[0][b]["_sums"]}
+        out[b] = _stats_from_sums(a, B)
+    return out
 
 
 def paired_vs_control(sumA: Dict, sumC: Dict, key: str, B: int) -> Tuple[float, float, float]:
@@ -867,20 +935,56 @@ def paired_vs_control(sumA: Dict, sumC: Dict, key: str, B: int) -> Tuple[float, 
     raise ValueError(key)
 
 
-def kill_go_readout(summ: Dict[str, Dict], primary: str = "gptq_w3", control: str = "noise_w3_s0", B: int = 10000) -> Dict:
-    """Apply the pre-registered E1 rules (EXPERIMENTS.md 1.5) to one primary variant."""
+def sanity_gate(summ: Dict[str, Dict]) -> Dict:
+    """EXPERIMENTS.md 1.5: INT8 RTN must give S >= 0.95 and |rho| <= 0.02."""
+    if "rtn_w8" not in summ:
+        return {"ok": False, "reason": "rtn_w8 was not run, so the gate cannot be checked"}
+    a = summ["rtn_w8"]["all"]
+    S, rho = a.get("S", (np.nan,))[0], a["rho"][0]
+    return {"ok": bool(S >= 0.95 and abs(rho) <= 0.02), "S_int8": S, "rho_int8": rho}
+
+
+def kill_go_readout(summ: Dict[str, Dict], primary: str = "gptq_w3", control: str = "noise_w3", B: int = 10000,
+                    dither: str = "dither_w3") -> Dict:
+    """Apply the pre-registered E1 rules (EXPERIMENTS.md 1.5, with amendment A1) to one primary variant.
+
+    `control` and `dither` are the control runs pooled over their seeds (see pool_seeds). GO needs both."""
     A, C = summ[primary]["all"], summ[control]["all"]
     S = A.get("S", (np.nan, np.nan, np.nan))
     d_rho = paired_vs_control(A, C, "rho", B)
-    out = {"primary": primary, "control": control, "S": S, "rho": A["rho"], "rho_control": C["rho"],
-           "d_rho_vs_control": d_rho}
-    if "disagree" in summ[primary] and "disagree" in summ[control] and "toP_share_of_flips" in summ[primary]["disagree"]:
-        out["d_toP_share_vs_control"] = paired_vs_control(summ[primary]["disagree"], summ[control]["disagree"], "toP_share_of_flips", B)
-    go = (S[0] <= 0.8 and S[2] < 1.0) and (d_rho[0] >= 0.05 and d_rho[1] > 0)
+    d_S = paired_vs_control(A, C, "S", B)
+    out = {"primary": primary, "control": control, "S": S, "S_control": C.get("S"), "d_S_vs_control": d_S,
+           "rho": A["rho"], "rho_control": C["rho"], "d_rho_vs_control": d_rho,
+           "dNLL": A["dNLL"][0], "dNLL_control": C["dNLL"][0]}
+    ratio = A["dNLL"][0] / C["dNLL"][0] if C["dNLL"][0] > 0 else np.nan
+    out["damage_matched"] = bool(2 / 3 <= ratio <= 1.5)    # amendment A1: reported, not a rule
+    dis, cdis = summ[primary].get("disagree", {}), summ[control].get("disagree", {})
+    if "toP_share_of_flips" in dis and "toP_share_of_flips" in cdis:
+        out["d_toP_share_vs_control"] = paired_vs_control(dis, cdis, "toP_share_of_flips", B)
+    go = (S[0] <= 0.8 and S[2] < 1.0) and (d_rho[0] >= 0.05 and d_rho[1] > 0) and d_S[2] < 0
     if "d_toP_share_vs_control" in out:
         go = go and out["d_toP_share_vs_control"][0] >= 0.10
+    if dither in summ:      # amendment A1: S must also sit below the unbiased dither null
+        D = summ[dither]["all"]
+        out["S_dither"], out["d_S_vs_dither"] = D.get("S"), paired_vs_control(A, D, "S", B)
+        out["d_rho_vs_dither"] = paired_vs_control(A, D, "rho", B)
+        go = go and out["d_S_vs_dither"][2] < 0
+    else:
+        go = False
     pivot = (S[1] <= 1.0 <= S[2] if not np.isnan(S[0]) else False) and abs(d_rho[0]) <= 0.03
     out["decision"] = "GO (H-erase)" if go else ("PIVOT (H-noise)" if pivot else "AMBIGUOUS: raise N / add a pair")
+    return out
+
+
+def full_readout(summ: Dict[str, Dict], B: int) -> Dict:
+    """Sanity gate plus both pre-registered primaries (GPTQ-W3 and RTN-W3), and the dither control."""
+    out = {"sanity": sanity_gate(summ)}
+    for primary in ("gptq_w3", "rtn_w3"):
+        if primary not in summ or "noise_w3" not in summ:
+            continue
+        out[primary] = kill_go_readout(summ, primary, "noise_w3", B)
+        if not out["sanity"]["ok"]:
+            out[primary]["decision"] = "STOP: sanity gate failed, debug before reading anything"
     return out
 
 
@@ -939,7 +1043,7 @@ def plot_function_summary(summ: Dict[str, Dict], path: str) -> None:
 # 8. End-to-end driver (used by the notebook and the CLI)
 # ----------------------------------------------------------------------------------------------
 def variant_plan(cfg: E1Config) -> List[Tuple[str, str, int, int]]:
-    """List of (variant name, kind, bits, seed). kind in rtn | noise | gptq | mxfp4 | nvfp4."""
+    """List of (variant name, kind, bits, seed). kind in rtn | noise | dither | gptq | mxfp4 | nvfp4."""
     plan = []
     for v in cfg.tf_variants:
         if v in ("mxfp4", "nvfp4"):
@@ -947,8 +1051,8 @@ def variant_plan(cfg: E1Config) -> List[Tuple[str, str, int, int]]:
             continue
         kind, b = v.split("_w")
         bits = int(b)
-        if kind == "noise":
-            plan += [(f"{v}_s{s}", "noise", bits, s) for s in cfg.noise_seeds]
+        if kind in ("noise", "dither"):
+            plan += [(f"{v}_s{s}", kind, bits, s) for s in cfg.noise_seeds]
         elif kind == "gptq":
             plan += [(v if s == 0 else f"{v}_s{s}", "gptq", bits, s) for s in cfg.gptq_seeds]
         else:
@@ -964,21 +1068,33 @@ def run_function_level(cfg: E1Config, traces: List[Dict], which: str, ref_ids=No
     device = get_device()
     repo, rev = (cfg.child_id, cfg.child_revision) if which == "child" else (cfg.parent_id, cfg.parent_revision)
     tag = "RL" if which == "child" else "P"
-    model, tok = load_model(repo, rev, cfg.dtype, device)
     rdir = os.path.join(cfg.out_dir, "tf")
-    t0 = time.time()
-    rec = teacher_forced_record(model, traces, cfg.topk, cfg.lm_head_chunk, ref_ids)
-    if ref_ids is None:
-        ref_ids = rec["ids"]
-    save_record(rec, os.path.join(rdir, f"{tag}.pt"))
-    print(f"[{tag}] FP recorded ({time.time() - t0:.0f}s)")
-    del rec
-    saved = snapshot_weights(model)
-    gptq_rows = []
-    calib_cache = {}
-    for name, kind, bits, seed in variant_plan(cfg):
+    fp_path = os.path.join(rdir, f"{tag}.pt")
+    rows_path = os.path.join(cfg.out_dir, f"gptq_rows_{tag}.jsonl")
+    gptq_rows = load_jsonl(rows_path) if os.path.exists(rows_path) else []
+    plan = variant_plan(cfg)
+    todo = [p for p in plan if not os.path.exists(os.path.join(rdir, f"{tag}@{p[0]}.pt"))]
+    if os.path.exists(fp_path):
+        if ref_ids is None:
+            ref_ids = load_record(fp_path)["ids"]
+        if not todo:
+            print(f"[{tag}] all records present, skipping")
+            return ref_ids, gptq_rows
+    model, tok = load_model(repo, rev, cfg.dtype, device)
+    cfg.dtype = str(model.dtype).replace("torch.", "")     # parent must use the child's dtype
+    if not os.path.exists(fp_path):
         t0 = time.time()
-        if kind in ("rtn", "noise"):
+        rec = teacher_forced_record(model, traces, cfg.topk, cfg.lm_head_chunk, ref_ids)
+        if ref_ids is None:
+            ref_ids = rec["ids"]
+        save_record(rec, fp_path)
+        print(f"[{tag}] FP recorded ({time.time() - t0:.0f}s)")
+        del rec
+    saved = snapshot_weights(model)
+    calib_cache = {}
+    for name, kind, bits, seed in todo:
+        t0 = time.time()
+        if kind in ("rtn", "noise", "dither"):
             apply_rtn(model, saved, kind, bits, cfg.group_size, seed)
         elif kind in ("mxfp4", "nvfp4"):
             apply_fp4(model, saved, kind)
@@ -990,7 +1106,8 @@ def run_function_level(cfg: E1Config, traces: List[Dict], which: str, ref_ids=No
                                        parent_weights=parent_weights if tag == "RL" else None)
             for r in rows:
                 r.update(variant=name, model=tag)
-            gptq_rows += rows
+            gptq_rows = [r for r in gptq_rows if r["variant"] != name] + rows
+            save_jsonl(gptq_rows, rows_path)
         rec = teacher_forced_record(model, traces, cfg.topk, cfg.lm_head_chunk, ref_ids)
         save_record(rec, os.path.join(rdir, f"{tag}@{name}.pt"))
         del rec
@@ -1031,6 +1148,10 @@ def compute_all_metrics(cfg: E1Config) -> Dict[str, Dict]:
         summ[name] = variant_summary(R, Pm, Q, QP, cfg.bootstrap, ent_edges, kl_edges)
         print(f"  metrics {name}: S={summ[name]['all'].get('S', (np.nan,))[0]:.3f} rho={summ[name]['all']['rho'][0]:.3f}")
         del Q, QP
+    for v in cfg.tf_variants:
+        pooled = pool_seeds(summ, v, cfg.bootstrap)
+        if pooled:
+            summ[v] = pooled
     return summ
 
 
@@ -1041,10 +1162,13 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     ap.add_argument("--steps", default="weights,traces,tf,metrics")
     args = ap.parse_args(argv)
     cfg = E1Config(**(json.load(open(args.config)) if args.config else {}))
+    cfg.tf_variants, cfg.weight_quantizers = tuple(cfg.tf_variants), tuple(cfg.weight_quantizers)
     os.makedirs(cfg.out_dir, exist_ok=True)
+    pin_revisions(cfg)
+    check_resume(cfg)
     cfg.save(os.path.join(cfg.out_dir, "config.json"))
     steps = set(args.steps.split(","))
-    if "weights" in steps:
+    if "weights" in steps and not os.path.exists(os.path.join(cfg.out_dir, "weights_summary.json")):
         rows = weight_level_analysis(cfg)
         save_jsonl(rows, os.path.join(cfg.out_dir, "weights_rows.jsonl"))
         summ = summarize_weight_rows(rows)
@@ -1066,7 +1190,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         save_jsonl(rows_c + rows_p, os.path.join(cfg.out_dir, "gptq_rows.jsonl"))
     if "metrics" in steps:
         summ = compute_all_metrics(cfg)
-        readout = kill_go_readout(summ, B=cfg.bootstrap)
+        readout = full_readout(summ, cfg.bootstrap)
         json.dump({"summary": strip_sums(summ), "readout": readout},
                   open(os.path.join(cfg.out_dir, "function_summary.json"), "w"), indent=2, default=float)
         plot_function_summary(summ, os.path.join(cfg.out_dir, "function_summary.png"))

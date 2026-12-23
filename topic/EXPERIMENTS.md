@@ -107,8 +107,29 @@ Primary condition: GPTQ-W3 and RTN-W3 on P1 (W4 reported but expected to be mild
 Trace generation 64 x ~3k tokens with HF `generate` (batch 8): 15-30 min. Each teacher-forced
 pass over ~200k tokens: 1-3 min. GPTQ for a 1.5B model with 64 x 1,024 calibration tokens:
 5-10 min per variant (4 GPTQ variants plus 2 extra seeds). Weight-level part: 10-20 min on CPU.
-**Total ≈ 2-3 h per pair**, so P1 + P4 + C1 fit in one 9 h Kaggle session if traces are reused.
+**Total ≈ 2-4 h per pair** (amendments add four variants per model), so P1 + P4 + C1 fit in one 9 h Kaggle session if traces are reused.
 Disk: ~1 GB of per-token stats per pair.
+
+### 1.7 Amendments made before any real data (2026-12-23)
+Checked on a tiny randomly initialised Qwen2 parent/child pair (2 layers, width 128, random sparse delta,
+toy tokenizer, 16 traces, CPU). These are pipeline checks, not results about any real model.
+
+- **A1, GO is stricter.** On the toy pair a random-offset RTN quantizer, unbiased by construction, gave
+  S = 0.68 [0.61, 0.77], and the noise control gave S = 0.80 [0.78, 0.82]. So S <= 0.8 can happen with no
+  erasure: added noise alone can shrink the logit-space delta. GO now also requires the primary's S to be
+  below **both** the noise control's and the new dither control's S (paired 95% CI excluding 0). The other
+  GO conditions are unchanged.
+- **New control `dither_w3`** (3 seeds): Q(w) = s(round(w/s + u) - u), the same u for parent and child. Same
+  error variance as RTN, and a weight changes step with probability about |d|/s.
+- **Noise control is pooled over its 3 seeds** (per-trace sums averaged), as 1.4 intended. The earlier code
+  read seed 0 only.
+- **Reported, not a rule:** `damage_matched`, whether the primary and the noise control raise NLL by similar
+  amounts (ratio within 2/3 to 1.5). The noise control has RTN's error variance, not GPTQ's.
+- **Code brought in line with this plan:** top-256 (was 128), the INT8 sanity gate is now actually run
+  (`rtn_w8`), and both primaries (GPTQ-W3, RTN-W3) are read out.
+- **Open question for the owner:** the PIVOT rule still asks for S's CI to include 1. By the same toy
+  evidence, pure noise may not meet that, which would leave a true H-noise outcome labelled ambiguous. Not
+  changed, because loosening a rule needs the owner's decision.
 
 ## 2. E2: generation on MATH-500 / AIME (24 GB GPU, vLLM)
 

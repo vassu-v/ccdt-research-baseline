@@ -58,7 +58,7 @@ jobs:
           python3 scripts/kaggle_bundle.py "${{ steps.cfg.outputs.notebook }}" \
             --scripts ${{ steps.cfg.outputs.scripts }} \
             --slug "${{ steps.cfg.outputs.slug }}" --user "$KAGGLE_USERNAME" \
-            --gpu "${{ steps.cfg.outputs.gpu }}" --out build/kaggle
+            --gpu "${{ steps.cfg.outputs.gpu }}" --config "${{ inputs.config }}" --out build/kaggle
           kaggle kernels push -p build/kaggle
 
       - name: Kernel status
