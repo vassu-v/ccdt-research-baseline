@@ -284,3 +284,10 @@ over 196 matrices and do not cover pair-to-pair variation.
   P4 is therefore a weak replication pair: its "RL delta" is a coarse remnant of the trained one.
 - P4 MXFP4 has permuted-delta pi 1.249 against 1.001 for the real delta. On P1 the MXFP4 row was a bf16 lattice
   artifact; do not read this row without the same de-latticing check.
+
+**Correction after blind review (2026-12-23).** The weight-level "no erasure" statements above are about `pi`, which
+compares the quantized child with the *unquantized* parent. Against the *quantized* parent (`T`, pre-registered as
+exploratory in A2), INT2 gives 1.025 (P1), 0.655 (P4) and 0.980 (C1); INT4 gives 1.012, 0.992, 1.000. So "no erasure"
+is not true of every measure: P4 at 2 bits keeps about two thirds under T. Also: at INT4 the quantized difference is
+tens of times larger than the true change on P1 and P4, so a projection near 1 says nothing about behaviour. C1's
+INT2/INT3/INT4 values are slightly below 1. Review: `review/blind-2026-12-23-weight-level.md`.
