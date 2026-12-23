@@ -1,0 +1,58 @@
+{
+  "parent_id": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B",
+  "child_id": "agentica-org/DeepScaleR-1.5B-Preview",
+  "parent_revision": "ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+  "child_revision": "e3f524ce413a296b4d388e7560dd5c82c1c56725",
+  "pair_name": "P1_r1distill_to_deepscaler",
+  "group_size": 128,
+  "weight_quantizers": [
+    "int8",
+    "int3",
+    "nvfp4"
+  ],
+  "tf_variants": [
+    "rtn_w8",
+    "rtn_w3",
+    "gptq_w3",
+    "noise_w3",
+    "dither_w3",
+    "gptqd_w3",
+    "rtn_w3_inj",
+    "gptq_w3_inj",
+    "fp2"
+  ],
+  "noise_seeds": [
+    0
+  ],
+  "gptq_seeds": [
+    0
+  ],
+  "gptq_damp": 0.01,
+  "dither_seeds": [
+    0,
+    1
+  ],
+  "gptqd_seeds": [
+    0,
+    1
+  ],
+  "inject_keep": 0.75,
+  "null_scale": {},
+  "code_hash": "1de7b4084a69",
+  "calib_source": "wikitext2",
+  "calib_traces_path": null,
+  "calib_n": 8,
+  "calib_len": 256,
+  "n_traces": 4,
+  "trace_seed": 0,
+  "max_new_tokens": 256,
+  "temperature": 0.6,
+  "top_p": 0.95,
+  "gen_batch_size": 8,
+  "prompt_suffix": " Let's think step by step and output the final answer within \\boxed{}.",
+  "topk": 256,
+  "lm_head_chunk": 512,
+  "dtype": "float16",
+  "out_dir": "/kaggle/working/results/e1/P1_r1distill_to_deepscaler_smoke",
+  "bootstrap": 200
+}

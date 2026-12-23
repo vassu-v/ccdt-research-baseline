@@ -1,211 +1,295 @@
-[{"stream_name":"stderr","time":9.957226431,"data":"/usr/local/lib/python3.13/dist-packages/nbformat/validator.py:434: MissingIDFieldWarning: Cell is missing an id field, this will become a hard error in future nbformat versions. You may want to use `normalize()` on your notebooks before validations (available since nbformat 5.1.4). Previous versions of nbformat are fixing this issue transparently, and will stop doing so in the future.\n"}
-,{"stream_name":"stderr","time":9.957288465,"data":"  _validate(nbdict, ref, version, version_minor, relax_add_props)\n"}
-,{"stream_name":"stderr","time":11.438300981,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
-,{"stream_name":"stderr","time":11.438338716,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
-,{"stream_name":"stderr","time":11.438344984,"data":"0.00s - to python to disable frozen modules.\n"}
-,{"stream_name":"stderr","time":11.438350144,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
-,{"stream_name":"stderr","time":12.340544181,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
-,{"stream_name":"stderr","time":12.340589115,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
-,{"stream_name":"stderr","time":12.340595171,"data":"0.00s - to python to disable frozen modules.\n"}
-,{"stream_name":"stderr","time":12.340600066,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
-,{"stream_name":"stdout","time":13.889851392,"data":"wrote e1_reversion.py\n"}
-,{"stream_name":"stdout","time":18.187666396,"data":"/kaggle/working/results/e1/P1_r1distill_to_deepscaler_smoke\n"}
-,{"stream_name":"stdout","time":23.025575428,"data":"using e1_reversion.py\n"}
-,{"stream_name":"stderr","time":90.698844496,"data":"Traceback (most recent call last):\n"}
-,{"stream_name":"stderr","time":90.699575977,"data":"  File \"\u003cstring\u003e\", line 1, in \u003cmodule\u003e\n"}
-,{"stream_name":"stderr","time":90.699594248,"data":"    import sys;import papermill as pm;pm.execute_notebook(\"__notebook__.ipynb\",\"__notebook__.ipynb\",progress_bar=False,log_output=True,stdout_file=sys.stdout,stderr_file=sys.stderr,allow_errors=False,timeout=43200)\n"}
-,{"stream_name":"stderr","time":90.699603658,"data":"                                      ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n"}
-,{"stream_name":"stderr","time":90.699610382,"data":"  File \"/usr/local/lib/python3.13/dist-packages/papermill/execute.py\", line 131, in execute_notebook\n"}
-,{"stream_name":"stderr","time":90.699616531,"data":"    raise_for_execution_errors(nb, output_path)\n"}
-,{"stream_name":"stderr","time":90.699622058,"data":"    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n"}
-,{"stream_name":"stderr","time":90.699627226,"data":"  File \"/usr/local/lib/python3.13/dist-packages/papermill/execute.py\", line 251, in raise_for_execution_errors\n"}
-,{"stream_name":"stderr","time":90.69963335,"data":"    raise error\n"}
-,{"stream_name":"stderr","time":90.69972875,"data":"papermill.exceptions.PapermillExecutionError: \n"}
-,{"stream_name":"stderr","time":90.699753375,"data":"---------------------------------------------------------------------------\n"}
-,{"stream_name":"stderr","time":90.69976042,"data":"Exception encountered at \"In [4]\":\n"}
-,{"stream_name":"stderr","time":90.699766147,"data":"---------------------------------------------------------------------------\n"}
-,{"stream_name":"stderr","time":90.69977153,"data":"ConnectError                              Traceback (most recent call last)\n"}
-,{"stream_name":"stderr","time":90.699790166,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_transports/default.py in map_httpcore_exceptions()\n"}
-,{"stream_name":"stderr","time":90.699795084,"data":"    100     try:\n"}
-,{"stream_name":"stderr","time":90.699799725,"data":"--\u003e 101         yield\n"}
-,{"stream_name":"stderr","time":90.699804222,"data":"    102     except Exception as exc:\n"}
-,{"stream_name":"stderr","time":90.699808392,"data":"\n"}
-,{"stream_name":"stderr","time":90.699812852,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_transports/default.py in handle_request(self, request)\n"}
-,{"stream_name":"stderr","time":90.699817027,"data":"    249         with map_httpcore_exceptions():\n"}
-,{"stream_name":"stderr","time":90.699821193,"data":"--\u003e 250             resp = self._pool.handle_request(req)\n"}
-,{"stream_name":"stderr","time":90.699825905,"data":"    251 \n"}
-,{"stream_name":"stderr","time":90.69982981,"data":"\n"}
-,{"stream_name":"stderr","time":90.699833988,"data":"/usr/local/lib/python3.13/dist-packages/httpcore/_sync/connection_pool.py in handle_request(self, request)\n"}
-,{"stream_name":"stderr","time":90.699838761,"data":"    255             self._close_connections(closing)\n"}
-,{"stream_name":"stderr","time":90.699843724,"data":"--\u003e 256             raise exc from None\n"}
-,{"stream_name":"stderr","time":90.699848255,"data":"    257 \n"}
-,{"stream_name":"stderr","time":90.699852418,"data":"\n"}
-,{"stream_name":"stderr","time":90.699856302,"data":"/usr/local/lib/python3.13/dist-packages/httpcore/_sync/connection_pool.py in handle_request(self, request)\n"}
-,{"stream_name":"stderr","time":90.699860792,"data":"    235                     # Send the request on the assigned connection.\n"}
-,{"stream_name":"stderr","time":90.699864839,"data":"--\u003e 236                     response = connection.handle_request(\n"}
-,{"stream_name":"stderr","time":90.69986924,"data":"    237                         pool_request.request\n"}
-,{"stream_name":"stderr","time":90.699873366,"data":"\n"}
-,{"stream_name":"stderr","time":90.699877362,"data":"/usr/local/lib/python3.13/dist-packages/httpcore/_sync/connection.py in handle_request(self, request)\n"}
-,{"stream_name":"stderr","time":90.699881915,"data":"    100             self._connect_failed = True\n"}
-,{"stream_name":"stderr","time":90.699885907,"data":"--\u003e 101             raise exc\n"}
-,{"stream_name":"stderr","time":90.699889977,"data":"    102 \n"}
-,{"stream_name":"stderr","time":90.699894134,"data":"\n"}
-,{"stream_name":"stderr","time":90.699898263,"data":"/usr/local/lib/python3.13/dist-packages/httpcore/_sync/connection.py in handle_request(self, request)\n"}
-,{"stream_name":"stderr","time":90.699902745,"data":"     77                 if self._connection is None:\n"}
-,{"stream_name":"stderr","time":90.699907404,"data":"---\u003e 78                     stream = self._connect(request)\n"}
-,{"stream_name":"stderr","time":90.699912039,"data":"     79 \n"}
-,{"stream_name":"stderr","time":90.699916251,"data":"\n"}
-,{"stream_name":"stderr","time":90.699920118,"data":"/usr/local/lib/python3.13/dist-packages/httpcore/_sync/connection.py in _connect(self, request)\n"}
-,{"stream_name":"stderr","time":90.69992452299999,"data":"    123                     with Trace(\"connect_tcp\", logger, request, kwargs) as trace:\n"}
-,{"stream_name":"stderr","time":90.699929474,"data":"--\u003e 124                         stream = self._network_backend.connect_tcp(**kwargs)\n"}
-,{"stream_name":"stderr","time":90.699934679,"data":"    125                         trace.return_value = stream\n"}
-,{"stream_name":"stderr","time":90.699944235,"data":"\n"}
-,{"stream_name":"stderr","time":90.699950412,"data":"/usr/local/lib/python3.13/dist-packages/httpcore/_backends/sync.py in connect_tcp(self, host, port, timeout, local_address, socket_options)\n"}
-,{"stream_name":"stderr","time":90.699955819,"data":"    206 \n"}
-,{"stream_name":"stderr","time":90.699960039,"data":"--\u003e 207         with map_exceptions(exc_map):\n"}
-,{"stream_name":"stderr","time":90.699964335,"data":"    208             sock = socket.create_connection(\n"}
-,{"stream_name":"stderr","time":90.699968503,"data":"\n"}
-,{"stream_name":"stderr","time":90.699972617,"data":"/usr/lib/python3.13/contextlib.py in __exit__(self, typ, value, traceback)\n"}
-,{"stream_name":"stderr","time":90.699977097,"data":"    161             try:\n"}
-,{"stream_name":"stderr","time":90.699981246,"data":"--\u003e 162                 self.gen.throw(value)\n"}
-,{"stream_name":"stderr","time":90.699985426,"data":"    163             except StopIteration as exc:\n"}
-,{"stream_name":"stderr","time":90.699989909,"data":"\n"}
-,{"stream_name":"stderr","time":90.699993945,"data":"/usr/local/lib/python3.13/dist-packages/httpcore/_exceptions.py in map_exceptions(map)\n"}
-,{"stream_name":"stderr","time":90.699998439,"data":"     13             if isinstance(exc, from_exc):\n"}
-,{"stream_name":"stderr","time":90.700002691,"data":"---\u003e 14                 raise to_exc(exc) from exc\n"}
-,{"stream_name":"stderr","time":90.700007562,"data":"     15         raise  # pragma: nocover\n"}
-,{"stream_name":"stderr","time":90.700011924,"data":"\n"}
-,{"stream_name":"stderr","time":90.700016139,"data":"ConnectError: [Errno -3] Temporary failure in name resolution\n"}
-,{"stream_name":"stderr","time":90.700020131,"data":"\n"}
-,{"stream_name":"stderr","time":90.700024087,"data":"The above exception was the direct cause of the following exception:\n"}
-,{"stream_name":"stderr","time":90.700028438,"data":"\n"}
-,{"stream_name":"stderr","time":90.700032683,"data":"ConnectError                              Traceback (most recent call last)\n"}
-,{"stream_name":"stderr","time":90.700038087,"data":"/usr/local/lib/python3.13/dist-packages/huggingface_hub/_snapshot_download.py in snapshot_download(repo_id, repo_type, revision, cache_dir, local_dir, library_name, library_version, user_agent, etag_timeout, force_download, token, local_files_only, allow_patterns, ignore_patterns, max_workers, tqdm_class, headers, endpoint, dry_run)\n"}
-,{"stream_name":"stderr","time":90.700043852,"data":"    276             # if we have internet connection we want to list files to download\n"}
-,{"stream_name":"stderr","time":90.700048339,"data":"--\u003e 277             repo_info = api.repo_info(repo_id=repo_id, repo_type=repo_type, revision=revision)\n"}
-,{"stream_name":"stderr","time":90.700052819,"data":"    278             assert repo_info.sha is not None, \"Repo info returned from server must have a revision sha.\"\n"}
-,{"stream_name":"stderr","time":90.700057709,"data":"\n"}
-,{"stream_name":"stderr","time":90.700061717,"data":"/usr/local/lib/python3.13/dist-packages/huggingface_hub/utils/_validators.py in _inner_fn(*args, **kwargs)\n"}
-,{"stream_name":"stderr","time":90.700066309,"data":"     88 \n"}
-,{"stream_name":"stderr","time":90.700070421,"data":"---\u003e 89         return fn(*args, **kwargs)\n"}
-,{"stream_name":"stderr","time":90.700074979,"data":"     90 \n"}
-,{"stream_name":"stderr","time":90.700079275,"data":"\n"}
-,{"stream_name":"stderr","time":90.700083635,"data":"/usr/local/lib/python3.13/dist-packages/huggingface_hub/hf_api.py in repo_info(self, repo_id, revision, repo_type, timeout, files_metadata, expand, token)\n"}
-,{"stream_name":"stderr","time":90.700093334,"data":"   3642                 raise ValueError(\"Unsupported repo type.\")\n"}
-,{"stream_name":"stderr","time":90.700098382,"data":"-\u003e 3643         return method(\n"}
-,{"stream_name":"stderr","time":90.700103269,"data":"   3644             repo_id,\n"}
-,{"stream_name":"stderr","time":90.700107325,"data":"\n"}
-,{"stream_name":"stderr","time":90.700111289,"data":"/usr/local/lib/python3.13/dist-packages/huggingface_hub/utils/_validators.py in _inner_fn(*args, **kwargs)\n"}
-,{"stream_name":"stderr","time":90.700116281,"data":"     88 \n"}
-,{"stream_name":"stderr","time":90.700120702,"data":"---\u003e 89         return fn(*args, **kwargs)\n"}
-,{"stream_name":"stderr","time":90.700125989,"data":"     90 \n"}
-,{"stream_name":"stderr","time":90.700130481,"data":"\n"}
-,{"stream_name":"stderr","time":90.700134428,"data":"/usr/local/lib/python3.13/dist-packages/huggingface_hub/hf_api.py in model_info(self, repo_id, revision, timeout, securityStatus, files_metadata, expand, token)\n"}
-,{"stream_name":"stderr","time":90.700139053,"data":"   3321             params[\"expand\"] = expand\n"}
-,{"stream_name":"stderr","time":90.700143516,"data":"-\u003e 3322         r = get_session().get(path, headers=headers, timeout=timeout, params=params)\n"}
-,{"stream_name":"stderr","time":90.700148226,"data":"   3323         hf_raise_for_status(r)\n"}
-,{"stream_name":"stderr","time":90.700152464,"data":"\n"}
-,{"stream_name":"stderr","time":90.700156712,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_client.py in get(self, url, params, headers, cookies, auth, follow_redirects, timeout, extensions)\n"}
-,{"stream_name":"stderr","time":90.700161501,"data":"   1052         \"\"\"\n"}
-,{"stream_name":"stderr","time":90.700166162,"data":"-\u003e 1053         return self.request(\n"}
-,{"stream_name":"stderr","time":90.700170479,"data":"   1054             \"GET\",\n"}
-,{"stream_name":"stderr","time":90.700179245,"data":"\n"}
-,{"stream_name":"stderr","time":90.700183961,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_client.py in request(self, method, url, content, data, files, json, params, headers, cookies, auth, follow_redirects, timeout, extensions)\n"}
-,{"stream_name":"stderr","time":90.700188668,"data":"    824         )\n"}
-,{"stream_name":"stderr","time":90.700192669,"data":"--\u003e 825         return self.send(request, auth=auth, follow_redirects=follow_redirects)\n"}
-,{"stream_name":"stderr","time":90.700197232,"data":"    826 \n"}
-,{"stream_name":"stderr","time":90.700201794,"data":"\n"}
-,{"stream_name":"stderr","time":90.700206182,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_client.py in send(self, request, stream, auth, follow_redirects)\n"}
-,{"stream_name":"stderr","time":90.700210677,"data":"    913 \n"}
-,{"stream_name":"stderr","time":90.700215891,"data":"--\u003e 914         response = self._send_handling_auth(\n"}
-,{"stream_name":"stderr","time":90.700220421,"data":"    915             request,\n"}
-,{"stream_name":"stderr","time":90.700225064,"data":"\n"}
-,{"stream_name":"stderr","time":90.700229386,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_client.py in _send_handling_auth(self, request, auth, follow_redirects, history)\n"}
-,{"stream_name":"stderr","time":90.700234469,"data":"    941             while True:\n"}
-,{"stream_name":"stderr","time":90.700239069,"data":"--\u003e 942                 response = self._send_handling_redirects(\n"}
-,{"stream_name":"stderr","time":90.700243796,"data":"    943                     request,\n"}
-,{"stream_name":"stderr","time":90.700253129,"data":"\n"}
-,{"stream_name":"stderr","time":90.700257899,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_client.py in _send_handling_redirects(self, request, follow_redirects, history)\n"}
-,{"stream_name":"stderr","time":90.700262441,"data":"    978 \n"}
-,{"stream_name":"stderr","time":90.700266988,"data":"--\u003e 979             response = self._send_single_request(request)\n"}
-,{"stream_name":"stderr","time":90.700271552,"data":"    980             try:\n"}
-,{"stream_name":"stderr","time":90.700275771,"data":"\n"}
-,{"stream_name":"stderr","time":90.700279851,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_client.py in _send_single_request(self, request)\n"}
-,{"stream_name":"stderr","time":90.700284044,"data":"   1013         with request_context(request=request):\n"}
-,{"stream_name":"stderr","time":90.700288052,"data":"-\u003e 1014             response = transport.handle_request(request)\n"}
-,{"stream_name":"stderr","time":90.700292479,"data":"   1015 \n"}
-,{"stream_name":"stderr","time":90.700296578,"data":"\n"}
-,{"stream_name":"stderr","time":90.700300282,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_transports/default.py in handle_request(self, request)\n"}
-,{"stream_name":"stderr","time":90.700305172,"data":"    248         )\n"}
-,{"stream_name":"stderr","time":90.700309601,"data":"--\u003e 249         with map_httpcore_exceptions():\n"}
-,{"stream_name":"stderr","time":90.700314112,"data":"    250             resp = self._pool.handle_request(req)\n"}
-,{"stream_name":"stderr","time":90.700318704,"data":"\n"}
-,{"stream_name":"stderr","time":90.700323991,"data":"/usr/lib/python3.13/contextlib.py in __exit__(self, typ, value, traceback)\n"}
-,{"stream_name":"stderr","time":90.700328779,"data":"    161             try:\n"}
-,{"stream_name":"stderr","time":90.70033327,"data":"--\u003e 162                 self.gen.throw(value)\n"}
-,{"stream_name":"stderr","time":90.700337864,"data":"    163             except StopIteration as exc:\n"}
-,{"stream_name":"stderr","time":90.700342336,"data":"\n"}
-,{"stream_name":"stderr","time":90.700346497,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_transports/default.py in map_httpcore_exceptions()\n"}
-,{"stream_name":"stderr","time":90.700351047,"data":"    117         message = str(exc)\n"}
-,{"stream_name":"stderr","time":90.700354998,"data":"--\u003e 118         raise mapped_exc(message) from exc\n"}
-,{"stream_name":"stderr","time":90.700359187,"data":"    119 \n"}
-,{"stream_name":"stderr","time":90.700363505,"data":"\n"}
-,{"stream_name":"stderr","time":90.700367666,"data":"ConnectError: [Errno -3] Temporary failure in name resolution\n"}
-,{"stream_name":"stderr","time":90.700372605,"data":"\n"}
-,{"stream_name":"stderr","time":90.700377201,"data":"The above exception was the direct cause of the following exception:\n"}
-,{"stream_name":"stderr","time":90.700381936,"data":"\n"}
-,{"stream_name":"stderr","time":90.700386177,"data":"LocalEntryNotFoundError                   Traceback (most recent call last)\n"}
-,{"stream_name":"stderr","time":90.700390925,"data":"/tmp/ipykernel_16/2800058257.py in \u003ccell line: 0\u003e()\n"}
-,{"stream_name":"stderr","time":90.700396027,"data":"     18                     copy_function=lambda s, d: os.path.exists(d) or shutil.copy2(s, d))\n"}
-,{"stream_name":"stderr","time":90.700400827,"data":"     19     print(\"resumed from\", prev)\n"}
-,{"stream_name":"stderr","time":90.700405479,"data":"---\u003e 20 E.pin_revisions(cfg)      # record the model commits actually used\n"}
-,{"stream_name":"stderr","time":90.700410027,"data":"     21 E.check_resume(cfg)\n"}
-,{"stream_name":"stderr","time":90.700418622,"data":"     22 cfg.save(os.path.join(cfg.out_dir, \"config.json\"))\n"}
-,{"stream_name":"stderr","time":90.700423839,"data":"\n"}
-,{"stream_name":"stderr","time":90.700428117,"data":"/kaggle/working/e1_reversion.py in pin_revisions(cfg)\n"}
-,{"stream_name":"stderr","time":90.700432734,"data":"    326         repo = getattr(cfg, f\"{side}_id\")\n"}
-,{"stream_name":"stderr","time":90.700463714,"data":"    327         if not os.path.isdir(repo) and getattr(cfg, f\"{side}_revision\") is None:\n"}
-,{"stream_name":"stderr","time":90.700480114,"data":"--\u003e 328             setattr(cfg, f\"{side}_revision\", os.path.basename(snapshot(repo).rstrip(\"/\")))\n"}
-,{"stream_name":"stderr","time":90.700485805,"data":"    329 \n"}
-,{"stream_name":"stderr","time":90.700490733,"data":"    330 \n"}
-,{"stream_name":"stderr","time":90.700495325,"data":"\n"}
-,{"stream_name":"stderr","time":90.700499725,"data":"/kaggle/working/e1_reversion.py in snapshot(repo_id, revision)\n"}
-,{"stream_name":"stderr","time":90.700504574,"data":"    305         return repo_id\n"}
-,{"stream_name":"stderr","time":90.700509135,"data":"    306     from huggingface_hub import snapshot_download\n"}
-,{"stream_name":"stderr","time":90.700514031,"data":"--\u003e 307     return snapshot_download(repo_id, revision=revision,\n"}
-,{"stream_name":"stderr","time":90.700519052,"data":"    308                              allow_patterns=[\"*.safetensors\", \"*.json\", \"tokenizer*\", \"*.model\", \"*.txt\"])\n"}
-,{"stream_name":"stderr","time":90.700522911,"data":"    309 \n"}
-,{"stream_name":"stderr","time":90.700525864,"data":"\n"}
-,{"stream_name":"stderr","time":90.700530059,"data":"/usr/local/lib/python3.13/dist-packages/huggingface_hub/utils/_validators.py in _inner_fn(*args, **kwargs)\n"}
-,{"stream_name":"stderr","time":90.700534661,"data":"     87         kwargs = smoothly_deprecate_legacy_arguments(fn_name=fn.__name__, kwargs=kwargs)\n"}
-,{"stream_name":"stderr","time":90.700539309,"data":"     88 \n"}
-,{"stream_name":"stderr","time":90.700543474,"data":"---\u003e 89         return fn(*args, **kwargs)\n"}
-,{"stream_name":"stderr","time":90.700547912,"data":"     90 \n"}
-,{"stream_name":"stderr","time":90.700552236,"data":"     91     return _inner_fn  # type: ignore\n"}
-,{"stream_name":"stderr","time":90.700556717,"data":"\n"}
-,{"stream_name":"stderr","time":90.700560682,"data":"/usr/local/lib/python3.13/dist-packages/huggingface_hub/utils/_http.py in _inner(*args, **kwargs)\n"}
-,{"stream_name":"stderr","time":90.700565842,"data":"    264         token = _IS_DOWNLOAD_CALL.set(True)\n"}
-,{"stream_name":"stderr","time":90.70057209,"data":"    265         try:\n"}
-,{"stream_name":"stderr","time":90.700576575,"data":"--\u003e 266             return fn(*args, **kwargs)\n"}
-,{"stream_name":"stderr","time":90.700581247,"data":"    267         finally:\n"}
-,{"stream_name":"stderr","time":90.700585704,"data":"    268             _IS_DOWNLOAD_CALL.reset(token)\n"}
-,{"stream_name":"stderr","time":90.700590294,"data":"\n"}
-,{"stream_name":"stderr","time":90.700595134,"data":"/usr/local/lib/python3.13/dist-packages/huggingface_hub/_snapshot_download.py in snapshot_download(repo_id, repo_type, revision, cache_dir, local_dir, library_name, library_version, user_agent, etag_timeout, force_download, token, local_files_only, allow_patterns, ignore_patterns, max_workers, tqdm_class, headers, endpoint, dry_run)\n"}
-,{"stream_name":"stderr","time":90.70060143,"data":"    379         else:\n"}
-,{"stream_name":"stderr","time":90.700605826,"data":"    380             # Otherwise: most likely a connection issue or Hub downtime =\u003e let's warn the user\n"}
-,{"stream_name":"stderr","time":90.700615189,"data":"--\u003e 381             raise LocalEntryNotFoundError(\n"}
-,{"stream_name":"stderr","time":90.700620296,"data":"    382                 f\"Got: {api_call_error.__class__.__name__}: {api_call_error}\"\n"}
-,{"stream_name":"stderr","time":90.700625311,"data":"    383                 \"\\nAn error happened while trying to locate the files on the Hub, and we cannot find the appropriate\"\n"}
-,{"stream_name":"stderr","time":90.700630333,"data":"\n"}
-,{"stream_name":"stderr","time":90.700634938,"data":"LocalEntryNotFoundError: Got: ConnectError: [Errno -3] Temporary failure in name resolution\n"}
-,{"stream_name":"stderr","time":90.700639627,"data":"An error happened while trying to locate the files on the Hub, and we cannot find the appropriate snapshot folder for the specified revision on the local disk. Please check your internet connection and try again.\n"}
-,{"stream_name":"stderr","time":90.700644909,"data":"\n"}
-,{"stream_name":"stderr","time":93.819183395,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
-,{"stream_name":"stderr","time":93.819222609,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
-,{"stream_name":"stderr","time":94.02728639,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
-,{"stream_name":"stderr","time":94.027322963,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
-,{"stream_name":"stderr","time":94.966566317,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
-,{"stream_name":"stderr","time":95.082788635,"data":"[NbConvertApp] Writing 120977 bytes to __notebook__.ipynb\n"}
-,{"stream_name":"stderr","time":98.528732001,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
-,{"stream_name":"stderr","time":99.317561076,"data":"[NbConvertApp] Writing 495328 bytes to __results__.html\n"}
+[{"stream_name":"stderr","time":6.138671209,"data":"/usr/local/lib/python3.13/dist-packages/nbformat/validator.py:434: MissingIDFieldWarning: Cell is missing an id field, this will become a hard error in future nbformat versions. You may want to use `normalize()` on your notebooks before validations (available since nbformat 5.1.4). Previous versions of nbformat are fixing this issue transparently, and will stop doing so in the future.\n"}
+,{"stream_name":"stderr","time":6.138712057,"data":"  _validate(nbdict, ref, version, version_minor, relax_add_props)\n"}
+,{"stream_name":"stderr","time":6.915747284,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":6.91577344,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":6.9157788270000005,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":6.91578306,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":7.473829613,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.473854451,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.473859006,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.473862548,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":8.572625068,"data":"wrote e1_reversion.py\n"}
+,{"stream_name":"stdout","time":11.363275936,"data":"/kaggle/working/results/e1/P1_r1distill_to_deepscaler_smoke\n"}
+,{"stream_name":"stdout","time":16.624180854,"data":"using e1_reversion.py\n"}
+,{"stream_name":"stderr","time":18.95144991,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stderr","time":18.951492254,"data":"\n"}
+,{"stream_name":"stderr","time":18.951496805,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":113.277119582,"data":"torch 2.11.0+cu130 | transformers 5.20.2 | GPU: Tesla T4\n"}
+,{"stream_name":"stdout","time":129.59756668,"data":"done in 16s\n"}
+,{"stream_name":"stdout","time":160.071917442,"data":"  traces 4/4\n"}
+,{"stream_name":"stdout","time":160.165961815,"data":"generated in 31s\n"}
+,{"stream_name":"stdout","time":160.165987746,"data":"4 traces | mean len 256 | capped 1.00 | approx accuracy 0.00\n"}
+,{"stream_name":"stdout","time":169.760694177,"data":"[RL] FP recorded (1s)\n"}
+,{"stream_name":"stdout","time":176.832556702,"data":"[RL] rtn_w8 recorded (5s)\n"}
+,{"stream_name":"stdout","time":181.555977764,"data":"[RL] rtn_w3 recorded (5s)\n"}
+,{"stream_name":"stderr","time":200.601482691,"data":"[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (2517233 \u003e 16384). Running this sequence through the model will result in indexing errors\n"}
+,{"stream_name":"stderr","time":200.601527878,"data":"\n"}
+,{"stream_name":"stderr","time":200.601534553,"data":"[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (2517233 \u003e 16384). Running this sequence through the model will result in indexing errors\n"}
+,{"stream_name":"stdout","time":223.11399574,"data":"  GPTQ w3: block 4/28 (21s)\n"}
+,{"stream_name":"stdout","time":243.710534375,"data":"  GPTQ w3: block 8/28 (41s)\n"}
+,{"stream_name":"stdout","time":264.37795206,"data":"  GPTQ w3: block 12/28 (62s)\n"}
+,{"stream_name":"stdout","time":285.283545104,"data":"  GPTQ w3: block 16/28 (83s)\n"}
+,{"stream_name":"stdout","time":306.475209335,"data":"  GPTQ w3: block 20/28 (104s)\n"}
+,{"stream_name":"stdout","time":328.05690932,"data":"  GPTQ w3: block 24/28 (126s)\n"}
+,{"stream_name":"stdout","time":349.459598118,"data":"  GPTQ w3: block 28/28 (147s)\n"}
+,{"stream_name":"stdout","time":350.895899136,"data":"[RL] gptq_w3 recorded (169s)\n"}
+,{"stream_name":"stdout","time":361.499395472,"data":"[RL] noise_w3_s0 recorded (11s)\n"}
+,{"stream_name":"stdout","time":372.145077247,"data":"[RL] dither_w3_s0 recorded (11s)\n"}
+,{"stream_name":"stdout","time":382.805359999,"data":"[RL] dither_w3_s1 recorded (11s)\n"}
+,{"stream_name":"stdout","time":417.440755894,"data":"  GPTQ w3: block 4/28 (35s)\n"}
+,{"stream_name":"stdout","time":452.147316146,"data":"  GPTQ w3: block 8/28 (69s)\n"}
+,{"stream_name":"stdout","time":486.652297866,"data":"  GPTQ w3: block 12/28 (104s)\n"}
+,{"stream_name":"stdout","time":521.419917137,"data":"  GPTQ w3: block 16/28 (139s)\n"}
+,{"stream_name":"stdout","time":555.88741189,"data":"  GPTQ w3: block 20/28 (173s)\n"}
+,{"stream_name":"stdout","time":590.305903645,"data":"  GPTQ w3: block 24/28 (207s)\n"}
+,{"stream_name":"stdout","time":624.816856708,"data":"  GPTQ w3: block 28/28 (242s)\n"}
+,{"stream_name":"stdout","time":626.08132016,"data":"[RL] gptqd_w3_s0 recorded (243s)\n"}
+,{"stream_name":"stdout","time":660.423109445,"data":"  GPTQ w3: block 4/28 (34s)\n"}
+,{"stream_name":"stdout","time":694.867190077,"data":"  GPTQ w3: block 8/28 (69s)\n"}
+,{"stream_name":"stdout","time":729.405071154,"data":"  GPTQ w3: block 12/28 (103s)\n"}
+,{"stream_name":"stdout","time":763.960714577,"data":"  GPTQ w3: block 16/28 (138s)\n"}
+,{"stream_name":"stdout","time":798.244975258,"data":"  GPTQ w3: block 20/28 (172s)\n"}
+,{"stream_name":"stdout","time":832.320041349,"data":"  GPTQ w3: block 24/28 (206s)\n"}
+,{"stream_name":"stdout","time":866.844383096,"data":"  GPTQ w3: block 28/28 (241s)\n"}
+,{"stream_name":"stdout","time":868.302181834,"data":"[RL] gptqd_w3_s1 recorded (242s)\n"}
+,{"stream_name":"stdout","time":885.235475181,"data":"[RL] rtn_w3_inj recorded (17s)\n"}
+,{"stream_name":"stdout","time":905.460957505,"data":"  GPTQ w3: block 4/28 (20s)\n"}
+,{"stream_name":"stdout","time":925.014164203,"data":"  GPTQ w3: block 8/28 (39s)\n"}
+,{"stream_name":"stdout","time":944.447156966,"data":"  GPTQ w3: block 12/28 (59s)\n"}
+,{"stream_name":"stdout","time":963.88543102,"data":"  GPTQ w3: block 16/28 (78s)\n"}
+,{"stream_name":"stdout","time":983.380625405,"data":"  GPTQ w3: block 20/28 (98s)\n"}
+,{"stream_name":"stdout","time":1002.942714477,"data":"  GPTQ w3: block 24/28 (117s)\n"}
+,{"stream_name":"stdout","time":1022.643661182,"data":"  GPTQ w3: block 28/28 (137s)\n"}
+,{"stream_name":"stdout","time":1023.887760653,"data":"[RL] gptq_w3_inj recorded (139s)\n"}
+,{"stream_name":"stdout","time":1025.17073735,"data":"[RL] fp2 recorded (1s)\n"}
+,{"stream_name":"stdout","time":1025.573137251,"data":"child done in 14.4 min\n"}
+,{"stream_name":"stdout","time":1033.987689219,"data":"[P] FP recorded (1s)\n"}
+,{"stream_name":"stdout","time":1037.500201559,"data":"[P] rtn_w8 recorded (3s)\n"}
+,{"stream_name":"stdout","time":1040.434746946,"data":"[P] rtn_w3 recorded (3s)\n"}
+,{"stream_name":"stderr","time":1051.143519809,"data":"[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (2517232 \u003e 16384). Running this sequence through the model will result in indexing errors\n"}
+,{"stream_name":"stderr","time":1051.143571568,"data":"\n"}
+,{"stream_name":"stderr","time":1051.14357705,"data":"[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (2517232 \u003e 16384). Running this sequence through the model will result in indexing errors\n"}
+,{"stream_name":"stdout","time":1073.267029549,"data":"  GPTQ w3: block 4/28 (20s)\n"}
+,{"stream_name":"stdout","time":1093.356781459,"data":"  GPTQ w3: block 8/28 (40s)\n"}
+,{"stream_name":"stdout","time":1113.15160784,"data":"  GPTQ w3: block 12/28 (60s)\n"}
+,{"stream_name":"stdout","time":1132.935276136,"data":"  GPTQ w3: block 16/28 (80s)\n"}
+,{"stream_name":"stdout","time":1152.736711449,"data":"  GPTQ w3: block 20/28 (100s)\n"}
+,{"stream_name":"stdout","time":1172.570635755,"data":"  GPTQ w3: block 24/28 (119s)\n"}
+,{"stream_name":"stdout","time":1192.920409672,"data":"  GPTQ w3: block 28/28 (139s)\n"}
+,{"stream_name":"stdout","time":1194.180628636,"data":"[P] gptq_w3 recorded (154s)\n"}
+,{"stream_name":"stdout","time":1204.749955375,"data":"[P] noise_w3_s0 recorded (11s)\n"}
+,{"stream_name":"stdout","time":1215.441355891,"data":"[P] dither_w3_s0 recorded (11s)\n"}
+,{"stream_name":"stdout","time":1226.072340262,"data":"[P] dither_w3_s1 recorded (11s)\n"}
+,{"stream_name":"stdout","time":1261.528531941,"data":"  GPTQ w3: block 4/28 (35s)\n"}
+,{"stream_name":"stdout","time":1297.214866407,"data":"  GPTQ w3: block 8/28 (71s)\n"}
+,{"stream_name":"stdout","time":1332.670903162,"data":"  GPTQ w3: block 12/28 (107s)\n"}
+,{"stream_name":"stdout","time":1368.056425521,"data":"  GPTQ w3: block 16/28 (142s)\n"}
+,{"stream_name":"stdout","time":1403.236059631,"data":"  GPTQ w3: block 20/28 (177s)\n"}
+,{"stream_name":"stdout","time":1438.565693995,"data":"  GPTQ w3: block 24/28 (212s)\n"}
+,{"stream_name":"stdout","time":1473.719630355,"data":"  GPTQ w3: block 28/28 (247s)\n"}
+,{"stream_name":"stdout","time":1474.992445452,"data":"[P] gptqd_w3_s0 recorded (249s)\n"}
+,{"stream_name":"stdout","time":1510.299672469,"data":"  GPTQ w3: block 4/28 (35s)\n"}
+,{"stream_name":"stdout","time":1545.65588042,"data":"  GPTQ w3: block 8/28 (71s)\n"}
+,{"stream_name":"stdout","time":1580.998373487,"data":"  GPTQ w3: block 12/28 (106s)\n"}
+,{"stream_name":"stdout","time":1616.281896317,"data":"  GPTQ w3: block 16/28 (141s)\n"}
+,{"stream_name":"stdout","time":1651.727009594,"data":"  GPTQ w3: block 20/28 (177s)\n"}
+,{"stream_name":"stdout","time":1686.954226325,"data":"  GPTQ w3: block 24/28 (212s)\n"}
+,{"stream_name":"stdout","time":1722.612906675,"data":"  GPTQ w3: block 28/28 (247s)\n"}
+,{"stream_name":"stdout","time":1723.89517975,"data":"[P] gptqd_w3_s1 recorded (249s)\n"}
+,{"stream_name":"stdout","time":1725.175025617,"data":"[P] fp2 recorded (1s)\n"}
+,{"stream_name":"stdout","time":1725.348524534,"data":"parent done in 11.7 min\n"}
+,{"stream_name":"stdout","time":1725.535686165,"data":"  metrics rtn_w8: S=0.999 rho=0.003\n"}
+,{"stream_name":"stdout","time":1725.703834064,"data":"  metrics rtn_w3: S=0.747 rho=0.069\n"}
+,{"stream_name":"stdout","time":1725.703859219,"data":"  metrics gptq_w3: S=0.544 rho=0.085\n"}
+,{"stream_name":"stdout","time":1725.773543396,"data":"  metrics noise_w3_s0: S=0.648 rho=0.220\n"}
+,{"stream_name":"stdout","time":1725.911582143,"data":"  metrics dither_w3_s0: S=0.668 rho=0.160\n"}
+,{"stream_name":"stdout","time":1725.911615747,"data":"  metrics dither_w3_s1: S=0.611 rho=0.267\n"}
+,{"stream_name":"stdout","time":1725.980656543,"data":"  metrics gptqd_w3_s0: S=0.673 rho=0.226\n"}
+,{"stream_name":"stdout","time":1726.124674552,"data":"  metrics gptqd_w3_s1: S=0.732 rho=0.165\n"}
+,{"stream_name":"stdout","time":1726.124710869,"data":"  metrics rtn_w3_inj: S=0.558 rho=0.257\n"}
+,{"stream_name":"stdout","time":1726.197570363,"data":"  metrics gptq_w3_inj: S=0.367 rho=0.262\n"}
+,{"stream_name":"stdout","time":1726.33526687,"data":"  metrics fp2: S=1.000 rho=0.000\n"}
+,{"stream_name":"stdout","time":1737.067802935,"data":"{\n"}
+,{"stream_name":"stdout","time":1737.067833029,"data":"  \"sanity\": {\n"}
+,{"stream_name":"stdout","time":1737.067838823,"data":"    \"ok\": false,\n"}
+,{"stream_name":"stdout","time":1737.06784364,"data":"    \"S_int8\": 0.998900581311886,\n"}
+,{"stream_name":"stdout","time":1737.067848102,"data":"    \"rho_int8\": 0.0025684846032836828,\n"}
+,{"stream_name":"stdout","time":1737.06786105,"data":"    \"S_fp2\": 1.0,\n"}
+,{"stream_name":"stdout","time":1737.067865053,"data":"    \"rho_fp2\": 0.0,\n"}
+,{"stream_name":"stdout","time":1737.067868697,"data":"    \"fp16_delta_cos\": 0.9863302199890331\n"}
+,{"stream_name":"stdout","time":1737.067872425,"data":"  },\n"}
+,{"stream_name":"stdout","time":1737.067875862,"data":"  \"gptq_w3\": {\n"}
+,{"stream_name":"stdout","time":1737.067879464,"data":"    \"primary\": \"gptq_w3\",\n"}
+,{"stream_name":"stdout","time":1737.067883178,"data":"    \"control\": \"noise_w3\",\n"}
+,{"stream_name":"stdout","time":1737.067886807,"data":"    \"S\": [\n"}
+,{"stream_name":"stdout","time":1737.067890364,"data":"      0.5435629195812397,\n"}
+,{"stream_name":"stdout","time":1737.067893892,"data":"      0.4223575546378953,\n"}
+,{"stream_name":"stdout","time":1737.067897762,"data":"      0.6974009308612524\n"}
+,{"stream_name":"stdout","time":1737.067901292,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.067904703,"data":"    \"S_control\": [\n"}
+,{"stream_name":"stdout","time":1737.067908263,"data":"      0.6481607844082826,\n"}
+,{"stream_name":"stdout","time":1737.067911905,"data":"      0.6004482302074841,\n"}
+,{"stream_name":"stdout","time":1737.067916976,"data":"      0.7028070885907933\n"}
+,{"stream_name":"stdout","time":1737.067925056,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.067943861,"data":"    \"d_S_vs_control\": [\n"}
+,{"stream_name":"stdout","time":1737.067948254,"data":"      -0.10459786482704292,\n"}
+,{"stream_name":"stdout","time":1737.067952474,"data":"      -0.26838678978381214,\n"}
+,{"stream_name":"stdout","time":1737.06795652,"data":"      0.0470053208697328\n"}
+,{"stream_name":"stdout","time":1737.067960662,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.067964695,"data":"    \"rho\": [\n"}
+,{"stream_name":"stdout","time":1737.067968273,"data":"      0.08538745133313717,\n"}
+,{"stream_name":"stdout","time":1737.0679718,"data":"      -0.16130827184241642,\n"}
+,{"stream_name":"stdout","time":1737.067975239,"data":"      0.21860542863334864\n"}
+,{"stream_name":"stdout","time":1737.06797869,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.067982175,"data":"    \"rho_control\": [\n"}
+,{"stream_name":"stdout","time":1737.067985752,"data":"      0.2202256314151788,\n"}
+,{"stream_name":"stdout","time":1737.067989212,"data":"      0.061985552015264615,\n"}
+,{"stream_name":"stdout","time":1737.067992743,"data":"      0.4101219449017761\n"}
+,{"stream_name":"stdout","time":1737.06799621,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.067999597,"data":"    \"d_rho_vs_control\": [\n"}
+,{"stream_name":"stdout","time":1737.068003122,"data":"      -0.13483818008204163,\n"}
+,{"stream_name":"stdout","time":1737.068007032,"data":"      -0.34867233446507334,\n"}
+,{"stream_name":"stdout","time":1737.068028933,"data":"      0.07899597430099008\n"}
+,{"stream_name":"stdout","time":1737.068045378,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.068049719,"data":"    \"dNLL\": 0.5387308970093727,\n"}
+,{"stream_name":"stdout","time":1737.06805406,"data":"    \"dNLL_control\": 0.3687378242611885,\n"}
+,{"stream_name":"stdout","time":1737.068057808,"data":"    \"damage_matched\": true,\n"}
+,{"stream_name":"stdout","time":1737.068062143,"data":"    \"d_toP_share_vs_control\": [\n"}
+,{"stream_name":"stdout","time":1737.068066379,"data":"      0.01469017094017095,\n"}
+,{"stream_name":"stdout","time":1737.068070006,"data":"      -0.05000000000000001,\n"}
+,{"stream_name":"stdout","time":1737.068073465,"data":"      0.07927350427350427\n"}
+,{"stream_name":"stdout","time":1737.068076952,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.068080281,"data":"    \"S_dither\": [\n"}
+,{"stream_name":"stdout","time":1737.068083804,"data":"      0.6395134768404404,\n"}
+,{"stream_name":"stdout","time":1737.068087258,"data":"      0.6003172912503857,\n"}
+,{"stream_name":"stdout","time":1737.06809077,"data":"      0.6853144776724381\n"}
+,{"stream_name":"stdout","time":1737.06809431,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.068097681,"data":"    \"d_S_vs_dither\": [\n"}
+,{"stream_name":"stdout","time":1737.068101185,"data":"      -0.09595055725920063,\n"}
+,{"stream_name":"stdout","time":1737.068104645,"data":"      -0.25665539467313603,\n"}
+,{"stream_name":"stdout","time":1737.06810819,"data":"      0.09561989510100477\n"}
+,{"stream_name":"stdout","time":1737.068111702,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.068115075,"data":"    \"d_rho_vs_dither\": [\n"}
+,{"stream_name":"stdout","time":1737.068118599,"data":"      -0.12851778822388826,\n"}
+,{"stream_name":"stdout","time":1737.068123948,"data":"      -0.3411418500753542,\n"}
+,{"stream_name":"stdout","time":1737.068131167,"data":"      0.06270792057653922\n"}
+,{"stream_name":"stdout","time":1737.068146159,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.068150485,"data":"    \"null\": \"gptqd_w3\",\n"}
+,{"stream_name":"stdout","time":1737.068154735,"data":"    \"null_band\": {\n"}
+,{"stream_name":"stdout","time":1737.068158993,"data":"      \"K\": 2,\n"}
+,{"stream_name":"stdout","time":1737.068163183,"data":"      \"mean\": 0.7023234433747133,\n"}
+,{"stream_name":"stdout","time":1737.068167236,"data":"      \"sd\": 0.04135578513536548,\n"}
+,{"stream_name":"stdout","time":1737.068170994,"data":"      \"low\": 0.05876091267445738,\n"}
+,{"stream_name":"stdout","time":1737.068174538,"data":"      \"high\": 1.3458859740749691,\n"}
+,{"stream_name":"stdout","time":1737.068178101,"data":"      \"seeds\": [\n"}
+,{"stream_name":"stdout","time":1737.068181689,"data":"        0.6730804872642026,\n"}
+,{"stream_name":"stdout","time":1737.068185256,"data":"        0.7315663994852241\n"}
+,{"stream_name":"stdout","time":1737.068188805,"data":"      ]\n"}
+,{"stream_name":"stdout","time":1737.068192278,"data":"    },\n"}
+,{"stream_name":"stdout","time":1737.068198519,"data":"    \"damage_ratio_parent_kl\": 0.8995066279057947,\n"}
+,{"stream_name":"stdout","time":1737.068202163,"data":"    \"matched\": true,\n"}
+,{"stream_name":"stdout","time":1737.068205719,"data":"    \"saturated\": false,\n"}
+,{"stream_name":"stdout","time":1737.06820925,"data":"    \"S_over_null\": 0.7739495594357235,\n"}
+,{"stream_name":"stdout","time":1737.068212924,"data":"    \"S_injected\": [\n"}
+,{"stream_name":"stdout","time":1737.068216479,"data":"      0.3669929795455014,\n"}
+,{"stream_name":"stdout","time":1737.068230588,"data":"      0.24702404796905192,\n"}
+,{"stream_name":"stdout","time":1737.068246524,"data":"      0.44097696265792097\n"}
+,{"stream_name":"stdout","time":1737.068250785,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.068254825,"data":"    \"positive_control_below_band\": false,\n"}
+,{"stream_name":"stdout","time":1737.068261379,"data":"    \"decision\": \"STOP: sanity gate failed, debug before reading anything\"\n"}
+,{"stream_name":"stdout","time":1737.068265988,"data":"  },\n"}
+,{"stream_name":"stdout","time":1737.06826945,"data":"  \"rtn_w3\": {\n"}
+,{"stream_name":"stdout","time":1737.068272996,"data":"    \"primary\": \"rtn_w3\",\n"}
+,{"stream_name":"stdout","time":1737.068276603,"data":"    \"control\": \"noise_w3\",\n"}
+,{"stream_name":"stdout","time":1737.068280219,"data":"    \"S\": [\n"}
+,{"stream_name":"stdout","time":1737.068283682,"data":"      0.7466276653421449,\n"}
+,{"stream_name":"stdout","time":1737.06828723,"data":"      0.6650939257899866,\n"}
+,{"stream_name":"stdout","time":1737.06829079,"data":"      0.8281614048943031\n"}
+,{"stream_name":"stdout","time":1737.068294299,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.068297766,"data":"    \"S_control\": [\n"}
+,{"stream_name":"stdout","time":1737.068301337,"data":"      0.6481607844082826,\n"}
+,{"stream_name":"stdout","time":1737.068304893,"data":"      0.6004482302074841,\n"}
+,{"stream_name":"stdout","time":1737.068308405,"data":"      0.7028070885907933\n"}
+,{"stream_name":"stdout","time":1737.06831187,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.068315356,"data":"    \"d_S_vs_control\": [\n"}
+,{"stream_name":"stdout","time":1737.068319238,"data":"      0.09846688093386222,\n"}
+,{"stream_name":"stdout","time":1737.068329094,"data":"      0.048373633650011655,\n"}
+,{"stream_name":"stdout","time":1737.068344371,"data":"      0.13614317247348515\n"}
+,{"stream_name":"stdout","time":1737.068348868,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.068352727,"data":"    \"rho\": [\n"}
+,{"stream_name":"stdout","time":1737.068356947,"data":"      0.06904432020593718,\n"}
+,{"stream_name":"stdout","time":1737.068361012,"data":"      -0.09001928267381099,\n"}
+,{"stream_name":"stdout","time":1737.068365184,"data":"      0.22984627693777607\n"}
+,{"stream_name":"stdout","time":1737.068369253,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.068372623,"data":"    \"rho_control\": [\n"}
+,{"stream_name":"stdout","time":1737.068376206,"data":"      0.2202256314151788,\n"}
+,{"stream_name":"stdout","time":1737.068379694,"data":"      0.061985552015264615,\n"}
+,{"stream_name":"stdout","time":1737.068383156,"data":"      0.4101219449017761\n"}
+,{"stream_name":"stdout","time":1737.068386634,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.068390088,"data":"    \"d_rho_vs_control\": [\n"}
+,{"stream_name":"stdout","time":1737.0683937,"data":"      -0.1511813112092416,\n"}
+,{"stream_name":"stdout","time":1737.068397148,"data":"      -0.2677732282585044,\n"}
+,{"stream_name":"stdout","time":1737.068400504,"data":"      -0.03458939415997881\n"}
+,{"stream_name":"stdout","time":1737.068403911,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.068407389,"data":"    \"dNLL\": 0.2926455847918987,\n"}
+,{"stream_name":"stdout","time":1737.068411115,"data":"    \"dNLL_control\": 0.3687378242611885,\n"}
+,{"stream_name":"stdout","time":1737.06841476,"data":"    \"damage_matched\": true,\n"}
+,{"stream_name":"stdout","time":1737.068418335,"data":"    \"d_toP_share_vs_control\": [\n"}
+,{"stream_name":"stdout","time":1737.06842196,"data":"      0.1398989898989899,\n"}
+,{"stream_name":"stdout","time":1737.068447729,"data":"      -0.12196969696969696,\n"}
+,{"stream_name":"stdout","time":1737.06845223,"data":"      0.30000000000000004\n"}
+,{"stream_name":"stdout","time":1737.068456403,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.068460302,"data":"    \"S_dither\": [\n"}
+,{"stream_name":"stdout","time":1737.068464457,"data":"      0.6395134768404404,\n"}
+,{"stream_name":"stdout","time":1737.068467955,"data":"      0.6003172912503857,\n"}
+,{"stream_name":"stdout","time":1737.068471428,"data":"      0.6853144776724381\n"}
+,{"stream_name":"stdout","time":1737.068475131,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.068478617,"data":"    \"d_S_vs_dither\": [\n"}
+,{"stream_name":"stdout","time":1737.068482213,"data":"      0.10711418850170451,\n"}
+,{"stream_name":"stdout","time":1737.068485655,"data":"      0.0391756686808612,\n"}
+,{"stream_name":"stdout","time":1737.068489108,"data":"      0.19259372679997971\n"}
+,{"stream_name":"stdout","time":1737.068502829,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.06850594,"data":"    \"d_rho_vs_dither\": [\n"}
+,{"stream_name":"stdout","time":1737.06850968,"data":"      -0.14486091935108827,\n"}
+,{"stream_name":"stdout","time":1737.068516776,"data":"      -0.24175606659210536,\n"}
+,{"stream_name":"stdout","time":1737.068552276,"data":"      -0.018343756091887375\n"}
+,{"stream_name":"stdout","time":1737.068556744,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.068560229,"data":"    \"null\": \"dither_w3\",\n"}
+,{"stream_name":"stdout","time":1737.068563936,"data":"    \"null_band\": {\n"}
+,{"stream_name":"stdout","time":1737.068567511,"data":"      \"K\": 2,\n"}
+,{"stream_name":"stdout","time":1737.06857112,"data":"      \"mean\": 0.6395134768404402,\n"}
+,{"stream_name":"stdout","time":1737.068574763,"data":"      \"sd\": 0.040012066734864175,\n"}
+,{"stream_name":"stdout","time":1737.068578409,"data":"      \"low\": 0.01686136560252971,\n"}
+,{"stream_name":"stdout","time":1737.068582027,"data":"      \"high\": 1.2621655880783509,\n"}
+,{"stream_name":"stdout","time":1737.068585846,"data":"      \"seeds\": [\n"}
+,{"stream_name":"stdout","time":1737.068589392,"data":"        0.6678062805579514,\n"}
+,{"stream_name":"stdout","time":1737.068592921,"data":"        0.6112206731229292\n"}
+,{"stream_name":"stdout","time":1737.068596478,"data":"      ]\n"}
+,{"stream_name":"stdout","time":1737.068601941,"data":"    },\n"}
+,{"stream_name":"stdout","time":1737.068609521,"data":"    \"damage_ratio_parent_kl\": 0.8393612959227679,\n"}
+,{"stream_name":"stdout","time":1737.068627506,"data":"    \"matched\": true,\n"}
+,{"stream_name":"stdout","time":1737.068632127,"data":"    \"saturated\": false,\n"}
+,{"stream_name":"stdout","time":1737.068636555,"data":"    \"S_over_null\": 1.167493246633221,\n"}
+,{"stream_name":"stdout","time":1737.068640454,"data":"    \"S_injected\": [\n"}
+,{"stream_name":"stdout","time":1737.068644626,"data":"      0.5584350937806215,\n"}
+,{"stream_name":"stdout","time":1737.068648575,"data":"      0.4972038942647222,\n"}
+,{"stream_name":"stdout","time":1737.068652069,"data":"      0.6238815046627562\n"}
+,{"stream_name":"stdout","time":1737.068655626,"data":"    ],\n"}
+,{"stream_name":"stdout","time":1737.068659122,"data":"    \"positive_control_below_band\": false,\n"}
+,{"stream_name":"stdout","time":1737.068662771,"data":"    \"decision\": \"STOP: sanity gate failed, debug before reading anything\"\n"}
+,{"stream_name":"stdout","time":1737.068666537,"data":"  },\n"}
+,{"stream_name":"stdout","time":1737.068670182,"data":"  \"decision\": \"STOP\"\n"}
+,{"stream_name":"stdout","time":1737.06867794,"data":"}\n"}
+,{"stream_name":"stdout","time":1737.202568386,"data":"/kaggle/working/results/e1/P1_r1distill_to_deepscaler_smoke_summary.zip 0.4 MB\n"}
+,{"stream_name":"stderr","time":1744.414662494,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":1744.414691825,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":1744.623158607,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":1744.623187882,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":1745.592538864,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":1745.741948117,"data":"[NbConvertApp] Writing 939352 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":1748.227720738,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":1749.094706078,"data":"[NbConvertApp] Support files will be in __results___files/\n"}
+,{"stream_name":"stderr","time":1749.09472808,"data":"[NbConvertApp] Making directory __results___files\n"}
+,{"stream_name":"stderr","time":1749.095008987,"data":"[NbConvertApp] Making directory __results___files\n"}
+,{"stream_name":"stderr","time":1749.095309212,"data":"[NbConvertApp] Writing 855231 bytes to __results__.html\n"}
 ]
