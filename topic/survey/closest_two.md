@@ -1,9 +1,13 @@
 # The two closest papers: what they measured on stored parameters
 
 2026-12-23. Question: which stored parameters (codes, group scales, norm gains) carry 2-bit reasoning recovery?
-Both papers were read, with appendices, on the Hugging Face paper mirror. **Most table bodies are missing there.**
-Numbers below come from running text (and the few tables that did render). arXiv is blocked from this container,
-so check the listed tables in the PDFs before writing any claim.
+Both papers were first read on the Hugging Face paper mirror, where most table bodies are missing. **Update, same
+day:** the PDFs were then read from export.arxiv.org (v2 of both, plus v1 of 2610.28537). Two changes:
+- ThinkBit Table 8 gives sampled MATH-500 for scale recalibration on Qwen3-1.7B: **gains only 34.0, scales only 48.5,
+  both 47.5** (greedy 27.8 / 39.2 / 40.6). Scales vs gains is settled for offline recovery.
+- The Beyond 4 Bits scalar scales-only result ("rescaling does not rescue the scalar model") is **in v1 only**; v2
+  (2026-11-16) no longer has it, for reasons not stated. Cite it as v1, or not at all.
+Other table numbers below that came from the mirror have not all been re-checked against the PDFs.
 
 ## 0. Verdict: partly done (confidence medium-low)
 
@@ -44,7 +48,7 @@ gains (§2.5). Offline distillation only. Qwen3-1.7B, 8B, 14B. MATH-500 is sampl
 - No accuracy for the closed-form least-squares scales (only weight error). Check Table 20.
 - No matched-token curve of scales-only vs codes-moving. Tokens are given (805M, 719M, 2.1B); no GPU-hours seen.
 - No rotated start. Rotations "could be combined" (§8).
-- Unknown until the PDF is read: whether Table 8 gives MATH-500 for scales-only and gains-only, not just KL.
+- (Settled from the PDF: Table 8 does give MATH-500 for scales-only and gains-only.)
 
 ## 2. Beyond 4 Bits (arXiv 2610.28537, data-centric PTQ and recovery)
 

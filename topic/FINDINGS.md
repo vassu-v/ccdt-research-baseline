@@ -119,6 +119,9 @@ Read the last three in full before writing any novelty claim.
 
 ### 5.1 Closest prior test, and it is negative (added 2026-12-23)
 
+**Version note (2026-12-23, from the PDFs):** the result below is in v1 of the paper only; v2 (2026-11-16) removed it without
+a stated reason. Cite it as v1 and do not lean on it.
+
 2610.28537 (Beyond 4 Bits), Appendix A.7, "Scale-only recovery of a scalar 2-bit model": Phi-4-mini, Hadamard rotation + activation-ordered GPTQ, g128, integer codes frozen, only group scales trained (forward KL, web data, 1,024-token context). Their result: average QA barely leaves the floor, GSM8K and HumanEval stay near zero, "With fixed codes, rescaling does not rescue the scalar model." Page opened on the Hugging Face mirror.
 
 Differences from our plan: model, offline forward KL on web data, no RMSNorm gains, short recipe. So it does not decide our question, but it lowers the prior and must be cited. Full red team: `topic/reviews/method_redteam_and_e2_plan.md`.
