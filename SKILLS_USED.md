@@ -76,3 +76,7 @@ See `docs/scouting/` and the earlier Doc; same skills, broader fields.
 - Practices: CPU tests rerun by the orchestrating session before committing subagent code.
 - **experiment-design**: swap-diagnostic decision rules written into topic/EXPERIMENTS.md before any S1 result.
 - **openai-jupyter-notebook** (method: notebook built from a script): E2 and S2-swap notebooks; skill file not loaded.
+
+## 2026-12-23 | Topic B, standing review loop
+- **research-loop**: fixed roles (skeptical advisor before GPU time, blind reviewer, code review) in topic/REVIEW_LOOP.md;
+  findings in topic/reviews/ with a "What changed" section.
