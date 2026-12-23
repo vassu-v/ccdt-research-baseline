@@ -34,3 +34,11 @@ both fit this week beside topic A; queue the full run only if the leftover clear
 ## Commands
 `kaggle/queue/request.json`: `{"action": "push", "config": "kaggle/topic-b-s2-swap.json", "note": "<UTC time>"}`,
 after `results/qr-topic-b-s1/` is pulled. Smoke: `kaggle/topic-b-e2-smoke.json`, then `...-smoke-resume.json`.
+
+## Outcome, 2026-12-23 (written after seeing S1's partial results)
+- **Gate: passed, by bound.** OnQ has 66 correct of 113; the start has 0 of 200. Even if all 87 remaining fail, the gap
+  is at least 33 points (>= 30).
+- **Deviation from the table above:** "gate arms unfinished -> resume S1" is not followed now; the resume would only
+  give the point estimate. It will be finished together with refit and swaps once decoding is fast.
+- **Termination:** forced answers score 33.5%, at least half the gap unless the recovered arm ends above 67%. Per the
+  table: termination is the main story, keep the swap, hold training.

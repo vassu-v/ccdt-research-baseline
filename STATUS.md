@@ -30,7 +30,9 @@ Updated 2026-12-23, about 09:30 UTC. **No GPU results yet.**
 | Swap: recovered scales | 74 of 100 | unfinished |
 | Refit / swap: recovered codes | 0 | refit crashed (GPU linear solve); codes swap not started |
 
-- The gate (OnQ minus start) cannot be judged yet. Per `topic/S1_DECISIONS.md`: resume S1, nothing else.
+- **Gate passed by bound:** at least 33 points (66 correct of 113 done, against 0 of 200). No resume now.
+- Order now: speed up decoding and fix the refit solve (CPU work), then one GPU session for the rest of S1 plus the swaps.
+  Distillation is held: forced answers suggest the main effect is failure to terminate.
 - Decoding was far slower than planned (about 40 tok/s per GPU on long answers, against 400 assumed): the key-value
   cache is copied at every token. This must be fixed before any further generation-heavy run, the swap test and
   distillation included.
@@ -64,4 +66,5 @@ If S1's gap passes: swap diagnostic, then E2 smoke and resume smoke; E2's full r
 clearly covers it, otherwise ask. If S1 fails: fallback study inside the leftover quota.
 
 ## Needs Shorya
-Nothing right now.
+Read the GPU hours left this week on Kaggle (profile > Settings, or the notebook's accelerator panel); they cannot be
+read from a session.
