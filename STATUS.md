@@ -23,6 +23,10 @@ Updated 2026-12-23, about 09:30 UTC. **Nothing has run on a GPU yet.**
 ## Kaggle runs
 - Since commit 9fc7ccb a run can be started by pushing `kaggle/queue/request.json`
   (`{"action": "push|status|output", "config": "kaggle/<name>.json", "note": "<unique>"}`). No clicks needed.
-- The orchestrator session reports the Kaggle secret and username variable are set. Not yet proven by a run.
-- **Waiting (10:10 UTC):** topic A's smoke run goes first; its branch has no run request and no smoke results yet.
-  Then queue `kaggle/topic-b-s1.json` (push, then status, then output).
+- The queue trigger, secret and username work: topic A's runs show this (its first run failed on an empty username, since fixed).
+- **Not queued (10:45 UTC):** topic A's smoke kernel ran but had no internet ("Temporary failure in name resolution"),
+  so no models downloaded. S1 would fail the same way. Then queue `kaggle/topic-b-s1.json` (push, status, output).
+
+## Needs Shorya
+Check that the Kaggle account is phone-verified (Kaggle > Settings > Phone verification). Kaggle gives unverified
+accounts no internet in kernels. This is the likely cause, not confirmed.
