@@ -28,5 +28,5 @@ Updated 2026-12-23, about 09:30 UTC. **Nothing has run on a GPU yet.**
   so no models downloaded. S1 would fail the same way. Then queue `kaggle/topic-b-s1.json` (push, status, output).
 
 ## Needs Shorya
-Check that the Kaggle account is phone-verified (Kaggle > Settings > Phone verification). Kaggle gives unverified
-accounts no internet in kernels. This is the likely cause, not confirmed.
+Nothing right now. Phone verification done (reported 10:51 UTC); S1 waits for topic A's rerun to show that
+notebook internet works.
