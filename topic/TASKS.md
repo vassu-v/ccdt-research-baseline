@@ -27,4 +27,4 @@ real models or on Kaggle. Waiting on the owner for T6a.
       Resume tested on the toy pair against the running code (75b200d): earlier variants and verdict unchanged
 - [x] T17 `scripts/e1_report.py` also draws the main E1 figure (VERDICT.png)
 - [ ] T18 Replication pair: P4's stored update is mostly bfloat16 rounding (FINDINGS). Before queuing P4, look for an RL pair
-      stored in float32, or state this limit with the P4 result
+      stored in float32, or state this limit with the P4 result. Candidate: P2 (MODELS.md: parent and child stored float32)
