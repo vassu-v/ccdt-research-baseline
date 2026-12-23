@@ -30,3 +30,6 @@ promising angle.
 Update 2026-12-23: T1-T4 done. Chosen angle and gap verdict in `FINDINGS.md`; plan in
 `EXPERIMENTS.md`; E1 notebook (`notebooks/E1_rotated_scalar_init.ipynb`) is ready for a free T4
 and has not been run.
+
+Update 2026-12-23 (later): E1 code now runs end to end on CPU with a tiny model and is split into stages
+(`kaggle/topic-b-e1-{smoke,core,extra,e1b}.json`). No GPU run yet. Gap check round 2 in `FINDINGS.md` section 5.

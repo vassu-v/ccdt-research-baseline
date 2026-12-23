@@ -78,6 +78,16 @@ If E1 or E2 fails its kill rule, the claim is withdrawn or narrowed (rules in se
   - E1b: keep termination-aware pinning only if it beats generic pinning by >= 5 MATH points or >= 10 points lower non-termination; else drop H3.
 - Compute: GPTQ ~10-20 min per arm on a T4; generation ~20-50 min per arm (vLLM if it runs on the T4, HF batched generate as fallback); total about 4-6 h for A0-A5, +2 h for E1b. Fits one Kaggle session (12 h cap).
 
+**E1 protocol amendments (2026-12-23, made before any E1 run; thresholds unchanged):**
+- Four stages, each its own Kaggle kernel: `smoke` (8 MATH problems, A0 and A3; plumbing and speed only, not evidence), `core` (A0, A2, A3), `extra` (A1, A4, A5, A3 with rotation seed 1), `e1b`. Start `core` only after `smoke` passes, `extra` only if A0 passes the sanity gate, `e1b` only after a GO.
+- Machine: Kaggle T4 x2, one arm per GPU.
+- vLLM dropped (fragile to install on a T4). Sampling uses our own continuous batching on `transformers`, checked token-for-token against greedy `generate` on a tiny model.
+- **Early loop stop**: a sequence is cut when some 20-token n-gram appears 10 times within its last 2048 tokens; it counts as truncated and not terminated. Stricter than the reported loop metric (4 times in 1024). It saves GPU hours; it would change a score only if such a loop later recovered.
+- Teacher-forced KL traces now come from 16 OpenR1 training problems, not from A0's MATH test traces.
+- If A0 fails the sanity gate the decision file leaves GO and KILL empty.
+- Fixed before running: WikiText dataset id, a duplicated `<think>` in calibration text, and resume after a killed run.
+- Budget: shared 30 GPU-h per week with topic A; topic B plans on at most 12 of them.
+
 ### E2: matched-budget factorial on Qwen3-1.7B (one rented 24-80 GB GPU, ~8-9 h per cell at most; 4 cells over 2-4 sessions)
 - Factors: init {plain GPTQ, rotated GPTQ (or the E1 fallback)} x trainables {scales+norms, full latent weights with STE}; identical data, budget (8 GPU-h), rollout length schedule, teacher; 3 seeds for the two rotated cells, 1 seed for the plain cells if budget is short (stated).
 - Output: accuracy-vs-GPU-hour curves (evaluate checkpoints at 1, 2, 4, 8 h on MATH-500 x 1 sample, final at x 4 plus AIME avg@16, GSM8K full).

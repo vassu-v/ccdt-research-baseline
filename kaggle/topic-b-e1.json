@@ -1,7 +1,0 @@
-{
-  "slug": "qr-topic-b-e1-rotated-init",
-  "notebook": "notebooks/E1_rotated_scalar_init.ipynb",
-  "scripts": ["scripts/e1_lib.py", "scripts/e1_gen_vllm.py"],
-  "gpu": true,
-  "note": "Estimated 4-9 h on a free T4; resumes from saved results if a session ends."
-}

@@ -1,0 +1,13 @@
+{
+  "slug": "qr-topic-b-e1-smoke",
+  "notebook": "notebooks/E1_rotated_scalar_init.ipynb",
+  "gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "params": {
+    "stage": "smoke"
+  },
+  "resume_from": [
+    "results/qr-topic-b-e1-smoke/e1_results"
+  ],
+  "note": "Plumbing and speed check: 8 MATH problems, arms A0 and A3. Run this first."
+}

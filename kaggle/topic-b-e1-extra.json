@@ -1,0 +1,14 @@
+{
+  "slug": "qr-topic-b-e1-extra",
+  "notebook": "notebooks/E1_rotated_scalar_init.ipynb",
+  "gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "params": {
+    "stage": "extra"
+  },
+  "resume_from": [
+    "results/qr-topic-b-e1-extra/e1_results",
+    "results/qr-topic-b-e1-core/e1_results"
+  ],
+  "note": "Secondary arms; only if core passes sanity."
+}

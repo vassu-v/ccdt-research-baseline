@@ -9,10 +9,25 @@ directory and prepends one cell that writes the needed scripts next to it with
 Usage:
   python3 scripts/kaggle_bundle.py notebooks/topic-a/E1_reversion_diagnostic.ipynb \
       --scripts scripts/e1_reversion.py --slug qr-topic-a-e1 --user KAGGLE_USERNAME --out build/kaggle
+
+If a kaggle/*.json config has the same slug, three optional keys are honoured:
+  "params"       written next to the notebook as e1_params.json
+  "resume_from"  folders whose top-level *.json results are restored (finished runs are skipped)
+  "machine_shape" Kaggle accelerator, e.g. NvidiaTeslaT4 (= T4 x2)
 """
 import argparse
+import glob
 import json
 import os
+
+
+def config_for(slug):
+    for path in sorted(glob.glob("kaggle/*.json")):
+        with open(path) as f:
+            c = json.load(f)
+        if c.get("slug") == slug:
+            return c
+    return {}
 
 
 def main():
@@ -38,7 +53,21 @@ def main():
         name = os.path.basename(path)
         lines.append(f"open({name!r}, 'w').write({src!r})\n")
         lines.append(f"print('wrote', {name!r})\n")
-    if a.scripts:
+    cfg = config_for(a.slug)
+    files = {}
+    if "params" in cfg:
+        files["e1_params.json"] = json.dumps(cfg["params"])
+    for folder in cfg.get("resume_from", []):
+        for path in sorted(glob.glob(os.path.join(folder, "*.json"))):
+            name = os.path.basename(path)
+            if name.startswith(("A", "E1b")) and not name.endswith("_layers.json"):
+                with open(path) as f:
+                    files[os.path.join("e1_results", name)] = f.read()
+    for name, src in files.items():
+        lines.append(f"os.makedirs(os.path.dirname({name!r}) or '.', exist_ok=True)\n")
+        lines.append(f"open({name!r}, 'w').write({src!r})\n")
+        lines.append(f"print('wrote', {name!r})\n")
+    if a.scripts or files:
         nb["cells"].insert(0, {"cell_type": "code", "metadata": {}, "execution_count": None,
                                "outputs": [], "source": lines})
 
@@ -60,6 +89,8 @@ def main():
         "competition_sources": [],
         "kernel_sources": [],
     }
+    if cfg.get("machine_shape"):
+        meta["machine_shape"] = cfg["machine_shape"]
     with open(os.path.join(a.out, "kernel-metadata.json"), "w") as f:
         json.dump(meta, f, indent=2)
     print("bundled", nb_name, "->", a.out)

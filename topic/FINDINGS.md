@@ -84,6 +84,26 @@ None of the five reports a rotated scalar init, a parameter-efficient on-policy 
 - Go to T3/T4 with A2 (+A1 as E1, +A3 as an optional E1b arm). E1 is designed to falsify H1 on a free T4 in about 4-6 hours.
 - Before spending rented GPU time on E2: re-open the three rate-limited December papers and OnQ's appendix (seed variance, compute).
 
+## 5. Gap check, round 2 (2026-12-23, before any GPU run)
+
+**Verdict unchanged: partly done; confidence medium-low.** Nothing found in this round reports a rotated scalar INT2 init plus recovery that trains only scales and norm gains, or an accuracy-vs-GPU-hour comparison for 2-bit reasoning.
+
+Sources: Hugging Face paper search and paper mirrors (full text), plus web search. arXiv itself is blocked from this container, so "excerpt only" means a search result described the paper and no page was opened.
+
+| Paper | How read | What it does | Effect on us |
+|---|---|---|---|
+| OnQ 2610.29378 | full text via HF mirror, incl. appendix | Block-wise calibration, then on-policy distillation of latent weights **and** scales (W and s jointly), Dynamic KL, H100/H200, 128 prompts per step, 300-400 steps. Compute hours not reported. | Does not train a small subset. New number: **calibration alone gives Qwen3-1.7B W2 MATH-500 25.6** (Table 2), against 2.53 for GPTQ (Table 1). Its decoding is temperature 0.6, top-p 1.0, top-k 20 (ours: top-p 0.95). Seed SDs at 1.7B W2 are 0.3-3.5 points (Table 9). |
+| ThinkBit 2610.34886 | method sections via HF mirror | Scalar 2-bit; states there is "no zero-point, codebook or rotation"; scale recalibration is one offline stage inside a five-stage pipeline. | Still no rotation and no on-policy scale training. |
+| HARP 2605.29843 | first 25k characters via HF mirror | Learnable Hadamard-structured rotations for 2-4 bit PTQ; improves perplexity over fixed RHT; keeps about 90% of RHT decode speed. Reasoning benchmarks not seen in the part read. | **New**: a candidate stronger init and a baseline for E2 if E1's fixed rotation is close to the GO line. |
+| Almeida Felicio 2612.11997 | abstract only (HF) | Failure taxonomy for compressed long CoT: uncalibrated 3-bit and pruning loop periodically; GPTQ 3-bit mostly produces long non-looping traces. | Supports reporting loop rate and truncation separately. |
+| ConciseQuant 2612.24291 | excerpt only | Anti-overthinking penalty folded into rotation learning and GPTQ; W4A4 on Qwen3.5-9B. | Different bit width and failure. |
+| FisherQuant 2612.33476 | excerpt only | Rotation-free trajectory-sensitive PTQ scoring; 3-bit grids. | Different bit width; no recovery training. |
+| Think-Budget 2612.12635 | excerpt only | Shortens over-long reasoning at inference. | Inference-side; not a competitor. |
+
+Read the last three in full before writing any novelty claim.
+
+**What this changes.** The E1 GO line (A3 >= 20% on MATH-100) is now known to be demanding: OnQ's block-wise calibration, which optimises more than closed-form GPTQ does, reaches 25.6 on a model of similar size. The thresholds stay as pre-registered. If A3 lands between 10% and 20%, the reading is "rotation helps but PTQ init is not enough", and the next step is a calibrated init (rotation + Block-AP), not a moved threshold.
+
 ## Research skills used
 - **literature-review**: search boundary and limits statement, cite-only-opened discipline, "opened by scout" and "not opened" markings, synthesis by theme in `landscape.md`. Its `search_log.py` was not run (no API exports to log); queries logged manually.
 - **paper-lookup**: guided which record to open (abs vs HTML vs PDF) and full-text reading of key tables; its API scripts were not run (blocked).

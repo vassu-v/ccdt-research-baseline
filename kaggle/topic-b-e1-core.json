@@ -1,0 +1,13 @@
+{
+  "slug": "qr-topic-b-e1-core",
+  "notebook": "notebooks/E1_rotated_scalar_init.ipynb",
+  "gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "params": {
+    "stage": "core"
+  },
+  "resume_from": [
+    "results/qr-topic-b-e1-core/e1_results"
+  ],
+  "note": "Pre-registered kill/go: A0, A2, A3 on MATH-100 x2 and GSM8K-200."
+}

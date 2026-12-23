@@ -7,11 +7,11 @@ INT2 g128 model usable for long chain-of-thought reasoning, before any training?
 Design notes
 - Everything is fake quantization: each linear weight is replaced by its dequantized
   fp16 value W_eff. With rotation, W_eff = U Q V^T is stored in the ORIGINAL basis, so
-  the saved checkpoint is a normal HF model (loadable by vLLM) whose outputs equal those
+  the model stays a normal HF model whose outputs equal those
   of a deployment that applies online Hadamard transforms around an INT2 GEMM.
 - All quantization math runs in fp32; the model itself runs in fp16 (T4 has no bf16).
 - No third-party quantization package is used (they are often unmaintained); only
-  torch, transformers and datasets. vLLM is optional (see e1_gen_vllm.py).
+  torch, transformers and datasets.
 
 Bits accounting (asymmetric INT b, group g, fp16 scale + b-bit integer zero):
   bpw = b + (16 + b) / g   -> INT2 g128 = 2.14 bpw, INT3 g128 = 3.15 bpw.
@@ -20,6 +20,7 @@ For the Lloyd-Max (symmetric) grid: bpw = b + 16 / g.
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
 import math
 import os
@@ -244,7 +245,7 @@ def gptq_quantize(W: torch.Tensor, H: torch.Tensor, spec: QSpec, act_order: bool
     Hinv = torch.linalg.cholesky(Hinv, upper=True)
 
     Q = torch.zeros_like(W)
-    loss = 0.0
+    loss = torch.zeros((), device=W.device)
     cur = None
     for i1 in range(0, cols, block):
         i2 = min(i1 + block, cols)
@@ -265,7 +266,7 @@ def gptq_quantize(W: torch.Tensor, H: torch.Tensor, spec: QSpec, act_order: bool
             q = quantize(w.unsqueeze(1), cur[0], cur[1], spec).squeeze(1)
             Q1[:, i] = q
             err = (w - q) / d
-            loss += float(((w - q) ** 2 / d ** 2).sum()) / 2
+            loss += ((w - q) ** 2 / d ** 2).sum() / 2
             W1[:, i:] -= err.unsqueeze(1) @ Hinv1[i, i:].unsqueeze(0)
             Err1[:, i] = err
         Q[:, i1:i2] = Q1
@@ -273,7 +274,7 @@ def gptq_quantize(W: torch.Tensor, H: torch.Tensor, spec: QSpec, act_order: bool
 
     if act_order:
         Q = Q[:, invperm]
-    return Q, loss
+    return Q, float(loss)
 
 
 # ----------------------------------------------------------------------------
@@ -461,7 +462,7 @@ def load_calibration(tok, source: str, n: int, seqlen: int, seed: int,
     rng = random.Random(seed)
     out: List[torch.Tensor] = []
     if source == "wikitext":
-        ds = load_dataset("wikitext", "wikitext-2-raw-v1", split="train")
+        ds = load_dataset("Salesforce/wikitext", "wikitext-2-raw-v1", split="train")
         ids = tok("\n\n".join(ds["text"]), return_tensors="pt").input_ids[0]
         for _ in range(n):
             i = rng.randint(0, ids.numel() - seqlen - 1)
@@ -484,7 +485,10 @@ def load_calibration(tok, source: str, n: int, seqlen: int, seed: int,
             gen = gen or ex.get("solution")
             if not gen:
                 continue
-            texts.append(build_prompt(tok, ex["problem"]) + gen)
+            prompt = build_prompt(tok, ex["problem"])
+            if prompt.rstrip().endswith("<think>") and gen.lstrip().startswith("<think>"):
+                gen = gen.lstrip()[len("<think>"):].lstrip("\n")   # template already opened it
+            texts.append(prompt + gen)
             if len(texts) >= 4 * n:
                 break
     else:
@@ -629,47 +633,179 @@ def score_generation(text: str, token_ids: List[int], finish_reason: str, gold: 
         "correct": bool(answers_match(pred, gold)),
         "pred": pred,
         "think_closed": closed,
-        "terminated": bool(closed and pred is not None and finish_reason != "length"),
-        "truncated": finish_reason == "length",
+        "terminated": bool(closed and pred is not None and finish_reason == "stop"),
+        "truncated": finish_reason != "stop",
         "loop": has_loop(token_ids),
         "n_tokens": len(token_ids),
     }
 
 
 # ----------------------------------------------------------------------------
-# Generation (HF fallback; vLLM path lives in e1_gen_vllm.py)
+# Generation: sampling with continuous batching on a DynamicCache.
+# Finished rows are dropped and new prompts are merged in, so one long (often
+# looping) trace does not hold a whole batch hostage. Tested against HF greedy
+# decoding in scripts/tests/test_e1_cpu.py.
 # ----------------------------------------------------------------------------
 
+def _out_cache(out):
+    c = getattr(out, "cache", None)
+    return c if c is not None else out.past_key_values
+
+
+def _cache_tensors(cache) -> List[Tuple[torch.Tensor, torch.Tensor]]:
+    if hasattr(cache, "layers"):                                   # transformers >= 4.54
+        return [(l.keys, l.values) for l in cache.layers]
+    return list(zip(cache.key_cache, cache.value_cache))
+
+
+def _take_cache(kv):
+    """Move tensors from the list into a DynamicCache (the list is emptied as we go)."""
+    from transformers import DynamicCache
+    c = DynamicCache()
+    for i in range(len(kv)):
+        c.update(kv[i][0], kv[i][1], i)
+        kv[i] = None
+    return c
+
+
+def _index_cache(kv, idx, cut: int = 0):
+    for i, (k, v) in enumerate(kv):
+        kv[i] = (k[idx][:, :, cut:], v[idx][:, :, cut:])
+
+
+def _left_pad(kv, mask, length):
+    """Pad cache (B, heads, T, d) and mask (B, T) on the left to `length` time steps."""
+    pad = length - mask.shape[1]
+    if pad == 0:
+        return kv, mask
+    F = torch.nn.functional
+    for i, (k, v) in enumerate(kv):
+        kv[i] = (F.pad(k, (0, 0, pad, 0)), F.pad(v, (0, 0, pad, 0)))
+    return kv, F.pad(mask, (pad, 0))
+
+
+def sample_logits(logits: torch.Tensor, temperature: float, top_p: float,
+                  generator: Optional[torch.Generator]) -> torch.Tensor:
+    """logits (B, V) -> token ids (B,). temperature <= 0 means greedy."""
+    if temperature <= 0:
+        return logits.argmax(-1)
+    probs = torch.softmax(logits.float() / temperature, -1)
+    sp, si = probs.sort(-1, descending=True)
+    keep = sp.cumsum(-1) - sp < top_p          # smallest set whose mass reaches top_p
+    sp = sp * keep
+    pick = torch.multinomial(sp, 1, generator=generator)
+    return si.gather(-1, pick).squeeze(1)
+
+
+def is_hard_loop(ids: List[int]) -> bool:
+    """Strict online stop rule: a 20-gram seen >= 10 times within the last 2048 tokens."""
+    return has_loop(ids[-2048:], n=20, window=2048, min_count=10)
+
+
 @torch.no_grad()
-def hf_generate(model, tok, prompts: List[str], max_new_tokens: int, temperature: float,
-                top_p: float, batch_size: int, seed: int, log: Callable = print) -> List[dict]:
-    """Batched sampling with HF generate. Returns dicts with text, token_ids, finish_reason."""
-    tok.padding_side = "left"
-    if tok.pad_token is None:
-        tok.pad_token = tok.eos_token
-    model.config.use_cache = True
-    out: List[dict] = []
-    # longest prompts first keeps padding small
-    order = sorted(range(len(prompts)), key=lambda i: -len(prompts[i]))
-    res: Dict[int, dict] = {}
-    for b in range(0, len(order), batch_size):
-        idx = order[b:b + batch_size]
-        enc = tok([prompts[i] for i in idx], return_tensors="pt", padding=True,
-                  add_special_tokens=False).to(model.device)
-        torch.manual_seed(seed + b)
-        gen = model.generate(**enc, do_sample=True, temperature=temperature, top_p=top_p,
-                             max_new_tokens=max_new_tokens, pad_token_id=tok.pad_token_id)
-        gen = gen[:, enc.input_ids.shape[1]:]
-        for row, i in zip(gen, idx):
-            ids = row.tolist()
-            eos_ids = {tok.eos_token_id, tok.pad_token_id}
-            cut = next((k for k, t in enumerate(ids) if t in eos_ids), None)
-            finish = "stop" if cut is not None else "length"
-            ids = ids[:cut] if cut is not None else ids
-            res[i] = {"text": tok.decode(ids, skip_special_tokens=False), "token_ids": ids,
-                      "finish_reason": finish}
-        log(f"  generated {min(b + batch_size, len(order))}/{len(order)}")
-    return [res[i] for i in range(len(prompts))]
+def generate_continuous(model, tok, requests: List[dict], temperature: float, top_p: float,
+                        batch_size: int, seed: int, on_finish: Callable[[dict], None],
+                        eos_ids: Optional[set] = None, loop_stop: bool = True,
+                        deadline: Optional[float] = None, log: Callable = print) -> int:
+    """requests: {"key": any, "prompt": str, "max_new": int}. on_finish receives
+    {"key", "text", "token_ids", "finish_reason"} as soon as each sequence ends.
+    Returns the number of requests finished (less than len(requests) if the deadline hit)."""
+    device = next(model.parameters()).device
+    # transformers renamed the cache argument in 5.x; use whichever this version takes
+    cache_arg = "cache" if "cache" in inspect.signature(model.forward).parameters else "past_key_values"
+    eos_ids = set(eos_ids or [])
+    if tok.eos_token_id is not None:
+        eos_ids.add(tok.eos_token_id)
+    gen = torch.Generator(device=device).manual_seed(seed) if temperature > 0 else None
+    queue = [dict(r, ids=tok(r["prompt"], add_special_tokens=False).input_ids) for r in requests]
+    rows: List[dict] = []
+    kv, mask, last = None, None, None
+    done, step, t0, n_tok = 0, 0, time.time(), 0
+
+    def finish(r, reason):
+        nonlocal done
+        done += 1
+        on_finish({"key": r["key"], "text": tok.decode(r["out"], skip_special_tokens=False),
+                   "token_ids": r["out"], "finish_reason": reason})
+
+    def accept(r, t) -> bool:
+        """Append token t to row r; return False if the row is finished."""
+        if t in eos_ids:
+            finish(r, "stop")
+            return False
+        r["out"].append(t)
+        if len(r["out"]) >= r["max_new"]:
+            finish(r, "length")
+            return False
+        if loop_stop and len(r["out"]) % 256 == 0 and is_hard_loop(r["out"]):
+            finish(r, "loop_stop")
+            return False
+        return True
+
+    while queue or rows:
+        if deadline is not None and time.time() > deadline:
+            log(f"  deadline reached with {done}/{len(requests)} finished")
+            break
+        # refill when a quarter of the slots are free (prefill is the expensive step)
+        free = batch_size - len(rows)
+        if queue and (not rows or free >= max(1, batch_size // 4)):
+            new, queue = queue[:free], queue[free:]
+            width = max(len(r["ids"]) for r in new)
+            x = torch.zeros(len(new), width, dtype=torch.long)
+            m = torch.zeros(len(new), width, dtype=torch.long)
+            for i, r in enumerate(new):
+                x[i, width - len(r["ids"]):] = torch.tensor(r["ids"])
+                m[i, width - len(r["ids"]):] = 1
+                r["out"] = []
+            x, m = x.to(device), m.to(device)
+            pos = (m.cumsum(-1) - 1).clamp(min=0)
+            out = model(input_ids=x, attention_mask=m, position_ids=pos, use_cache=True)
+            nkv = _cache_tensors(_out_cache(out))
+            first = sample_logits(out.logits[:, -1], temperature, top_p, gen)
+            del out
+            keep = [i for i, (r, t) in enumerate(zip(new, first.tolist())) if accept(r, t)]
+            if keep:
+                idx = torch.tensor(keep, device=device)
+                _index_cache(nkv, idx)
+                nm, nl = m[idx], first[idx]
+                if rows:
+                    length = max(mask.shape[1], nm.shape[1])
+                    kv, mask = _left_pad(kv, mask, length)
+                    nkv, nm = _left_pad(nkv, nm, length)
+                    for i in range(len(kv)):
+                        kv[i] = (torch.cat([kv[i][0], nkv[i][0]]), torch.cat([kv[i][1], nkv[i][1]]))
+                        nkv[i] = None
+                    mask, last = torch.cat([mask, nm]), torch.cat([last, nl])
+                else:
+                    kv, mask, last = nkv, nm, nl
+                rows += [new[i] for i in keep]
+            if not rows:
+                continue
+
+        # one decode step for all active rows
+        mask = torch.nn.functional.pad(mask, (0, 1), value=1)
+        pos = mask.sum(-1, keepdim=True) - 1
+        out = model(input_ids=last.unsqueeze(1), attention_mask=mask, position_ids=pos,
+                    use_cache=True, **{cache_arg: _take_cache(kv)})
+        kv = _cache_tensors(_out_cache(out))
+        last = sample_logits(out.logits[:, -1], temperature, top_p, gen)
+        del out
+        keep = [i for i, (r, t) in enumerate(zip(rows, last.tolist())) if accept(r, t)]
+        n_tok += len(rows)
+        step += 1
+        if len(keep) < len(rows):
+            rows = [rows[i] for i in keep]
+            if rows:
+                idx = torch.tensor(keep, device=device)
+                mask, last = mask[idx], last[idx]
+                cut = int(mask.argmax(-1).min())          # drop columns that are padding for everyone
+                mask = mask[:, cut:]
+                _index_cache(kv, idx, cut)
+            else:
+                kv = mask = last = None
+        if step % 500 == 0:
+            log(f"  step {step}: {done}/{len(requests)} done, {n_tok / (time.time() - t0):.0f} tok/s")
+    return done
 
 
 # ----------------------------------------------------------------------------
@@ -679,7 +815,7 @@ def hf_generate(model, tok, prompts: List[str], max_new_tokens: int, temperature
 @torch.no_grad()
 def wikitext_ppl(model, tok, seqlen: int = 2048, max_windows: int = 40) -> float:
     from datasets import load_dataset
-    ds = load_dataset("wikitext", "wikitext-2-raw-v1", split="test")
+    ds = load_dataset("Salesforce/wikitext", "wikitext-2-raw-v1", split="test")
     ids = tok("\n\n".join(ds["text"]), return_tensors="pt").input_ids[0]
     model.config.use_cache = False
     nll, cnt = 0.0, 0

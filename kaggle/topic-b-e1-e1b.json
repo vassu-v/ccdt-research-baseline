@@ -1,0 +1,14 @@
+{
+  "slug": "qr-topic-b-e1-e1b",
+  "notebook": "notebooks/E1_rotated_scalar_init.ipynb",
+  "gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "params": {
+    "stage": "e1b"
+  },
+  "resume_from": [
+    "results/qr-topic-b-e1-e1b/e1_results",
+    "results/qr-topic-b-e1-core/e1_results"
+  ],
+  "note": "3-bit pinning; only after a GO."
+}
