@@ -24,3 +24,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-A) | Requeued E1 smoke run after Kaggle phone verification | queued; result not yet known | kaggle/topic-a-e1-smoke.json
 2026-12-23 | Claude (topic-A) | Owner adopted L1; recorded as A4 and coded before the full run and before reading any smoke output | toy test passes | topic/EXPERIMENTS.md 1.7
 2026-12-23 | Claude (topic-A) | E1 smoke v2 on Kaggle T4: ran end to end (1749 s), INT8 and second-pass checks passed, fp16 delta check failed (cos 0.986 < 0.99) | A5: run in float32; smoke v3 queued; 4-trace numbers are not results | results/qr-topic-a-e1-smoke/
+2026-12-23 | Claude (topic-A) | E1 smoke v3 (float32) on T4: 1883 s, sanity gate passed (delta cos 1.0, second pass exact); output download had skipped some same-size files, restored from the run's zip | pipeline clean; 4-trace numbers are not results | results/qr-topic-a-e1-smoke/

@@ -3,6 +3,8 @@
 Updated 2026-12-23.
 
 ## What worked
+- Kaggle smoke run in float32 ran end to end on a T4 (about 31 min) and passed every sanity check
+  (4 short traces, so its numbers are not results).
 - E1 code, notebook and Kaggle configs run end to end on a tiny random model pair (`scripts/test_e1_toy.py`).
 - **First real-model numbers (weights only, pair P1):** INT4 keeps the RL weight change on average
   (pi 1.01), the same as a shuffled copy of it. No sign of erasure in weight space. Rounding error is
@@ -12,13 +14,12 @@ Updated 2026-12-23.
 - Our GPTQ matches `gptqmodel` 7.15.0 on synthetic layers.
 
 ## What didn't
-- E1 smoke run on Kaggle (10:24 UTC) errored: the machine had no internet, so no model download. The config
-  asked for internet. Log: `results/qr-topic-a-e1-smoke/`.
 - Kaggle: the first queued smoke run failed on an empty `KAGGLE_USERNAME` variable; fixed by the owner.
 - No logit-space or accuracy results on real models yet (needs a GPU).
 
 ## Running
-- E1 smoke run, version 2, on Kaggle. When it comes back clean, the full E1 run gets queued.
+- Full E1 run on Kaggle (pair P1), queued after smoke version 3 passed. Estimated 4.5-8 h, extrapolated
+  from the smoke log, not measured.
 - Rule L1 adopted by the owner: a clean noise result now counts as a verdict (PIVOT). GO rule unchanged.
 
 ## Changed after review (before any model-output data)

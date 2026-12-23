@@ -38,7 +38,7 @@
   ],
   "inject_keep": 0.75,
   "null_scale": {},
-  "code_hash": "1de7b4084a69",
+  "code_hash": "a75b2a4e4b39",
   "calib_source": "wikitext2",
   "calib_traces_path": null,
   "calib_n": 8,
@@ -52,7 +52,7 @@
   "prompt_suffix": " Let's think step by step and output the final answer within \\boxed{}.",
   "topk": 256,
   "lm_head_chunk": 512,
-  "dtype": "float16",
+  "dtype": "float32",
   "out_dir": "/kaggle/working/results/e1/P1_r1distill_to_deepscaler_smoke",
   "bootstrap": 200
 }
