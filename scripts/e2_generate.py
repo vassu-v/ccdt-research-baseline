@@ -91,7 +91,7 @@ class E2Config:
     calib_n: int = 64
     calib_len: int = 1024
 
-    dtype: str = "float16"
+    dtype: str = "float32"                       # as E1 (A5): fp16 distorts the RL delta
     out_dir: str = "results/e2/P1"
     time_budget_h: float = 11.0              # no new batch is started that would pass this
     bootstrap: int = 10000

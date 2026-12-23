@@ -173,6 +173,8 @@ toy tokenizer, 16 traces, CPU). These are pipeline checks, not results about any
   named. The smoke run's function-level numbers were seen (4 traces, 256 tokens); no rule is set from them.
 - **Proposed loosenings still NOT adopted** (`topic/review/e1-design-review.md`): L2 drop the flip-to-parent
   condition from GO; L3 compare GPTQ-W3 only with the dithered-GPTQ null.
+- **Replication pairs** (set before any P4 data): P4 and C1 use max_new_tokens 3584, not 4096, because the models
+  have a 4K context. Everything else is unchanged.
 
 ## 2. E2: generation on MATH-500 / AIME (24 GB GPU, vLLM)
 

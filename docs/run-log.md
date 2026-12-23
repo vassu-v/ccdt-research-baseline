@@ -26,3 +26,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-A) | E1 smoke v2 on Kaggle T4: ran end to end (1749 s), INT8 and second-pass checks passed, fp16 delta check failed (cos 0.986 < 0.99) | A5: run in float32; smoke v3 queued; 4-trace numbers are not results | results/qr-topic-a-e1-smoke/
 2026-12-23 | Claude (topic-A) | E1 smoke v3 (float32) on T4: 1883 s, sanity gate passed (delta cos 1.0, second pass exact); output download had skipped some same-size files, restored from the run's zip | pipeline clean; 4-trace numbers are not results | results/qr-topic-a-e1-smoke/
 2026-12-23 | Claude (topic-A) | Queued the full E1 run on P1 (float32, A3-A5) | queued; estimate 4.5-8 h, not measured | kaggle/topic-a-e1.json
+2026-12-23 | Claude (topic-A) | While full E1 runs: report script, per-bin pooling fix, E2 in float32, P4 configs | toy tests pass; nothing queued | scripts/e1_report.py, kaggle/topic-a-e1-p4.json

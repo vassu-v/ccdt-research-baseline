@@ -1,0 +1,14 @@
+{
+ "slug": "qr-topic-a-e1-p4-smoke",
+ "notebook": "notebooks/E1_reversion_diagnostic.ipynb",
+ "scripts": [
+  "scripts/e1_reversion.py"
+ ],
+ "gpu": true,
+ "accelerator": "NvidiaTeslaT4",
+ "env": {
+  "E1_SMOKE": "1",
+  "E1_PAIR": "P4"
+ },
+ "note": "Pipeline check for pair P4. Not run yet."
+}

@@ -381,6 +381,7 @@ def delta_retention_stats(Wp: torch.Tensor, Wr: torch.Tensor, qname: str, group:
         key = f"transmit_{lo:g}_{hi:g}"
         out[key] = float((dq[m] * torch.sign(d[m])).sum() / d[m].abs().sum()) if m.any() else float("nan")
         out[f"frac_{lo:g}_{hi:g}"] = float(m.float().mean())
+        out[f"absd_{lo:g}_{hi:g}"] = float(d[m].abs().sum())       # weight for pooling this bin over matrices
     # Exploratory (A2): delta transmitted relative to the *quantized* parent, T = <Q(W_R) - Q(W_P), d>/|d|^2,
     # split by parent weight size. Near-zero weights sit inside the zero cell, where the dither argument fails.
     out["T"] = float((dq * d).sum() / dd)
@@ -453,6 +454,13 @@ def summarize_weight_rows(rows: List[Dict]) -> List[Dict]:
             v = np.array([r.get(key, np.nan) for r in rs], dtype=float)
             ok = ~np.isnan(v)
             return float((v[ok] * w[ok]).sum() / w[ok].sum()) if ok.any() else float("nan")
+        def pooled(key, weight):
+            """A per-bin ratio pooled with each matrix's own share of that bin (old rows: delta energy)."""
+            v = np.array([r.get(key, np.nan) for r in rs], dtype=float)
+            bw = [weight(r) for r in rs]
+            bw = w if any(x is None for x in bw) else np.array(bw, dtype=float)
+            ok = ~np.isnan(v) & ~np.isnan(bw)
+            return float((v[ok] * bw[ok]).sum() / bw[ok].sum()) if bw[ok].sum() > 0 else float("nan")
         def navg(key):
             v = np.array([r.get(key, np.nan) for r in rs], dtype=float)
             nn_ = np.array([r["numel"] for r in rs], dtype=float)
@@ -463,10 +471,11 @@ def summarize_weight_rows(rows: List[Dict]) -> List[Dict]:
                "mask_rate": navg("mask_rate"), "perm_mask_rate": navg("perm_mask_rate"),
                "frac_substep": navg("frac_substep"), "frac_delta_zero": navg("frac_delta_zero")}
         for lo, hi in zip(RATIO_BINS[:-1], RATIO_BINS[1:]):
-            row[f"transmit_{lo:g}_{hi:g}"] = wavg(f"transmit_{lo:g}_{hi:g}")
+            row[f"transmit_{lo:g}_{hi:g}"] = pooled(f"transmit_{lo:g}_{hi:g}", lambda r: r.get(f"absd_{lo:g}_{hi:g}"))
         row["T"], row["dither_T"] = wavg("T"), wavg("dither_T")
         for lo, hi in zip(W0_BINS[:-1], W0_BINS[1:]):
-            row[f"Tw0_{lo:g}_{hi:g}"] = wavg(f"Tw0_{lo:g}_{hi:g}")
+            row[f"Tw0_{lo:g}_{hi:g}"] = pooled(f"Tw0_{lo:g}_{hi:g}",
+                                               lambda r: r["delta_sq"] * r.get(f"dsq_w0_{lo:g}_{hi:g}", np.nan))
             row[f"dsq_w0_{lo:g}_{hi:g}"] = wavg(f"dsq_w0_{lo:g}_{hi:g}")
         out.append(row)
     return out

@@ -76,3 +76,7 @@ See `docs/scouting/` and the earlier Doc; same skills, broader fields.
 ### 2026-12-23: first Kaggle runs
 - **openai-gh-fix-ci**: read the Actions job log and the Kaggle kernel log to find each failure (empty variable, then no internet) before changing anything.
 - **research-loop**: queued push, status and output through git; each outcome recorded in the run log.
+
+### 2026-12-23: work during the full E1 run
+- **experiment-design**: replication pair prepared before P1 results, with its one setting change written down first.
+- **quant-eval-gate**: E2 precision aligned with E1.

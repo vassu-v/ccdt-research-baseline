@@ -7,7 +7,10 @@
 - [x] T2b Gap check, round 2 (FINDINGS.md). Still PARTLY DONE; claim narrowed
 - [x] T5b Make E1 runnable: tested end to end on a toy pair, controls fixed (EXPERIMENTS.md 1.7), Kaggle configs
 - [x] T6a Smoke run version 3 (float32) passed on a T4, about 31 min. `results/qr-topic-a-e1-smoke/`
-- [ ] T12 E2 still loads models in fp16; decide on float32 before E2 (same precision issue as A5)
+- [x] T12 E2 now defaults to float32, as E1 (A5). Its cost estimate (T10) predates this and is likely low
+- [x] T13 `scripts/e1_report.py`: writes VERDICT.md from a run's summary
+- [x] T14 Replication pair P4 configs (`kaggle/topic-a-e1-p4*.json`, `E1_PAIR`); not run, models not loaded yet
+- [ ] T15 `topic/PAPER_SKELETON.md` (subagent)
 - [ ] T6b (queued 2026-12-23) Run full E1, `kaggle/topic-a-e1.json`, only after the smoke run is clean
 - [x] T9 E2 generation harness (`scripts/e2_generate.py`, `notebooks/E2_generation.ipynb`, two configs):
       built and checked on toy data on CPU only. Not run on a GPU, on Kaggle or on real models.
