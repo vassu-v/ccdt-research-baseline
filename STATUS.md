@@ -1,6 +1,6 @@
 # Status: topic B (efficient 2-bit)
 
-Updated 2026-12-23, about 09:30 UTC. **Nothing has run on a GPU yet.**
+Updated 2026-12-23, about 09:30 UTC. **No GPU results yet.**
 
 ## Worked
 - Gap check round 2: "partly done", confidence medium-low (`topic/FINDINGS.md` section 5).
@@ -21,12 +21,9 @@ Updated 2026-12-23, about 09:30 UTC. **Nothing has run on a GPU yet.**
 3. Only then write the E2 training code. The draft `scripts/e2_scale_opd.py` is untested and crashes on first call.
 
 ## Kaggle runs
-- Since commit 9fc7ccb a run can be started by pushing `kaggle/queue/request.json`
-  (`{"action": "push|status|output", "config": "kaggle/<name>.json", "note": "<unique>"}`). No clicks needed.
-- The queue trigger, secret and username work: topic A's runs show this (its first run failed on an empty username, since fixed).
-- **Not queued (10:45 UTC):** topic A's smoke kernel ran but had no internet ("Temporary failure in name resolution"),
-  so no models downloaded. S1 would fail the same way. Then queue `kaggle/topic-b-s1.json` (push, status, output).
+- Start a run by pushing `kaggle/queue/request.json` (`{"action": "push|status|output", "config": ..., "note": ...}`).
+- **S1 queued** (`kaggle/topic-b-s1.json`, free T4 x2, about 3 T4-h estimated), after topic A's kernel ran more than
+  20 minutes, so notebook internet works. Result not yet known.
 
 ## Needs Shorya
-Nothing right now. Phone verification done (reported 10:51 UTC); S1 waits for topic A's rerun to show that
-notebook internet works.
+Nothing right now.
