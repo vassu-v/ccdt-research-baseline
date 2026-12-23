@@ -17,3 +17,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-A) | E1 design review (subagent), checked; amendment A3 (stricter GO/PIVOT) adopted and coded before any function-level data; loosenings L1-L3 left to the owner | toy test passes; not run on real models or GPU | topic/EXPERIMENTS.md 1.7, topic/review/e1-design-review.md
 2026-12-23 | Claude (topic-A) | E1 weight-level rerun with grid-level masking (code 77eeaa6) | pi unchanged; INT4: 0.3% of weights change level, 96% in the RL direction | results/e1-weights-local/
 2026-12-23 | Claude (topic-A) | Bundled E1 smoke notebook (with A3) run offline on toy models, CPU | all cells run; verdict STOP on toy INT8 gate, expected to mean nothing on toy data; not a Kaggle run | notebooks/E1_reversion_diagnostic.ipynb
+2026-12-23 | Claude (topic-A) | Queued the E1 smoke run on Kaggle through kaggle/queue/request.json | queued; result not yet known | kaggle/topic-a-e1-smoke.json
