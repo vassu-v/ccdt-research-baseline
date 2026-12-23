@@ -26,7 +26,7 @@ If E1 or E2 fails its kill rule, the claim is withdrawn or narrowed (rules in se
 5. Export: integer codes + updated scales; re-verify bit-exactness of the fake-quant model vs the packed format on 100 random groups.
 
 ### 1.3 Why it might work (and why it might not)
-- For: incoherence removes the outlier columns that make INT2 g128 grids waste levels; ThinkBit and Reasoning-QAT show init quality matters (GPTQ start beats RTN start; ThinkBit ablation "GPTQ start 35.0" vs full 43.0 MATH); Train-Where shows on-policy needs a viable init; on-policy KL corrects exactly the long-trace exposure bias that offline scale recalibration (ThinkBit Rec-h2) cannot see.
+- For: incoherence removes the outlier columns that make INT2 g128 grids waste levels; ThinkBit and Reasoning-QAT show init quality matters (GPTQ start beats RTN start; ThinkBit at 1.7B: tuned GPTQ start 32.6 vs full 43.0 after QAT, 18.5 vs 47.5 after recalibration, sampled MATH-500, HF mirror); Train-Where shows on-policy needs a viable init; on-policy KL corrects exactly the long-trace exposure bias that offline scale recalibration (ThinkBit Rec-h2) cannot see.
 - Against: scalar rotation PTQ was chance-level at 2 bits in 2610.28537 (pipeline details unknown) and SpinQuant+GPTQ looped in 2603.04162; scales are ~0.8% of weights at g128 and may not have enough capacity (ParetoQ: at <=2 bits QAT "reconstructs" rather than compensates). E1 and the E2 factorial test both objections directly.
 
 ## 2. Baselines
@@ -92,7 +92,7 @@ If E1 or E2 fails its kill rule, the claim is withdrawn or narrowed (rules in se
 - Factors: init {plain GPTQ, rotated GPTQ (or the E1 fallback)} x trainables {scales+norms, full latent weights with STE}; identical data, budget (8 GPU-h), rollout length schedule, teacher; 3 seeds for the two rotated cells, 1 seed for the plain cells if budget is short (stated).
 - Output: accuracy-vs-GPU-hour curves (evaluate checkpoints at 1, 2, 4, 8 h on MATH-500 x 1 sample, final at x 4 plus AIME avg@16, GSM8K full).
 - **Kill/go:** headline claim holds if rotated+scales reaches >= 80% of rotated+full's MATH-500 accuracy at 8 GPU-h and beats plain+full at 8 GPU-h. If scales-only < 60% of full: switch the trainable set to scales + rank-16 LoRA on MLPs (+~0.05-0.1 bpw as an fp16 low-rank path) and restate the format as "INT2 + low-rank", or report the negative result.
-- Reference points (quoted, not ours, different protocols): Qwen3-1.7B W2 MATH-500 OnQ 69.33, ReasoningQAT 60.60, EfficientQAT 36.20 (OnQ Table 1); ThinkBit selected 79.5 at 31.6 GPU-h (ThinkBit protocol).
+- Reference points (quoted, not ours, different protocols): Qwen3-1.7B W2 MATH-500 OnQ 69.33, ReasoningQAT 60.60, EfficientQAT 36.20 (OnQ Table 1); ThinkBit selected 73.0 (ThinkBit Table 6, HF mirror, its own strict sampled protocol; no GPU-hour figure found).
 - Compute: 4 cells x <= 8 h + evaluation ~2 h each on an A100-80GB or L40S; roughly 40 GPU-hours total. Needs Shorya's go (paid compute).
 
 ### E3: scale-up and deployment check (80 GB GPU)

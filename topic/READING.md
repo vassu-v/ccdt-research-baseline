@@ -5,7 +5,7 @@ Status key: opened = page read with WebFetch on 2026-12-23 by the topic-B lead (
 | Paper | Why it matters | Status |
 | --- | --- | --- |
 | [OnQ (2610.29378)](https://arxiv.org/html/2610.29378) | Best 2-bit reasoning numbers (Qwen3-8B AIME 44.07 vs 71.85); on-policy distillation; closest prior work | opened (Table 1 read) |
-| [ThinkBit (2610.34886)](https://arxiv.org/pdf/2610.34886) | Strictly scalar 2.0-bpw mixed tiers; 8B AIME 51.0 vs 71.2; 31.6-280 GPU-h; no rotation | opened |
+| [ThinkBit (2610.34886)](https://arxiv.org/pdf/2610.34886) | Strictly scalar 2.0-bpw mixed tiers; 8B AIME@16 46.9 vs 71.2; no rotation; on-policy named as future work | opened |
 | [Beyond 4 Bits (2610.28537)](https://arxiv.org/html/2610.28537v1) | Scalar rotation PTQ chance-level at 2 bits; VQ + short recovery | opened |
 | [Reasoning-QAT study (2601.14888)](https://arxiv.org/pdf/2601.14888) | W2 tables for R1-1.5B / Qwen3; GPTQ init helps QAT | opened |
 | [ReasoningQAT, ICLR 2026 (Okoshi et al.)](https://proceedings.iclr.cc/paper_files/paper/2026/file/209423f076b6479ab3a4f45886e30306-Paper-Conference.pdf) | W2 reasoning QAT, ~80 H100-h for 1.7B | opened |

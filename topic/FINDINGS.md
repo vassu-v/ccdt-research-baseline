@@ -10,7 +10,7 @@ Date: 2026-12-23. Inputs: `topic/survey/landscape.md` (35 opened papers), `docs/
 
 **Closest papers and what they lack**
 1. OnQ (arXiv 2610.29378): same problem, format (W2 g128 asym) and models. Lacks: rotations; any parameter-efficient variant; any compute accounting (GPU-hours not reported; H100/H200, rollouts up to 16k tokens, 300-400 steps x 128 prompts).
-2. ThinkBit (arXiv 2610.34886): strictly scalar 2.0-bpw mixed ternary/2/3, best reported 2-bit Qwen3 reasoning (8B: AIME 51.0 vs 71.2; 1.7B: MATH-500 79.5 vs 91.2). Lacks: rotations ("could be combined"); on-policy training; its cheap stage (scale recalibration, offline KL, 16.3 GPU-h at 1.7B) reached only 46.6 MATH-500. Total 31.6-280 GPU-h.
+2. ThinkBit (arXiv 2610.34886): strictly scalar 2.0-bpw mixed ternary/2/3, best reported 2-bit Qwen3 reasoning (8B: AIME@16 46.9 vs 71.2; 1.7B: MATH-500 73.0 vs 91.2, sampled). Lacks: rotations ("could be combined"); on-policy training; its cheap stage (scale + RMSNorm-gain recalibration, offline forward KL, codewords frozen) reaches 46.7 MATH-500. No GPU-hour figure found. Its future-work text names on-policy distillation from the bf16 teacher and RL after quantization as ways to close the gap.
 3. Beyond 4 Bits (Microsoft, arXiv 2610.28537): shows short, cheap recovery works, but only for VQ codebooks (YAQA/VPTQ, ~2.3 bpw) and with offline data; finds scalar rotation PTQ (SpinQuant/QuaRot) chance-level at 2 bits. Lacks: a scalar answer and on-policy recovery.
 
 Also close: OnlineQAT 2610.09346 (W2 OPD on Qwen3-1.7B, full params, small gain), Train-Where 2609.26708 (OPD after 253-820 GPU-h of QAD; RTN init gives no useful rollouts), Reasoning-QAT 2601.14888 (GPTQ init speeds QAT; offline KD), EfficientQAT 2407.11062 (scale-only E2E-QP, offline, not reasoning), RTAQ 2611.37751 (termination-aware 3-bit pinning, MoE experts only).
@@ -19,7 +19,7 @@ Also close: OnlineQAT 2610.09346 (W2 OPD on Qwen3-1.7B, full params, small gain)
 - Qwen3-8B AIME 24-26: BF16 71.85; best 2-bit OnQ 44.07; best prior QAT 28.15; GPTQ W2 0.00 (OnQ Table 1). The coordinator's "44 vs 72" is correct.
 - Qwen3-1.7B: BF16 MATH-500 90.13, OnQ W2 69.33, EfficientQAT W2 36.20, GPTQ W2 2.53 (OnQ Table 1).
 - R1-Distill-Qwen-1.5B: BF16 MATH-500 84.40, Reasoning-QAT W2 55.00, GPTQ W2 3.67 (2601.14888).
-- Cost side: ThinkBit 31.6 / 91.8 / 280 GPU-h for 1.7B / 8B / 14B; ReasoningQAT ~80 H100-h for 1.7B W2; Train-Where 253-820 GPU-h QAD + 11-57 GPU-h OPD; QTIP ~12 h and AQLM ~38 h to quantize an 11B model (2603.04162).
+- Cost side: ThinkBit GPU-hours: none found in the HF mirror (earlier figures unverified, do not quote); ReasoningQAT ~80 H100-h for 1.7B W2; Train-Where 253-820 GPU-h QAD + 11-57 GPU-h OPD; QTIP ~12 h and AQLM ~38 h to quantize an 11B model (2603.04162).
 
 ## 1. Candidate angles (research-ideation, diverge then converge)
 
@@ -83,6 +83,10 @@ None of the five reports a rotated scalar init, a parameter-efficient on-policy 
 ## 4. Decision and next step
 - Go to T3/T4 with A2 (+A1 as E1, +A3 as an optional E1b arm). E1 is designed to falsify H1 on a free T4 in about 4-6 hours.
 - Before spending rented GPU time on E2: re-open the three rate-limited December papers and OnQ's appendix (seed variance, compute).
+
+## Note on ThinkBit figures (2026-12-23)
+
+ThinkBit numbers in this file were re-read from the Hugging Face mirror of 2610.34886 (snapshot 2026-10-27); older values did not match it. The arXiv PDF could not be opened, so verify against the latest version before citing. Scoop risk: the authors list on-policy distillation after quantization as future work, and already train scales and RMSNorm gains with codes frozen (offline). The remaining delta of this topic is the on-policy loss on a rotated scalar start, under a small compute budget.
 
 ## 5. Gap check, round 2 (2026-12-23, before any GPU run)
 
