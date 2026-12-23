@@ -171,6 +171,23 @@ and noise control; quantized GRPO vs base, DeepScaleR / R1-Zero. Hugging Face pa
 reverts to base; RL-trained reasoning models under PTQ. 11 queries, two sources. Late in the session `export.arxiv.org` was allowed and 2611.38614 was opened there. Not
 covered: arXiv API search, Semantic Scholar, patents, non-English venues.
 
+## Gap check, round 3 (2026-12-23)
+
+Full report: `topic/survey/prior-art.md` (subagent; the orchestrator re-checked the abstracts of 2608.06564,
+2612.06673, 2611.22186, 2612.01177 and 2612.33476, and the base-build section of 2608.06564).
+**Verdict unchanged: PARTLY DONE, medium.** Claim the RL-reasoning measurement, not the design or the framing.
+
+- **The reversion framing has a precedent.** [2608.06564](https://arxiv.org/abs/2608.06564) tests "quantization
+  partially undoes instruction tuning, so the model drifts back toward its pretrained prior" with matched base
+  builds at 3 bits, and rules it out as a general account (first-token margins; instruction tuning, not RL).
+- **Quantizing both sides is established:** [2612.06673](https://arxiv.org/abs/2612.06673) (abliteration, with
+  noise floors) and 2611.00665.
+- **Threats to our measures:** flips at disagreement positions may just go to the RL model's runner-up token
+  (subagent's inference); [2611.22186](https://arxiv.org/abs/2611.22186) finds shuffled and Gaussian versions
+  of a quantization error do not reproduce the real error's effect; [2612.01177](https://arxiv.org/abs/2612.01177)
+  v2 finds WikiText-calibrated GPTQ lengthens solved problems far more than self-trace calibration.
+- **New E3 baselines:** [FisherQuant 2612.33476](https://arxiv.org/abs/2612.33476) and self-trace-calibrated GPTQ.
+
 ## Skills used
 
 - `literature-review`: search boundary, cite-only-opened rule, "opened (scout)" marking, limits
