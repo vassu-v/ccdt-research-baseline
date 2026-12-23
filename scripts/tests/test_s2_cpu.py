@@ -81,6 +81,72 @@ def test_refit_rules_and_claim():
     assert T.claim("split", "inconclusive").startswith("no single location")
 
 
+def test_cpu_solve_and_bounds(tmp):
+    gen = torch.Generator().manual_seed(0)
+    A = torch.rand(5, 4, 4, generator=gen).double() + 4 * torch.eye(4)
+    b = torch.rand(5, 4, 1, generator=gen).double()
+    real = torch.linalg.solve
+    with T.cpu_solve():
+        assert torch.linalg.solve is not real and torch.equal(torch.linalg.solve(A, b), real(A, b))
+    assert torch.linalg.solve is real
+    cfg = {**T.CFG, "out_dir": tmp}
+    probs = {f"p{i}": 0.0 for i in range(10)}
+    s1 = {"A_start": dict(fingerprint="f", math=dict(accuracy=0.1), per_problem_math=probs)}
+    with open(os.path.join(tmp, "A_onq_generations.jsonl"), "w") as f:
+        for i in range(6):
+            f.write(json.dumps(dict(fp="f", unique_id=f"p{i}", correct=i < 4)) + "\n")
+    lo, hi = T.gap_bounds(cfg, s1)
+    assert abs(lo - 0.3) < 1e-9 and abs(hi - 0.7) < 1e-9, (lo, hi)
+    todo = T.remaining({**cfg, "arms": [], "swap_n": 4}, s1)
+    assert todo == {"A_onq": 4, "A_refit": 10, "A_swap_codes": 4, "A_swap_scales": 4}, todo
+
+
+def cut_s1(out):
+    """S1 as pulled from Kaggle: two arms partial (text stripped), two never run."""
+    full = {}
+    for a in T.S1_TODO:
+        path = os.path.join(out, a + "_generations.jsonl")
+        full[a] = {r["unique_id"]: r for r in T.E.read_jsonl(path)}
+        os.remove(os.path.join(out, a + ".json"))
+        os.remove(path)
+    kept = {}
+    for a, k in (("A_onq", 3), ("A_swap_scales", 1)):
+        kept[a] = [{x: v for x, v in r.items() if x != "text"} for r in list(full[a].values())[:k]]
+        with open(os.path.join(out, a + "_generations.jsonl"), "w") as f:
+            f.writelines(json.dumps(r) + "\n" for r in kept[a])
+    return full, kept
+
+
+def test_finish_s1(tmp, model_dir, start_dir, onq_dir):
+    """S2 completes S1: only missing problems, S1's fingerprint, refit included; decisions then exist."""
+    cfg = dict(model_id=model_dir, start_id=start_dir, onq_id=onq_dir, test=True, group_size=G, math_n=6, swap_n=4,
+               math_max_tokens=40, forced_max_tokens=8, batch_size=4, calib_n=4, calib_seqlen=64, refit_n=4,
+               out_dir="e1_results", stage="s2-swap", n_boot=200, force=True)
+    out = os.path.join(tmp, "e1_results")
+    p = run("run_s1_with_fakes.py", tmp, {**cfg, "stage": "s1"})
+    assert p.returncode == 0, p.stdout[-4000:] + p.stderr[-4000:]
+    fp = json.load(open(os.path.join(out, "A_start.json")))["fingerprint"]
+    n = len(json.load(open(os.path.join(out, "data", "eval.json"))))
+    full, kept = cut_s1(out)
+    os.remove(os.path.join(out, "data", "pack.pt"))
+    p = run("run_s2_with_fakes.py", tmp, cfg)
+    assert p.returncode == 0, p.stdout[-4000:] + p.stderr[-4000:]
+    for a in T.S1_TODO:
+        r = json.load(open(os.path.join(out, a + ".json")))
+        rows = T.E.read_jsonl(os.path.join(out, a + "_generations.jsonl"))
+        assert r["fingerprint"] == fp and r["math"]["n"] == len(rows) == len(full[a]), (a, r["math"]["n"], len(rows))
+        assert rows[:len(kept.get(a, []))] == kept.get(a, []), (a, "restored traces changed")
+        assert r["completed_by"]["traces_restored"] == len(kept.get(a, [])), r["completed_by"]
+    for a in ("A_refit", "A_swap_codes"):                  # from scratch: same traces as S1's own run
+        new = {r["unique_id"]: r for r in T.E.read_jsonl(os.path.join(out, a + "_generations.jsonl"))}
+        assert new == full[a], a
+    log = open(os.path.join(out, "logs", "A_refit.log")).read()
+    assert "fastgen check: " in log, log[-2000:]
+    d = json.load(open(os.path.join(out, "decision_s2.json")))
+    assert len(d["cells"]) == 8 and all(v["n"] == n for v in d["cells"].values()) and "claim" in d, d
+    assert json.load(open(os.path.join(out, "decision.json")))["accuracy"].keys() >= set(T.S1_NEEDED)
+
+
 def test_hybrids_match_s1(tmp, model_dir, start_dir, onq_dir):
     """Cells 111, 011 and 100 built here are exactly S1's A_onq, A_swap_scales and A_swap_codes."""
     from transformers import AutoModelForCausalLM
@@ -156,6 +222,9 @@ if __name__ == "__main__":
         state = load_file(f)
         state = {k: (v * 1.02 if "norm" in k else v).contiguous() for k, v in state.items()}
         save_file(state, f, metadata={"format": "pt"})
+        test_cpu_solve_and_bounds(tmp); print("ok cpu solve, gap bounds, remaining")
         test_hybrids_match_s1(tmp, md, sd, od); print("ok hybrids match S1")
         test_end_to_end(tmp, md, sd, od); print("ok end to end + gate + resume")
+        os.makedirs(os.path.join(tmp, "cut"))
+        test_finish_s1(os.path.join(tmp, "cut"), md, sd, od); print("ok finishes S1's arms")
     print("all tests passed")

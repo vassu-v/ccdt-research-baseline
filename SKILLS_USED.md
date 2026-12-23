@@ -81,3 +81,4 @@ See `docs/scouting/` and the earlier Doc; same skills, broader fields.
 - **research-loop**: fixed roles (skeptical advisor before GPU time, blind reviewer, code review) in topic/REVIEW_LOOP.md;
   findings in topic/reviews/ with a "What changed" section.
 - **quant-eval-gate** / **experiment-design**: S1 read against the pre-written table; partial arms not quoted or compared.
+- **quant-eval-gate**: new decoder checked token-for-token against the old one before any use.

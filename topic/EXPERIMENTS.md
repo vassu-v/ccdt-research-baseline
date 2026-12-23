@@ -166,3 +166,16 @@ S1's or that S2's gates.
   simply be a weak fit. Termination rate is reported per cell beside accuracy. One checkpoint pair, one model
   (Qwen3-1.7B), one sampling run: a result is a statement about this pair, not about 2-bit recovery in general.
 - **Cost (estimate):** eight arms, about 3.8 T4-h. `A_s2_refit_c0g1` (about 0.6 T4-h) is defined but off.
+
+**Changed 2026-12-23, after S1's partial results** (engineering and arm completion; no threshold, rule, cell or default
+arm changed). Seen when changing: the S1 table in `STATUS.md` (partial `A_onq` and `A_swap_scales` included).
+- The same session first finishes S1's unfinished arms (`A_onq`, `A_refit`, `A_swap_codes`, `A_swap_scales`, in that
+  order) under S1's fingerprint, generating only the problems missing from their jsonl files.
+- The 15-point run condition is applied to the lowest and highest value `A_onq - A_start` can still end at; if that
+  does not decide it, S1's arms run first and no S2 arm starts until the lower value reaches 15.
+- Generation uses `scripts/fastgen.py` (preallocated KV cache, batch 8); the refit solve runs on the CPU in float64.
+  Greedy and same-seed sampled outputs equal the original's on tiny CPU models; on a GPU only a 4-prompt greedy
+  check runs in each worker.
+- So a completed S1 arm mixes traces from two sessions, decoders and batch sizes (same sampler settings and scorer).
+- The eight-arm cost above is superseded: 1,813 problems in 12 arm runs; about 60, 25 and 13 single-GPU hours at 40,
+  100 and 200 tok/s per GPU (assumes 4,700 tokens per problem; T4 speed with `fastgen` not measured).

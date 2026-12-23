@@ -2,11 +2,11 @@
 
 (Not the "S2" training screen of topic/reviews/method_redteam_and_e2_plan.md.)
 
-  python s2_swap.py                   check S1's results, then run the missing arms, one per GPU
+  python s2_swap.py                   finish S1's missing arms and run S2's, one per GPU
   python s2_swap.py --worker ARM      (internal) build one variant, evaluate, save
 
 A cell is (codes, scales, gains), each 0 = calibrated start, 1 = OnQ. Zero points follow the codes.
-S1 already has four cells and one refit; they are read from its result files, never rerun:
+S1 covers four cells and one refit; they are read from its result files, never rerun once finished:
 
   000 A_start      111 A_onq      011 A_swap_scales      100 A_swap_codes      refit(start codes) A_refit
 
@@ -15,11 +15,18 @@ problems for the same two variants. The closed-form refit (s1_run.refit_scales) 
 and does not depend on the gains or (beyond a tiny ridge) on the old scales, so the refitted hybrids
 collapse to (codes, gains).
 
+Changed after S1's partial results (engineering and arm completion, no threshold change): S1 arms that
+have no result file (A_onq, A_swap_scales, A_swap_codes, A_refit) are finished here under S1's own
+fingerprint, generating only the problems missing from their jsonl files; all generation uses
+fastgen.generate_continuous (preallocated KV cache); the refit's linear solve runs on the CPU. S1's
+files (e1_lib, e1_run, s1_run) are unchanged.
+
 Decision rules: topic/EXPERIMENTS.md, "S2-swap" section.
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import subprocess
@@ -30,7 +37,10 @@ import torch
 
 import e1_lib as L
 import e1_run as E
+import fastgen as F
 import s1_run as S
+
+ORIGINAL_GENERATE = L.generate_continuous
 
 # name -> (kind, spec). Order is priority: a session that runs out of time loses the last ones.
 SPECS = {
@@ -48,6 +58,8 @@ DEFAULT_ARMS = [a for a in SPECS if a != "A_s2_refit_c0g1"]
 CFG = {**S.CFG, "arms": DEFAULT_ARMS, "gate_gap": 0.15, "force": False, "budget_hours": 6.0, "expect_s0": None,
        "n_boot": 10000}
 S1_NEEDED = ["A_start", "A_onq", "A_swap_scales", "A_swap_codes", "A_refit"]
+S1_TODO = ["A_onq", "A_refit", "A_swap_codes", "A_swap_scales"]       # run order if unfinished
+TOKENS_PER_PROBLEM = 4700                   # assumption for the time estimate; S1's long arms: 4100-4900
 S1_CELLS = {(0, 0, 0): "A_start", (1, 1, 1): "A_onq", (0, 1, 1): "A_swap_scales", (1, 0, 0): "A_swap_codes"}
 EPS = 1e-9                                  # gate boundaries must not depend on float rounding
 PROTOCOL = ("model_id", "start_id", "onq_id", "math_n", "swap_n", "math_max_tokens", "temperature", "top_p",
@@ -68,14 +80,18 @@ def read(cfg, name):
 
 
 # ----------------------------------------------------------------------------
-# S1's results: required, checked, never recomputed
+# S1's results: finished arms are checked and reused; unfinished ones are completed, never redone
 # ----------------------------------------------------------------------------
 
+def swap_arm(name: str) -> bool:
+    return name.startswith("A_swap")
+
+
 def load_s1(cfg) -> dict:
-    missing = [a for a in S1_NEEDED if not os.path.exists(E.path(cfg, f"{a}.json"))]
-    if missing:
-        raise SystemExit(f"S1 results missing in {cfg['out_dir']}: {missing}. Finish S1 first (not rerun here).")
-    res = {a: read(cfg, a) for a in S1_NEEDED}
+    """The finished S1 arms. A_start is required (gate, checkpoint check, S1's fingerprint)."""
+    if not os.path.exists(E.path(cfg, "A_start.json")):
+        raise SystemExit(f"S1 results missing in {cfg['out_dir']}: no A_start.json. Pull S1's outputs first.")
+    res = {a: read(cfg, a) for a in S1_NEEDED if os.path.exists(E.path(cfg, f"{a}.json"))}
     fps = {r.get("fingerprint") for r in res.values()}
     if len(fps) != 1:
         raise SystemExit(f"S1 arms come from different code or settings (fingerprints {fps})")
@@ -83,14 +99,24 @@ def load_s1(cfg) -> dict:
         bad = {k: (r["protocol"].get(k), cfg[k]) for k in PROTOCOL if r["protocol"].get(k) != cfg[k]}
         if bad:
             raise SystemExit(f"{a}: S1 protocol differs from this run (S1, here): {bad}")
-    n = len(res["A_start"]["per_problem_math"])
-    for a in ("A_onq", "A_refit"):
-        if set(res[a]["per_problem_math"]) != set(res["A_start"]["per_problem_math"]):
+    start = set(res["A_start"]["per_problem_math"])
+    for a, r in res.items():
+        got = set(r["per_problem_math"])
+        if swap_arm(a):
+            if len(got) != min(len(start), cfg["swap_n"]):
+                raise SystemExit(f"{a}: unexpected number of problems")
+        elif got != start:
             raise SystemExit(f"{a} and A_start cover different problems")
-    for a in ("A_swap_scales", "A_swap_codes"):
-        if len(res[a]["per_problem_math"]) != min(n, cfg["swap_n"]):
-            raise SystemExit(f"{a}: unexpected number of problems")
     return res
+
+
+def s1_rows(cfg, name, fp) -> dict:
+    """{problem: record} already generated for an S1 arm."""
+    recs = E.read_jsonl(E.path(cfg, f"{name}_generations.jsonl"))
+    mine = {r["unique_id"]: r for r in recs if r.get("fp") == fp}
+    if recs and not mine:
+        raise SystemExit(f"{name}: {len(recs)} saved traces, none under S1's fingerprint {fp}")
+    return mine
 
 
 def check_problems(cfg, s1):
@@ -98,19 +124,95 @@ def check_problems(cfg, s1):
     uids = [r["uid"] for r in json.load(open(S.data(cfg, "eval.json")))]
     if set(uids) != set(s1["A_start"]["per_problem_math"]):
         raise SystemExit("rebuilt eval set differs from S1's problems")
-    for a in ("A_swap_scales", "A_swap_codes"):
-        if set(uids[:cfg["swap_n"]]) != set(s1[a]["per_problem_math"]):
-            raise SystemExit(f"{a}: S1 did not run the first {cfg['swap_n']} problems of the rebuilt set")
+    fp = s1["A_start"]["fingerprint"]
+    for a in S1_TODO:
+        want = set(uids[:cfg["swap_n"]] if swap_arm(a) else uids)
+        if a in s1:
+            if set(s1[a]["per_problem_math"]) != want:
+                raise SystemExit(f"{a}: S1 did not run the expected problems of the rebuilt set")
+        elif not set(s1_rows(cfg, a, fp)) <= want:
+            raise SystemExit(f"{a}: saved traces for problems outside the arm's set")
 
 
-def projected_hours(cfg, s1) -> float:
-    """T4-hours from S1's own generation speed, plus about 0.1 h per refit and 0.05 h load per arm."""
-    per = sum(r["gen_seconds"] for r in s1.values()) / sum(r["math"]["n"] for r in s1.values()) / 3600
-    n, total = cfg["math_n"], 0.0
+def gap_bounds(cfg, s1):
+    """(lowest, highest) value OnQ - start can end at. Equal once A_onq is finished."""
+    start = s1["A_start"]["math"]["accuracy"]
+    if "A_onq" in s1:
+        gap = s1["A_onq"]["math"]["accuracy"] - start
+        return gap, gap
+    n = len(s1["A_start"]["per_problem_math"])
+    rows = s1_rows(cfg, "A_onq", s1["A_start"]["fingerprint"])
+    right = sum(bool(r["correct"]) for r in rows.values())
+    return right / n - start, (right + n - len(rows)) / n - start
+
+
+def remaining(cfg, s1) -> dict:
+    """{arm: problems still to generate} for this session."""
+    n, out = len(s1["A_start"]["per_problem_math"]), {}
+    for a in S1_TODO:
+        if a not in s1:
+            total = min(n, cfg["swap_n"]) if swap_arm(a) else n
+            out[a] = total - len(s1_rows(cfg, a, s1["A_start"]["fingerprint"]))
     for a in cfg["arms"]:
-        kind = SPECS[a][0]
-        total += per * (max(0, n - cfg["swap_n"]) if kind == "top" else n) + 0.05 + 0.1 * (kind == "refit")
-    return total
+        total = max(0, n - cfg["swap_n"]) if SPECS[a][0] == "top" else n
+        if not E.done(cfg, a):
+            have = {r["unique_id"] for r in E.read_jsonl(E.path(cfg, f"{a}_generations.jsonl"))
+                    if r.get("fp") == cfg.get("fingerprint")}
+            out[a] = max(0, total - len(have))
+    return out
+
+
+def gpu_hours(todo: dict, tok_per_s: float) -> float:
+    """Single-GPU hours at a given speed per GPU, plus 0.05 h load per arm and 0.1 h per refit."""
+    refits = sum("refit" in a for a in todo)
+    return sum(todo.values()) * TOKENS_PER_PROBLEM / tok_per_s / 3600 + 0.05 * len(todo) + 0.1 * refits
+
+
+# ----------------------------------------------------------------------------
+# Engineering patches, applied around this module's own workers only
+# ----------------------------------------------------------------------------
+
+@contextlib.contextmanager
+def patched(obj, name, value):
+    real = getattr(obj, name)
+    setattr(obj, name, value)
+    try:
+        yield real
+    finally:
+        setattr(obj, name, real)
+
+
+def cpu_solve():
+    """torch.linalg.solve on the CPU in float64: the T4 build has no kernel for it (S1's A_refit)."""
+    real = torch.linalg.solve
+
+    def solve(A, B):
+        return real(A.cpu().double(), B.cpu().double()).to(A.device, A.dtype)
+
+    return patched(torch.linalg, "solve", solve)
+
+
+def fast_generate():
+    """Use fastgen, after a short greedy comparison with the original on the device in use."""
+    checked = []
+
+    def generate(model, tok, requests, *args, **kwargs):
+        if not checked:
+            probe = [dict(r, max_new=min(32, r["max_new"])) for r in requests[:4]]
+            got = []
+            for fn in (ORIGINAL_GENERATE, F.generate_continuous):
+                out = {}
+                fn(model, tok, probe, 0.0, 1.0, len(probe), 0, lambda o: out.__setitem__(o["key"], o["token_ids"]),
+                   eos_ids=kwargs.get("eos_ids"), loop_stop=False)
+                got.append(out)
+            same = sum(got[0][r["key"]] == got[1][r["key"]] for r in probe)
+            print(f"fastgen check: {same}/{len(probe)} greedy probes identical to e1_lib", flush=True)
+            if same < max(1, len(probe) - 1):              # one fp16 tie may flip on a GPU
+                raise RuntimeError("fastgen disagrees with e1_lib.generate_continuous")
+            checked.append(True)
+        return F.generate_continuous(model, tok, requests, *args, **kwargs)
+
+    return patched(L, "generate_continuous", generate)
 
 
 # ----------------------------------------------------------------------------
@@ -159,7 +261,32 @@ def check_start(cfg, model, s1):
         raise RuntimeError(f"start checkpoint changed since S1: weight error {num / den} vs {want}")
 
 
+def finish_s1(cfg, name, deadline=None):
+    """Run S1's own worker for an unfinished arm, under S1's fingerprint: only missing traces are made."""
+    cfg = {**cfg, "fingerprint": cfg["s1_fingerprint"]}
+    if E.done(cfg, name):
+        print("skip (done):", name)
+        return
+    start = read(cfg, "A_start")
+    restored = len(s1_rows(cfg, name, cfg["fingerprint"]))
+    real_build = S.build
+
+    def build(c, arm, model, dev):
+        check_start(c, model, {"A_start": start})               # before the weights are replaced
+        with cpu_solve():
+            return real_build(c, arm, model, dev)
+
+    with patched(S, "build", build), fast_generate():
+        S.worker(cfg, name, deadline)
+    if E.done(cfg, name):
+        L.save_json(dict(read(cfg, name), completed_by=dict(script="s2_swap.py", generator="fastgen",
+                                                           traces_restored=restored)),
+                    E.path(cfg, f"{name}.json"))
+
+
 def worker(cfg, name, deadline=None):
+    if name in S1_NEEDED:
+        return finish_s1(cfg, name, deadline)
     if E.done(cfg, name):
         print("skip (done):", name)
         return
@@ -167,7 +294,8 @@ def worker(cfg, name, deadline=None):
     L.seed_all(cfg["seed"])
     model, tok, dev = E.load_model(cfg)
     check_start(cfg, model, s1)                             # before the weights are replaced
-    info = build(cfg, name, model, dev)
+    with cpu_solve():
+        info = build(cfg, name, model, dev)
     with torch.no_grad():
         probe = torch.tensor([tok("Compute 17 * 23. " * 20).input_ids], device=dev)
         if not torch.isfinite(model(probe, use_cache=False).logits).all():
@@ -179,7 +307,9 @@ def worker(cfg, name, deadline=None):
     reqs = [dict(key=r["uid"], prompt=r["prompt"], max_new=r["max_new"]) for r in rows]
     golds = {r["uid"]: (r["gold"], "") for r in rows}
     t0 = time.time()
-    recs = S.generate_into(cfg, model, tok, dev, reqs, E.path(cfg, f"{name}_generations.jsonl"), golds, deadline, eos)
+    with fast_generate():
+        recs = S.generate_into(cfg, model, tok, dev, reqs, E.path(cfg, f"{name}_generations.jsonl"), golds, deadline,
+                               eos)
     if len(recs) < len(reqs):
         print(f"{name}: stopped at {len(recs)}/{len(reqs)} (time budget); not finalised")
         return
@@ -305,6 +435,12 @@ def gate_met(gap: float, gate: float) -> bool:
 def analyse(cfg):
     s1 = load_s1(cfg)
     new = {a: read(cfg, a) for a in SPECS if E.done(cfg, a)}
+    missing = [a for a in S1_NEEDED if a not in s1]
+    if missing:
+        d = dict(incomplete_s1=missing, finished_s2=sorted(new))
+        print(json.dumps(d, indent=1))
+        L.save_json(d, E.path(cfg, "decision_s2.json"))
+        return d
     cells = {c: merge([s1[a]]) for c, a in S1_CELLS.items()}
     for a, r in new.items():
         kind, spec = SPECS[a]
@@ -353,14 +489,17 @@ def main(argv=None):
     deadline = time.time() + cfg["budget_hours"] * 3600
     assert L.answers_match("\\frac{1}{2}", "0.5"), "answer checker is not working (math-verify)"
     s1 = load_s1(cfg)                                       # fails here, before any download
-    gap = s1["A_onq"]["math"]["accuracy"] - s1["A_start"]["math"]["accuracy"]
-    print(f"S1: OnQ - start = {gap:.3f} | projected {projected_hours(cfg, s1):.1f} T4-h for {len(cfg['arms'])} arms")
-    if not gate_met(gap, cfg["gate_gap"]) and not cfg["force"]:
-        L.save_json(dict(run=False, gap=gap, gate=cfg["gate_gap"]), E.path(cfg, "decision_s2.json"))
+    cfg["s1_fingerprint"] = s1["A_start"]["fingerprint"]
+    lo, hi = gap_bounds(cfg, s1)
+    print(f"S1: OnQ - start = {lo:.3f}" if "A_onq" in s1 else
+          f"S1: OnQ - start ends between {lo:.3f} and {hi:.3f} (A_onq unfinished)")
+    if not gate_met(hi, cfg["gate_gap"]) and not cfg["force"]:
+        L.save_json(dict(run=False, gap=hi, gate=cfg["gate_gap"]), E.path(cfg, "decision_s2.json"))
         print("gate not met: nothing to attribute, no arm run")
         return
     here = os.path.dirname(os.path.abspath(L.__file__))
-    cfg["fingerprint"] = E.fingerprint(cfg, [L.__file__, E.__file__, S.__file__, os.path.join(here, "s2_swap.py")])
+    cfg["fingerprint"] = E.fingerprint(cfg, [L.__file__, E.__file__, S.__file__, F.__file__,
+                                             os.path.join(here, "s2_swap.py")])
     env = dict(gpus=[torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())], torch=torch.__version__)
     import transformers
     env["transformers"] = transformers.__version__
@@ -376,11 +515,27 @@ def main(argv=None):
         for k, v in cfg["expect_s0"].items():
             if abs(got[k] - v) > 1e-3 * abs(v):
                 raise SystemExit(f"S0 {k} = {got[k]}, expected {v}: a public checkpoint changed")
-    failed = E.run_arms(cfg, list(cfg["arms"]), script=__file__, deadline=deadline)
+    todo = remaining(cfg, s1)
+    print("to generate (problems):", todo, "| total", sum(todo.values()))
+    print("projected single-GPU hours: " + ", ".join(f"{gpu_hours(todo, v):.1f} at {v} tok/s" for v in (40, 100, 200)))
+    first = [a for a in S1_TODO if a not in s1]
+    failed = []
+    if not gate_met(lo, cfg["gate_gap"]) and not cfg["force"]:      # not decided yet: S1's arms first
+        failed = E.run_arms(cfg, first, script=__file__, deadline=deadline) if first else []
+        s1 = load_s1(cfg)
+        lo, hi = gap_bounds(cfg, s1)
+        if not gate_met(lo, cfg["gate_gap"]):
+            L.save_json(dict(run=False, gap_bounds=[lo, hi], gate=cfg["gate_gap"]), E.path(cfg, "decision_s2.json"))
+            print("gate not met: no S2 arm run")
+            return
+        first = []
+    failed += E.run_arms(cfg, first + list(cfg["arms"]), script=__file__, deadline=deadline)
+    done_s1 = load_s1(cfg)
+    if all(a in done_s1 for a in S1_NEEDED):
+        S.analyse({**cfg, "fingerprint": cfg["s1_fingerprint"]})    # S1's gates on its now complete arms
     analyse(cfg)
     if failed:
         raise SystemExit(f"arms failed: {failed}")
-
 
 if __name__ == "__main__":
     main()

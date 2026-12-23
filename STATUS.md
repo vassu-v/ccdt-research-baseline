@@ -31,7 +31,10 @@ Updated 2026-12-23, about 09:30 UTC. **No GPU results yet.**
 | Refit / swap: recovered codes | 0 | refit crashed (GPU linear solve); codes swap not started |
 
 - **Gate passed by bound:** at least 33 points (66 correct of 113 done, against 0 of 200). No resume now.
-- Order now: speed up decoding and fix the refit solve (CPU work), then one GPU session for the rest of S1 plus the swaps.
+- **Both fixes are written and CPU-tested, never run on a T4:** `scripts/fastgen.py` (preallocated cache, token-identical
+  on tiny models) and a CPU refit solve. `scripts/s2_swap.py` now also finishes S1's missing arms. 1,813 problems are
+  left: about 30 wall hours at S1's speed, 12 at 100 tok/s, 6 at 200. Speed on a T4 is unknown.
+- Order now: speed up decoding and fix the refit solve (done), then one GPU session for the rest of S1 plus the swaps.
   Distillation is held: forced answers suggest the main effect is failure to terminate.
 - Decoding was far slower than planned (about 40 tok/s per GPU on long answers, against 400 assumed): the key-value
   cache is copied at every token. This must be fixed before any further generation-heavy run, the swap test and
