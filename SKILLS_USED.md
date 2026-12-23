@@ -15,6 +15,8 @@ the full KalarisLabs skills, since replaced (see SKILLS_CATALOG.md).
 | quant-eval-gate | INT8 sanity gate wired into the readout; GPTQ checked against RTN on reconstruction error; model commits recorded | Fake-quant in fp16 with a non-finite check |
 | openai-jupyter-notebook | Edited the existing notebook cell by cell; ran it top to bottom; resume and config guard | Ran the notebook as Kaggle would get it (bundled), twice |
 | anthropic-pdf | pypdf text extraction of 2611.38614, then searched for the lemma, scope and limitations | Read the relevant sections before citing, and said which |
+| quant-eval-gate (reference check) | Layer-by-layer comparison of our GPTQ with gptqmodel 7.15.0 | Same Hessian data, settings and metric for both; scope (synthetic layers) stated |
+| research-loop (workflow dry run) | Ran the kaggle workflow steps with a stand-in `kaggle` command and a throwaway git remote | No GPU quota used; reported as a simulation, not a Kaggle run |
 | research-loop | Read TASKS, FINDINGS and run log first and resumed; git as the ledger | No paid compute; no subagents except one page fetch |
 
 ## 2026-12-23: Skill set rebuilt from company repos

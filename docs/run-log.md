@@ -9,3 +9,5 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-A, round 2) | Gap check round 2; E1 code, notebook and Kaggle configs fixed and run on a toy random-weight pair on CPU (no real models, no Kaggle run) | verdict still PARTLY DONE, narrower; E1 ready for smoke run; amendment A1 (before any data) | topic/FINDINGS.md, topic/EXPERIMENTS.md 1.7
 2026-12-23 | Claude (topic-A, round 2) | Pre-registration of E1 (EXPERIMENTS.md with A1) | plan fixed at commit c7b14cc, before any real-model data | topic/EXPERIMENTS.md
 2026-12-23 | Claude (topic-A, round 2) | Opened 2611.38614; added measure A2; tried local weight-level E1 on P1 | weight download blocked (cas-server.xethub.hf.co); no real-model data yet | topic/FINDINGS.md
+2026-12-23 | Claude (topic-A, round 2) | Tried to start the kaggle smoke run (workflow dispatch) | refused, HTTP 403; no run, no GPU time. Workflow steps pass with a stand-in kaggle command | .github/workflows/kaggle.yml
+2026-12-23 | Claude (topic-A, round 2) | GPTQ vs gptqmodel 7.15.0 on synthetic layers | error ratio 1.0000 in 4 of 4 cases | topic/EXPERIMENTS.md 1.7

@@ -137,6 +137,10 @@ toy tokenizer, 16 traces, CPU). These are pipeline checks, not results about any
   to one value. If T for RTN is clearly below T for dither, mostly at small |W_P|/s, that mechanism applies to
   this RL delta. It changes no kill/go rule.
 
+- **GPTQ check (section 4) done on synthetic layers:** against `gptqmodel` 7.15.0 (symmetric off, group 128,
+  damp 0.01, act-order and act-group-aware off), four cases (w4, w3, w3 at 1536x1536, w2): reconstruction-error
+  ratio 1.0000 in all, at least 99.9% of weights identical. Not checked on the real model's activations.
+
 ## 2. E2: generation on MATH-500 / AIME (24 GB GPU, vLLM)
 
 **Goal:** does the E1 signal show up in accuracy and length, and is it reversion or noise?

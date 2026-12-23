@@ -6,10 +6,12 @@
 - [x] T5 Notebook E1 (weights + teacher-forced reversion; Kaggle T4). Output notebooks/
 - [x] T2b Gap check, round 2 (FINDINGS.md). Still PARTLY DONE; claim narrowed
 - [x] T5b Make E1 runnable: tested end to end on a toy pair, controls fixed (EXPERIMENTS.md 1.7), Kaggle configs
-- [ ] T6a Owner: Kaggle secrets, then run `kaggle/topic-a-e1-smoke.json` (README)
+- [ ] T6a Run `kaggle/topic-a-e1-smoke.json`. Secrets are set; the owner must press Run workflow (the agent's
+  GitHub access gets 403 on workflow dispatch)
+- [x] T5c GPTQ checked against gptqmodel on synthetic layers (EXPERIMENTS.md 1.7)
 - [ ] T6b Run full E1, `kaggle/topic-a-e1.json`, only after the smoke run is clean
 - [x] T7 Open 2611.38614 (dither lemma): the lemma is prior work; its near-zero failure mode added to E1 (A2)
 - [ ] T8 Owner decision: the PIVOT rule (EXPERIMENTS.md 1.7, last point)
 
 Status 2026-12-23: E1 is ready to run on a free Kaggle T4 (estimate 2-4 h per pair). Nothing has been run on the
-real models. Waiting on the owner for T6a.
+real models or on Kaggle. Waiting on the owner for T6a.
