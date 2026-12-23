@@ -14,6 +14,7 @@ the full KalarisLabs skills, since replaced (see SKILLS_CATALOG.md).
 | experiment-design | Added a second null (random-offset RTN); known-answer tests (Q = parent, Q = child); amendment written before any real data | Rule only tightened; the loosening question left to the owner |
 | quant-eval-gate | INT8 sanity gate wired into the readout; GPTQ checked against RTN on reconstruction error; model commits recorded | Fake-quant in fp16 with a non-finite check |
 | openai-jupyter-notebook | Edited the existing notebook cell by cell; ran it top to bottom; resume and config guard | Ran the notebook as Kaggle would get it (bundled), twice |
+| anthropic-pdf | pypdf text extraction of 2611.38614, then searched for the lemma, scope and limitations | Read the relevant sections before citing, and said which |
 | research-loop | Read TASKS, FINDINGS and run log first and resumed; git as the ledger | No paid compute; no subagents except one page fetch |
 
 ## 2026-12-23: Skill set rebuilt from company repos

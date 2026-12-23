@@ -8,3 +8,4 @@ date | who | what | result | output
 2026-12-23 | Claude (orchestrator) | Main: swapped Kalaris skills for Anthropic/OpenAI/Google/HF/NVIDIA skills + 5 stripped core skills | ok | SKILLS_CATALOG.md
 2026-12-23 | Claude (topic-A, round 2) | Gap check round 2; E1 code, notebook and Kaggle configs fixed and run on a toy random-weight pair on CPU (no real models, no Kaggle run) | verdict still PARTLY DONE, narrower; E1 ready for smoke run; amendment A1 (before any data) | topic/FINDINGS.md, topic/EXPERIMENTS.md 1.7
 2026-12-23 | Claude (topic-A, round 2) | Pre-registration of E1 (EXPERIMENTS.md with A1) | plan fixed at commit c7b14cc, before any real-model data | topic/EXPERIMENTS.md
+2026-12-23 | Claude (topic-A, round 2) | Opened 2611.38614; added measure A2; tried local weight-level E1 on P1 | weight download blocked (cas-server.xethub.hf.co); no real-model data yet | topic/FINDINGS.md

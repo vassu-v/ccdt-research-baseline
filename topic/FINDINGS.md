@@ -138,10 +138,15 @@ found in the logged search", not "no prior work exists".**
 2. **DAQ's sign-preservation rate and cosine of the delta are weight-level retention metrics.** E1's
    weight-level numbers are a check, not a contribution. DAQ also notes these are undefined for AWQ and
    SmoothQuant, which rescale the weights.
-3. **The dither argument is probably not ours.** A search excerpt of
-   [2611.38614](https://arxiv.org/pdf/2611.38614) (unlearning, bf16 writeback; **not opened**) states a
-   dithered-quantization lemma, E[change in Q(w)] = change in w, and credits Schuchman (1964). Open it before
-   writing any theory section.
+3. **The dither argument is not ours.** [2611.38614](https://arxiv.org/pdf/2611.38614) (Yuan and Yuan,
+   unlearning; lemma, sections 1-2.1 and the scope paragraph read) states it as Lemma A.1, E[change in Q(w)] =
+   change in w, crediting Schuchman (1964) and Gray and Stockham (1993). Cite them.
+   It also says where the protection **fails**: updates concentrated on near-zero weights (in their case
+   because bf16 round-to-nearest writeback freezes larger weights) fall in one quantization cell and are lost.
+   They observe it under FP4, per-channel GPTQ and pruning. This is a concrete route to H-erase that round 1
+   missed, and 2511.08567 (RL updates sit on small weights) makes it plausible for RL. E1 now measures it
+   (EXPERIMENTS.md 1.7, A2). Their open items include NVFP4, sub-4-bit and larger models; reasoning RL is not
+   covered.
 4. **A size-matched noise control is not new either:** 2611.00665 uses one (opened in round 1).
 
 ### Other close work found
@@ -163,8 +168,8 @@ WebSearch: quantization erases RL gains, reverts to base; PTQ of RL model vs qua
 GRPO; fine-tuning removed, model moves back to parent; LoRA merge then quantize loses fine-tuning; model
 diffing and quantization; RLVR fragile under quantization; vanishing delta, FP4 merge; dithered quantization
 and noise control; quantized GRPO vs base, DeepScaleR / R1-Zero. Hugging Face paper search: quantized model
-reverts to base; RL-trained reasoning models under PTQ. 11 queries, two sources. Not covered: arXiv API and
-arxiv.org pages (blocked in this session), Semantic Scholar, patents, non-English venues.
+reverts to base; RL-trained reasoning models under PTQ. 11 queries, two sources. Late in the session `export.arxiv.org` was allowed and 2611.38614 was opened there. Not
+covered: arXiv API search, Semantic Scholar, patents, non-English venues.
 
 ## Skills used
 
