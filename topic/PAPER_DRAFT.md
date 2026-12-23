@@ -220,3 +220,9 @@ Drop from the paper if rotation is dropped.*
 ## 11. Conclusion
 
 *Empty.*
+
+## Appendix note: re-rounding control (weight space only)
+Rounding the start latents with the recovered scales and zero points reproduces 56% of the changed codes
+(`results/s0-local/rerounding_control.json`); 99% of changed codes move one step toward the start latent. The share
+of weight change not explained by rescaling is therefore expected from boundary flips and does not show which part
+matters for accuracy.

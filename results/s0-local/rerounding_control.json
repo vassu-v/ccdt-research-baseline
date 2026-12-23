@@ -1,0 +1,7 @@
+{
+ "codes_changed_frac": 0.07111578824974242,
+ "rerounding_would_change_frac": 0.059863212562742685,
+ "share_of_changes_reproduced_by_rerounding": 0.5635530326799387,
+ "share_of_changes_one_step": 0.9976500684801352,
+ "share_of_changes_toward_start_latent": 0.9912018554317571
+}

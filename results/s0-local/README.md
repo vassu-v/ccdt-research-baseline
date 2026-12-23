@@ -13,7 +13,15 @@ about which change carries the accuracy.
 | RMSNorm gains | 111 of 113 tensors differ; largest relative change 2.2% |
 | Embedding | identical |
 
-Code changes are spread evenly over layers (5.5-7.6%) and highest in `mlp.down_proj` (8.7%).
+Averaged by depth, code changes are 5.5-7.6% per block; single linear layers range from 1.5% to 10.9%, and
+`mlp.down_proj` is highest (8.7%).
+
+Re-rounding control (`rerounding_control.json`): rounding the start latents with the recovered scales and zero points
+would change 6.0% of codes and reproduces 56% of the 7.1% that did change. 99.8% of changes are one step and 99%
+are toward the start latent. So many flips are latents near a rounding boundary; 44% are not explained this way.
+
+All three models tie the output layer to the embedding (the start file's `lm_head` equals its embedding), so the
+missing `lm_head` in the recovered file is not a difference.
 
 Reading: in weight space, scales alone account for little of the change; most of it is codes moving. Scale changes
 can still matter in output space, which S1's swap arms test.
