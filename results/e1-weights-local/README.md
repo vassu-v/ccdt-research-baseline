@@ -11,3 +11,5 @@ This is **not** the E1 go/no-go, which needs the logit-space measures on a GPU.
 Parent `Qwen/Qwen2.5-Math-1.5B` @ `4a83ca6e4526a4f2da3aa259ec36c259f66b2ab2`. P4 child `sail/Qwen2.5-Math-1.5B-Oat-Zero`
 @ `a98e477854071157a450e57dd45fd0684b6fa38a` (RL); C1 child `deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B` @
 `ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562` (SFT distillation). Code: `scripts/e1_reversion.py` in the commit that added A6, float32, CPU.
+
+P1 was rerun later on 2026-12-23 with per-bin values pooled by each bin's own weight; pooled pi is unchanged.
