@@ -32,3 +32,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-A) | Coded report-only trace-calibrated GPTQ arm (A6) and its add-on config, while full E1 runs | toy tests pass; not queued | topic/EXPERIMENTS.md 1.7
 2026-12-23 | Claude (topic-A) | Tested the A6 add-on resume against the running code on toy models; added the main E1 figure to the report script | earlier variants and verdict identical after add-on | scripts/e1_report.py
 2026-12-23 | Claude (topic-A) | Weight-level E1 on P4 (RL) and C1 (SFT), CPU | no weight-level erasure; P4 delta 73% exact zeros, cause unchecked | results/e1-weights-local/
+2026-12-23 | Claude (topic-A) | Checked P4's exact zeros in the weight delta | consistent with bfloat16 rounding of a small update; P4 is a weak replication pair | topic/FINDINGS.md

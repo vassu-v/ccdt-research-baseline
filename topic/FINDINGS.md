@@ -278,5 +278,9 @@ over 196 matrices and do not cover pair-to-pair variation.
   "RL vs SFT" differs in delta size by two orders of magnitude, and any contrast needs matching on |delta|/step.
 - 73% of P4's delta entries are exactly zero (C1: 1%). Both models are stored in bfloat16 (their `config.json`), so updates below bfloat16 spacing
   would vanish; that this is the whole cause is not verified. Check before using P4 for function-level claims.
+  Checked the same day on all 196 matrices: the zero fraction is 9% where |parent weight| < 0.004 and 98% where it
+  is >= 0.03 (bfloat16 spacing grows with size), it is 71-75% in every layer, and of the nonzero changes 64% are
+  exactly one bfloat16 step. So the stored P4 update is mostly shaped by bfloat16 rounding, not only by training.
+  P4 is therefore a weak replication pair: its "RL delta" is a coarse remnant of the trained one.
 - P4 MXFP4 has permuted-delta pi 1.249 against 1.001 for the real delta. On P1 the MXFP4 row was a bf16 lattice
   artifact; do not read this row without the same de-latticing check.

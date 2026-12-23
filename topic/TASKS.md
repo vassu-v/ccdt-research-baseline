@@ -26,3 +26,5 @@ real models or on Kaggle. Waiting on the owner for T6a.
 - [ ] T16 Trace-calibrated GPTQ arm (A6): coded and toy-tested; add-on run `kaggle/topic-a-e1-gptqt.json` after full E1.
       Resume tested on the toy pair against the running code (75b200d): earlier variants and verdict unchanged
 - [x] T17 `scripts/e1_report.py` also draws the main E1 figure (VERDICT.png)
+- [ ] T18 Replication pair: P4's stored update is mostly bfloat16 rounding (FINDINGS). Before queuing P4, look for an RL pair
+      stored in float32, or state this limit with the P4 result
