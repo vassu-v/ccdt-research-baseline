@@ -58,6 +58,16 @@ Phi-4-mini, rotated and then GPTQ-quantized, where training only group scales di
 the result and states no reason, so we do not build on it. It differs from our setting in model, data (offline web
 text), loss and trainables (no norm gains).
 
+A study of scale calibration on Qwen3-1.7B and Llama-3.2-3B at 3 bits (arXiv 2610.22771) installs relative scale
+gains learned on one representation (full precision or INT3) into the other with codes and zero points frozen, and
+finds that much of the text-loss gain carries over. It moves scales only, not codes, and has no reasoning evaluation.
+So transplanting stored parameters is not new in itself.
+
+SALTQ (arXiv 2612.24385) fine-tunes at 2 bits by training latent weights and scales in a few high-activation columns
+and only zero points elsewhere. In its three-seed table for Llama-2-7B, GSM8K is 21.00 after re-quantization, 52.74
+with scales alone, 56.40 with its method and 57.42 for its FP16 reference. It compares training recipes on supervised
+data; it does not swap fields between checkpoints or distil on-policy.
+
 ### 2.3 Better starting points and other 2-bit formats
 
 Incoherence processing by Hadamard or learned rotations is used by QuIP# (arXiv 2402.04396), HIGGS (arXiv
@@ -70,14 +80,18 @@ is a strong scalar method. We read several of these only in part and take no rea
 Loops and failure to terminate are prominent. One study of 2-bit failure modes (arXiv 2606.02011) reports that loop
 rate tracks accuracy loss. Work at 3 and 4 bits reports longer or weaker reasoning (arXiv 2504.04823, 2606.00206).
 We therefore report termination and length beside accuracy.
+At 4 bits, ConciseQuant (arXiv 2612.24291) reduces unfinished traces during post-training quantization, and
+Think-Budget (arXiv 2612.12635) forces the end of thinking at decoding time without changing weights. At 3 bits,
+FisherQuant (arXiv 2612.33476) reports large AIME gains from choosing block scales by a trajectory-sensitivity
+weighting, with no training; codes and scales change together there.
 
-### 2.5 What is not settled, and what we have not read
+### 2.5 What is not settled
 
 In a limited search we did not find a code and scale swap between a calibrated and a recovered checkpoint measured on
 reasoning, or the same attribution for an on-policy checkpoint. Confidence is medium-low; this is not a priority claim.
 
-**Not opened**, to be read before submission: 2610.22771 (search excerpt: moves scale gains between full-precision and
-3-bit models; possibly close to our swap), SALTQ 2612.24385, ConciseQuant 2612.24291, 2612.12635, FisherQuant 2612.33476.
+The five papers 2610.22771, 2612.24385, 2612.24291, 2612.12635 and 2612.33476 were read in full from their PDFs; none
+answers either question (notes: `topic/survey/closest_two.md`, section 6).
 
 ## 3. Setup
 

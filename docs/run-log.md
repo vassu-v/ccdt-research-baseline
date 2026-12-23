@@ -19,3 +19,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-B) | Method section drafted; fixed scale-gradient mismatch between the two arms and a silent 100-problem fallback in the swap test (before any GPU run) | CPU tests pass | topic/PAPER_DRAFT.md
 2026-12-23 | Claude (topic-B) | Set up the review loop and started its first round (advisor, blind, code review) | running | topic/REVIEW_LOOP.md
 2026-12-23 | Claude (topic-B) | Fixed six code-review findings in the distillation and swap code; all six test suites pass; nothing queued | done | topic/reviews/e2_s2_code_review.md
+2026-12-23 | Claude (topic-B) | Read five closest papers not opened before (subagent) | verdict unchanged: partly done; T5a closed | topic/survey/closest_two.md

@@ -76,7 +76,7 @@ None of the five reports a rotated scalar init, a parameter-efficient on-policy 
 3. A matched-budget 2x2 factorial and an accuracy-vs-GPU-hour curve, which no paper in the logged search reports.
 4. (Optional) termination-aware pinning for dense models, extending RTAQ's MoE-only idea.
 
-**Why it might still be "done" by the time we finish:** ConciseQuant (2612.24291), FisherQuant (2612.33476) and "Quantized Models That Think Too Long" (2612.12635) could not be opened (fetch rate limits) and are December 2026 reasoning-quantization papers; OnQ's group (with a Meta author) and the ISTA group (GSQ/HIGGS/QuEST) are one step away. Re-check these three before E2.
+**Why it might still be "done" by the time we finish:** (Update 2026-12-23: the three December papers have since been read; see `topic/survey/closest_two.md` section 6. The verdict did not change. The text below predates that.) ConciseQuant (2612.24291), FisherQuant (2612.33476) and "Quantized Models That Think Too Long" (2612.12635) could not be opened (fetch rate limits) and are December 2026 reasoning-quantization papers; OnQ's group (with a Meta author) and the ISTA group (GSQ/HIGGS/QuEST) are one step away. Re-check these three before E2.
 
 **Honest assessment of crowding:** 2-bit reasoning recovery is now a hot area (at least six papers in Sep-Dec 2026). The angle is a "make it cheap" paper whose value depends entirely on E1/E2 numbers; it is not a new mechanism. If E1 shows rotated scalar INT2 still collapses at 1.5B, the fallback init is block-wise reconstruction (OnQ's Block-AP gives MATH 36.2 at Qwen3-1.7B), which costs a few GPU-hours and weakens but does not kill the efficiency claim.
 

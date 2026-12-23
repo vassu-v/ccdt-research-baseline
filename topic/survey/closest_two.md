@@ -77,9 +77,8 @@ are vector codebooks (YAQA, VPTQ, about 2.3 bits). Offline data, greedy decoding
 Hugging Face paper search and a few web searches; not a full sweep. No paper found that does the swap on reasoning.
 - OnQ 2610.29378 (opened, with appendix): reports RTN, calibration, on-policy stages (Table 2) and truncation
   (Table 8). Trains latent weights and scales together. No split of which one did the work and no code-change count.
-- 2610.22771 (**not opened**, search excerpt only): frozen-code scale training, and moves scale gains between FP and
-  INT3 models, with a shuffling control. Not 2-bit reasoning, but the transplant idea is close. **Read before claiming.**
-- SALTQ 2612.24385 (**not opened**, excerpt only): QAT that updates zero points cheaply. A "which parameters" angle.
+- 2610.22771: frozen-code scale training that moves scale gains between FP and INT3 models. Since read; see section 6.
+- SALTQ 2612.24385: trains zero points everywhere and codes in a few columns. Since read; see section 6.
 
 ## 4. What would be clearly new
 
@@ -110,3 +109,82 @@ Hugging Face paper search and a few web searches; not a full sweep. No paper fou
 **Bottom line:** "which parameters carry recovery" is not new as a headline. The defensible version is narrower:
 a controlled swap-and-refit attribution, at matched budget, including an on-policy checkpoint. It is a workshop or
 TMLR-sized result, and it is most interesting if the swaps disagree with the sequential-stage reading above.
+
+## 6. Five more papers, read in full (PDFs from export.arxiv.org, 2026-12-23)
+
+**Verdict unchanged: partly done, confidence medium-low.** None of the five swaps codes and scales between a
+calibrated and a recovered checkpoint, refits after such a swap, or runs on-policy distillation with codes frozen.
+This is a statement about these five, not a new search. Numbers are the authors'; we measured none of them.
+Figures were read as extracted text, so values shown only as plot graphics were not checked.
+
+### 6.1 Cross-precision scale gains (arXiv 2610.22771v2). Closest of the five in method
+
+- **Setup:** Qwen3-1.7B and Llama-3.2-3B, asymmetric INT3 g128. Codes and zero points stay frozen; only group
+  scales train, offline, on a mix of text loss and teacher KL over multiple-choice options.
+- **Measured:** relative gains (new scale / initial scale) learned on FP or INT3, installed on the other with no
+  training, keep 76.9%-90.5% of the self-trained drop in text loss (Qwen, 393,216 scales in four MLP down-projections).
+  Each side still prefers its own gains. Shuffling groups within a layer destroys the transfer (Table 3). Removing any
+  one of the four layers hurts more than shrinking all four equally. Training all 22.02M scales on a small pool at
+  learning rate 0.01 overfits (unseen perplexity 2.06x-2.28x); 0.001 does not (Table 5).
+- **Our swap-and-refit:** not answered. It moves scales only, between representations of one model. Codes are never
+  moved or changed, there is no recovered checkpoint with different codes, no refit after installing, no reasoning test.
+- **Our on-policy question:** not addressed.
+- **Stated limits (section 7):** two models, INT3 g128 only, fixed calibration objectives, one seed (intervals cover
+  evaluation sampling only); the 196-site against 4-site comparison changes learning rate too.
+- **Use for us:** transplanting scale gains is not new, so do not present the swap operation itself as a contribution.
+  A within-layer group shuffle is a cheap possible control.
+
+### 6.2 SALTQ (arXiv 2612.24385v1). Closest on "which stored parameters", at 2 bits
+
+- **Setup:** supervised task fine-tuning (not teacher distillation) of Llama-2-7B and Qwen2.5-32B, INT2 g32. Trains
+  latent weights and scales in the 128 or 256 input columns per layer with the largest activation energy, and only
+  zero points elsewhere. Reference is an FP16 QLoRA model; floor is its GPTQ re-quantization.
+- **Measured, INT2 GSM8K, three seeds (Table 20), Llama-2-7B:** floor 21.00, scales only (PEQA) 52.74, zero-point
+  shifts through low-rank factors (QA-LoRA) 53.22, SALTQ 56.40, reference 57.42. Qwen2.5-32B: 61.51, 83.19, 83.32,
+  89.38, 92.04.
+- **Measured, placement (Llama-2-7B commonsense average, seed 0):** zero points only 72.69, adding 256 trainable
+  salient columns 74.85, random columns (128) add 0.38 over none (Figure 5, Table 14). Training all weights
+  (LR-QAT, EfficientQAT) is not clearly better (Table 5).
+- **So:** at 2 bits with frozen codes, training one group field alone already recovers much of the loss on these
+  tasks. SALTQ, which also regenerates codes in a few percent of weights, is a few GSM8K points higher; that is a
+  comparison between methods, not an ablation of codes.
+- **Our swap-and-refit:** not answered. Methods are compared by training each, not by swapping fields; salient codes
+  and salient scales are never separated.
+- **Our on-policy question:** not addressed.
+- **Stated limits:** weight-only task adaptation with high-precision activations; frozen dense codes may limit INT2
+  accuracy; initialization depends on task-balanced calibration data.
+- **Use for us:** zero points are a third candidate field. In OnQ's 1.7B pair they do not change (our S0), so they
+  cannot explain that pair's gap, but it does not follow that training them would not help our arms. Their gradient
+  form suggests continuous zero points (our inference), while our format stores 2-bit ones.
+
+### 6.3 ConciseQuant (arXiv 2612.24291v1)
+
+- **Measured:** Qwen3.5-9B, W4A4, MATH-500, offline. A learned rotation plus one re-quantized projection raises
+  strict accuracy from 48.2 to 56.4; 78% of the net gain is traces that now finish. The second step changes
+  9,061,187 of 50,331,648 codes in that one projection.
+- **2-3 bit parameters, our two questions:** nothing. No recovery training and no split of codes against scales.
+- **Stated limits (section 6):** one model, W4A4, one benchmark, one token budget, one sampling seed, start of step
+  two chosen from the step-one sweep; no random-direction or symmetric-loss controls.
+
+### 6.4 Think-Budget (arXiv 2612.12635v1)
+
+- **Measured:** W4A4 Qwen3.6-27B and DeepSeek-V4-Flash. Forcing the end-of-thinking token at a budget, plus a
+  no-recheck prompt, shortens thinking by 24-43% with equal or better accuracy. Speedups are estimated from token
+  counts, not timed.
+- **Stored parameters, our two questions:** nothing; no weight or quantization parameter is changed.
+- **Stated limits:** no limitations section. It notes greedy decoding is not reproducible on their stack and that the
+  no-recheck prompt alone still leaves truncations; adaptive triggers are future work.
+
+### 6.5 FisherQuant (arXiv 2612.33476v1)
+
+- **Measured:** 3-bit affine group-32, Qwen3-8B and Qwen3.5-35B-A3B, AIME, no training. Choosing block scales by a
+  trajectory-Fisher weighting instead of plain squared error, on the same grid, moves Pass@1 from 34.17 to 62.29 (8B)
+  and 65.42 to 80.42 (35B) (Table 1). Restoring about 4% of weights to BF16 helps far more in the always-active dense
+  modules than in routed experts (82.08 against 25.83, Table 3). A teacher-forced end-of-thinking probe does not
+  predict free-generation closure (Table D.1).
+- **So:** at 3 bits, the choice of scales (with the codes that follow from them) matters a lot before any recovery.
+  Codes and scales change together, so it does not say which of the two carries it.
+- **Our swap-and-refit:** not answered; its interventions are over which modules, not which field.
+- **Our on-policy question:** not addressed.
+- **Stated limits (section 8):** linear weights and dynamic activations only; HiFloat4 is fake-quantized; the MoE model
+  is tested on 3-bit weight-only; the block-wise diagonal proxy trails sequential GPTQ on dense 8B.
