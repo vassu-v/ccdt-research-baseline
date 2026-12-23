@@ -44,20 +44,19 @@ followed. Full catalog with sources and licenses: `SKILLS_CATALOG.md`.
 
 | Step | Skill |
 | --- | --- |
-| Search boundary, citing only opened sources | literature-review, paper-lookup, citation-verification |
-| Generating and ranking ideas | research-ideation, hypothesis-generation |
-| Is it new? | novelty-prior-art-check |
-| Designing runs, seeds, power | experimental-design, statistical-power, scientific-critical-thinking |
-| Quantization tooling | llm-compression (use `gptqmodel`, not the stale `auto-gptq`) |
-| Evals | evaluating-llms-harness |
-| RL baselines | llm-rl-frameworks, fine-tuning-with-trl |
-| Logging | experiment-tracking |
-| Writing | ml-paper-writing, reproducibility-statement |
-| Long autonomous loops | autoresearch |
-| Reading PDFs | anthropic-pdf |
+| Setting the goal and success criteria | openai-define-goal |
+| Landscape survey | lit-survey, hf-papers, anthropic-pdf |
+| Is it new? | novelty-check |
+| Designing runs, seeds, power, kill rules | experiment-design |
+| Quantization runs | quant-eval-gate, nvidia-modelopt-quant-recipe-search, hf-mem |
+| RL baselines (GRPO) | hf-trl-training |
+| Data and models | hf-datasets, hf-cli |
+| Notebooks for Kaggle | openai-jupyter-notebook |
+| Logging runs | hf-trackio |
+| Fixing the Kaggle workflow | openai-gh-fix-ci |
+| Long campaigns and subagents | research-loop |
 | Second-opinion review by another model | google-gemini-api-dev |
 | Making new project skills | anthropic-skill-creator |
-| Recovering low-bit models | knowledge-distillation, ml-training-recipes |
 
 ## Running experiments
 
