@@ -20,3 +20,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-A) | Queued the E1 smoke run on Kaggle through kaggle/queue/request.json | queued; result not yet known | kaggle/topic-a-e1-smoke.json
 2026-12-23 | Claude (topic-A) | Queued E1 smoke run (Actions run 51306069861) | failed at Check setup: KAGGLE_USERNAME variable empty; nothing sent to Kaggle | .github/workflows/kaggle.yml
 2026-12-23 | Claude (topic-A) | Requeued E1 smoke run (Actions run 51308699491) | kernel version 1 pushed to Kaggle; result not yet known | kaggle/topic-a-e1-smoke.json
+2026-12-23 | Claude (topic-A) | E1 smoke run on Kaggle; workflow push, status, output | workflow works end to end; kernel ERROR: no internet, model download failed; no results | results/qr-topic-a-e1-smoke/

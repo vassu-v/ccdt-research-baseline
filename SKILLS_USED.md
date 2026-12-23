@@ -72,3 +72,7 @@ See `docs/scouting/` and the earlier Doc; same skills, broader fields.
 - **experiment-design**: null distribution over quantizer seeds, damage-matched controls, injected positive control, joint rule for two primaries; tighten/loosen kept separate and loosenings left to the owner.
 - **research-loop**: two independent subagent reviewers (code, design), claims checked before changes, both reports in `topic/review/`.
 - Best practices: all changes made before any function-level result; data already seen is stated in the amendment.
+
+### 2026-12-23: first Kaggle runs
+- **openai-gh-fix-ci**: read the Actions job log and the Kaggle kernel log to find each failure (empty variable, then no internet) before changing anything.
+- **research-loop**: queued push, status and output through git; each outcome recorded in the run log.
