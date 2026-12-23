@@ -64,7 +64,9 @@ assert rec(E.gptq_quantize_weight(W, H, 3, 128)) < rec(E.rtn_int(W, 3, 128)[0]),
 c = dict(parent_id=out + "/parent", child_id=out + "/child", group_size=16, calib_n=8, calib_len=64,
          n_traces=6, max_new_tokens=40, gen_batch_size=4, topk=32, lm_head_chunk=16, bootstrap=200,
          out_dir=out + "/run", dtype="float32",
-         tf_variants=("rtn_w8", "rtn_w3", "gptq_w3", "noise_w3", "dither_w3", "mxfp4", "nvfp4"), noise_seeds=(0, 1))
+         tf_variants=("rtn_w8", "rtn_w3", "gptq_w3", "noise_w3", "dither_w3", "mxfp4", "nvfp4",
+                      "gptqd_w3", "rtn_w3_inj", "gptq_w3_inj", "fp2"), noise_seeds=(0, 1), dither_seeds=(0, 1, 2),
+         gptqd_seeds=(0, 1))
 os.makedirs(out + "/run", exist_ok=True)
 json.dump(c, open(out + "/cfg.json", "w"))
 E.main(["--config", out + "/cfg.json"])
@@ -75,5 +77,17 @@ edges = E.entropy_deciles(R), np.linspace(-1e9, 1e9, 11)
 for Q, want_S, want_rho in ((P, 0.0, 1.0), (R, 1.0, 0.0)):
     a = E.variant_summary(R, P, Q, P, 50, *edges)["all"]
     assert abs(a["S"][0] - want_S) < 1e-3 and abs(a["rho"][0] - want_rho) < 1e-3, a
+# --- amendment A3 ------------------------------------------------------------------------------
+fs = json.load(open(out + "/run/function_summary.json"))
+ro, sm = fs["readout"], fs["summary"]
+assert abs(sm["fp2"]["all"]["S"][0] - 1) < 1e-3 and abs(sm["fp2"]["all"]["rho"][0]) < 1e-3, sm["fp2"]["all"]
+for name in ("rtn_w3", "gptq_w3"):
+    r = ro[name]
+    assert r["null_band"]["K"] >= 2 and r["S_injected"] is not None and r["damage_ratio_parent_kl"] > 0, r
+assert sm["gptqd_w3_s0"]["all"]["S"] != sm["gptqd_w3_s1"]["all"]["S"], "GPTQ dither seeds are identical"
+# with no dither, the GPTQ path is unchanged; with dither it transmits a delta on average
+gd = lambda A, s: E.gptq_quantize_weight(A, H, 3, 128, dither_gen=torch.Generator().manual_seed(s))
+t = sum(float(((gd(W + d, k) - gd(W, k)) * d).sum()) for k in range(3)) / 3 / float((d * d).sum())
+print("dithered GPTQ transmits", round(t, 3), "of a small delta")
 E.main(["--config", out + "/cfg.json"])        # second call must resume, not recompute
 print("ALL CHECKS PASSED (toy data in", out + ")")

@@ -106,7 +106,7 @@ Primary condition: GPTQ-W3 and RTN-W3 on P1 (W4 reported but expected to be mild
 ### 1.6 Runtime (T4 16 GB, estimates, not measured)
 Trace generation 64 x ~3k tokens with HF `generate` (batch 8): 15-30 min. Each teacher-forced
 pass over ~200k tokens: 1-3 min. GPTQ for a 1.5B model with 64 x 1,024 calibration tokens:
-5-10 min per variant (4 GPTQ variants plus 2 extra seeds). Weight-level part: 10-20 min on CPU.
+5-10 min per variant (4 GPTQ variants plus 2 extra seeds; A3 raises this, see below). Weight-level part: 10-20 min on CPU.
 **Total ≈ 2-4 h per pair** (amendments add four variants per model), so P1 + P4 + C1 fit in one 9 h Kaggle session if traces are reused.
 Disk: ~1 GB of per-token stats per pair.
 
@@ -137,9 +137,35 @@ toy tokenizer, 16 traces, CPU). These are pipeline checks, not results about any
   to one value. If T for RTN is clearly below T for dither, mostly at small |W_P|/s, that mechanism applies to
   this RL delta. It changes no kill/go rule.
 
+- **A3 runtime (estimate, not measured):** about 19 GPTQ runs and 38 extra forward passes, roughly 4-6 T4-hours
+  and about 9 GB of records for P1.
 - **GPTQ check (section 4) done on synthetic layers:** against `gptqmodel` 7.15.0 (symmetric off, group 128,
   damp 0.01, act-order and act-group-aware off), four cases (w4, w3, w3 at 1536x1536, w2): reconstruction-error
   ratio 1.0000 in all, at least 99.9% of weights identical. Not checked on the real model's activations.
+
+- **A3, GO and PIVOT are stricter** (2026-12-23, after the code review and design review in `topic/review/`;
+  before any function-level result on a real model; the P1 weight-level numbers had been seen and no threshold
+  comes from them). Every item only adds a condition. The evidence is algebra and toy pairs, not the 1.5B models.
+  - T1 null band. RTN-W3 is compared with `dither_w3` (19 seeds), GPTQ-W3 with GPTQ with subtractive dither
+    (`gptqd_w3`, 5 seeds). Band: mean +/- t(0.975, K-1) sd sqrt(1 + 1/K) of the seeds' S. GO needs S below it.
+  - T2 damage match. Mean KL(FP parent || quantized parent) of the primary over that of its null must be within
+    0.8 to 1.25 (a judgement call); otherwise neither GO nor PIVOT. Rescale the null's dither (`null_scale`) and rerun.
+  - T3 positive control. The child with 25% of its update removed (`*_inj`) is scored like the primary. PIVOT
+    needs it to fall below the null band.
+  - T4. GO also needs S / mean(S_null) <= 0.8.
+  - T5. GO needs one primary to meet every condition and the other's S not above its null mean. Replication means
+    every condition on P4 or P2 with unchanged settings. A null with mean S < 0.5 is saturated: no verdict. The
+    N = 128 run is made once and is final.
+  - T6 sanity. A second FP pass of both models gives |S - 1| <= 0.001 and |rho| <= 0.001; fp16 keeps the RL
+    delta (cosine >= 0.99). The KL(RL||RL) gate of 1.5 is covered by this.
+  - The old noise and dither conditions stay. `gptq_seeds` is (0, 1, 2), as 1.4 says. `top_k` = 0. pi_H uses the
+    calibration activations (WikiText), not RL traces as 1.3 says.
+  - Correction to section 0: pure noise does not predict S = 1 and rho = 0. It predicts S < 1 and rho > 0
+    (S = 1 - rho - parent drift). Read every comparison against the null, not against 1 or 0.
+- **Proposed loosenings, NOT adopted; the owner decides before the full run** (`topic/review/e1-design-review.md`):
+  L1 define PIVOT as "both primaries inside the null band, damage matched, positive control below the band" (as
+  written PIVOT can almost never fire); L2 drop the flip-to-parent condition from GO, only with T1 and T2; L3 for
+  GPTQ-W3 compare only with the dithered-GPTQ null. This replaces the open question above.
 
 ## 2. E2: generation on MATH-500 / AIME (24 GB GPU, vLLM)
 

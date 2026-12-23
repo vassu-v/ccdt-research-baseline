@@ -15,10 +15,16 @@ Updated 2026-12-23.
 - No logit-space or accuracy results on real models yet (needs a GPU).
 
 ## In progress
-- E1 code review and design red-team (stopped by a usage limit, now resumed).
+- Re-run of the P1 weight analysis (fixes the columns on which weights changed code; retention unchanged).
+
+## Changed after review (before any model-output data)
+- Fixed: scoring now averages per trace as planned; a GPTQ seed was being dropped.
+- Go/no-go made stricter (A3): null band over random seeds, matched damage, a positive control.
+- Cost of the full E1 run is now an estimated 4-6 T4-hours (not measured), up from 2-4.
 
 ## Needs Shorya
 - Actions > kaggle > Run workflow: branch `topic-a-quant-undoes-rl`, action `push`,
   config `kaggle/topic-a-e1-smoke.json`. Then `status`, then `output`.
-- Decide the PIVOT rule question (`topic/EXPERIMENTS.md` 1.7) before the full run.
+- Before the full run, decide three proposed loosenings (`topic/EXPERIMENTS.md` 1.7). Most important, L1:
+  as written the "it is just noise" verdict can almost never fire.
 - Before E2: decide the cost question (`topic/TASKS.md` T10).

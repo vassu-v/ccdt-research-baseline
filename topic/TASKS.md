@@ -15,7 +15,8 @@
 - [ ] T10 Owner decision: E2 cost. Estimated (not measured) 76 T4-hours for seven core variants on one pair;
       a first stage (rl, p, gptq_w3, noise_w3 on MATH-500) is about 28, near the shared ~30 h week.
 - [x] T7 Open 2611.38614 (dither lemma): the lemma is prior work; its near-zero failure mode added to E1 (A2)
-- [ ] T8 Owner decision: the PIVOT rule (EXPERIMENTS.md 1.7, last point)
+- [ ] T8 Owner decision before T6b: loosenings L1 (PIVOT), L2 (flip condition), L3 (GPTQ controls), EXPERIMENTS.md 1.7
+- [x] T11 Code review and design review of E1; bugs fixed, stricter rules A3 adopted (toy-tested only)
 
 Status 2026-12-23: E1 is ready to run on a free Kaggle T4 (estimate 2-4 h per pair). Nothing has been run on the
 real models or on Kaggle. Waiting on the owner for T6a.

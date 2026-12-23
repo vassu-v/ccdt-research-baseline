@@ -57,10 +57,15 @@ class E1Config:
     # Quantization
     group_size: int = 128
     weight_quantizers: Tuple[str, ...] = ("int8", "int4", "int3", "int2", "mxfp4", "nvfp4")
-    tf_variants: Tuple[str, ...] = ("rtn_w4", "rtn_w3", "gptq_w4", "gptq_w3", "noise_w4", "noise_w3", "rtn_w8", "dither_w3")
+    tf_variants: Tuple[str, ...] = ("rtn_w4", "rtn_w3", "gptq_w4", "gptq_w3", "noise_w4", "noise_w3", "rtn_w8", "dither_w3",
+                                    "gptqd_w3", "rtn_w3_inj", "gptq_w3_inj", "fp2")
     noise_seeds: Tuple[int, ...] = (0, 1, 2)
     gptq_seeds: Tuple[int, ...] = (0,)          # extra calibration draws, e.g. (0, 1, 2) for W3
     gptq_damp: float = 0.01
+    dither_seeds: Tuple[int, ...] = tuple(range(19))   # A3 null band for RTN
+    gptqd_seeds: Tuple[int, ...] = tuple(range(5))     # A3 null band for GPTQ (dithered GPTQ)
+    inject_keep: float = 0.75                          # A3 positive control: share of the RL update kept
+    null_scale: Dict[str, float] = field(default_factory=dict)   # A3 T2: dither amplitude, e.g. {"gptq_w3": 1.2}
     code_hash: str = field(default_factory=lambda: hashlib.sha1(open(__file__, "rb").read()).hexdigest()[:12])
 
     # Calibration (generic text by default; set calib_source="traces" for RL-trace calibration)
@@ -152,7 +157,7 @@ def noise_matched(W: torch.Tensor, bits: int, group: int = 128, generator=None):
     return Wf + u * step
 
 
-def dither_rtn(W: torch.Tensor, bits: int, group: int = 128, generator=None):
+def dither_rtn(W: torch.Tensor, bits: int, group: int = 128, generator=None, amp: float = 1.0):
     """Control: RTN on a randomly offset grid, Q(w) = s * (round(w/s + u) - u), u ~ U(-1/2, 1/2).
 
     Unbiased, same error variance as RTN (s^2/12), and the same flip statistics between parent and
@@ -160,6 +165,7 @@ def dither_rtn(W: torch.Tensor, bits: int, group: int = 128, generator=None):
     probability about |d|/s. This is the dither null of FINDINGS.md made explicit."""
     Wf = W.float()
     _, _, step = rtn_int(Wf, bits, group)
+    step = step * amp
     u = torch.rand(Wf.shape, generator=generator, device="cpu").to(Wf.device) - 0.5
     return (torch.round(Wf / step + u) - u) * step
 
@@ -241,7 +247,7 @@ def quantize_weight(W: torch.Tensor, name: str, group: int = 128):
 
 @torch.no_grad()
 def gptq_quantize_weight(W: torch.Tensor, H: torch.Tensor, bits: int, group: int = 128,
-                         damp: float = 0.01) -> torch.Tensor:
+                         damp: float = 0.01, dither_gen=None, amp: float = 1.0) -> torch.Tensor:
     """Minimal GPTQ (Frantar et al.) for one linear layer, block size = group size.
 
     W: [out, in] weight; H: [in, in] (weighted) sum of x x^T over calibration tokens.
@@ -270,7 +276,13 @@ def gptq_quantize_weight(W: torch.Tensor, H: torch.Tensor, bits: int, group: int
         for i in range(i2 - i1):
             w = W1[:, i]
             d = Hinv1[i, i]
-            q = (torch.clamp(torch.round(w / scale) + zero, 0, qmax) - zero) * scale
+            if dither_gen is None:
+                q = (torch.clamp(torch.round(w / scale) + zero, 0, qmax) - zero) * scale
+            else:                                      # subtractive dither (A3 null), same u per seed
+                u = torch.rand(w.shape, generator=dither_gen, device="cpu").to(w.device) - 0.5
+                st = scale * amp
+                q = (torch.round(w / st + u) - u) * st
+                q = torch.maximum(torch.minimum(q, (qmax - zero) * scale + st), -zero * scale - st)
             Q1[:, i] = q
             err = (w - q) / d
             W1[:, i:] -= err.unsqueeze(1) @ Hinv1[i, i:].unsqueeze(0)
@@ -326,7 +338,7 @@ def check_resume(cfg: "E1Config") -> None:
     new = json.loads(json.dumps(asdict(cfg)))
     # seeds are part of each record's file name, so more can be added on resume
     skip = {"out_dir", "bootstrap", "gen_batch_size", "lm_head_chunk", "dtype", "tf_variants",
-            "noise_seeds", "gptq_seeds"}
+            "noise_seeds", "gptq_seeds", "dither_seeds", "gptqd_seeds", "null_scale"}
     diff = sorted(k for k in new if k not in skip and k in old and old[k] != new[k])
     if diff:
         raise RuntimeError(f"{path} was written with different settings for {diff}; use a new out_dir")
@@ -622,7 +634,8 @@ def restore_weights(model, saved: Dict[str, torch.Tensor]) -> None:
 
 
 @torch.no_grad()
-def apply_rtn(model, saved: Dict[str, torch.Tensor], kind: str, bits: int, group: int, seed: int = 0) -> None:
+def apply_rtn(model, saved: Dict[str, torch.Tensor], kind: str, bits: int, group: int, seed: int = 0,
+              amp: float = 1.0) -> None:
     """kind = 'rtn', 'noise' (noise-matched control) or 'dither' (random-offset RTN control)."""
     gen = torch.Generator(device="cpu").manual_seed(seed)
     for n, m in block_linears(model).items():
@@ -632,7 +645,7 @@ def apply_rtn(model, saved: Dict[str, torch.Tensor], kind: str, bits: int, group
         elif kind == "noise":
             Wq = noise_matched(W, bits, group, gen)
         elif kind == "dither":
-            Wq = dither_rtn(W, bits, group, gen)
+            Wq = dither_rtn(W, bits, group, gen, amp)
         else:
             raise ValueError(kind)
         m.weight.copy_(Wq.to(m.weight.dtype))
@@ -653,7 +666,7 @@ class _StopForward(Exception):
 def gptq_quantize_model(model, calib: List[torch.Tensor], bits: int, group: int = 128,
                         damp: float = 0.01, token_weights: Optional[List[torch.Tensor]] = None,
                         parent_weights: Optional[Dict[str, torch.Tensor]] = None,
-                        log: bool = True) -> List[Dict]:
+                        log: bool = True, dither_seed: Optional[int] = None, amp: float = 1.0) -> List[Dict]:
     """Sequential (block-by-block) GPTQ on a loaded HF decoder model, in place.
 
     Block inputs are produced by the already-quantized earlier blocks, as in the original GPTQ.
@@ -690,6 +703,7 @@ def gptq_quantize_model(model, calib: List[torch.Tensor], bits: int, group: int 
     inps = store["inps"]
     stats, t0 = [], time.time()
     lin_all = block_linears(model)
+    dgen = None if dither_seed is None else torch.Generator(device="cpu").manual_seed(10000 + dither_seed)
 
     for li, layer in enumerate(layers):
         lins = {n: m for n, m in lin_all.items() if n.startswith(f"model.layers.{li}.")}
@@ -714,7 +728,7 @@ def gptq_quantize_model(model, calib: List[torch.Tensor], bits: int, group: int 
 
         for n, m in lins.items():
             W = m.weight.detach().float()
-            Q = gptq_quantize_weight(W, Hs[n], bits, group, damp)
+            Q = gptq_quantize_weight(W, Hs[n], bits, group, damp, dgen, amp)
             H_ = Hs[n]
             hdot = lambda A, B_: (A @ H_ * B_).sum()          # tr(A H B^T) without an out x out matrix
             row = {"name": n, "layer": li, "bits": bits,
@@ -937,9 +951,33 @@ def _stats_from_sums(a: Dict[str, np.ndarray], B: int) -> Dict:
     return r
 
 
+def parent_kl(Pm: Dict, QP: Dict) -> float:
+    """Mean over traces of the per-token KL(FP parent || quantized parent) on the K+1 bins (A3 damage match)."""
+    out = []
+    for i in range(len(Pm["lpk"])):
+        lP, lq = _logp(Pm, i), _logp(QP, i)
+        p = lP.exp()
+        p = p / p.sum(-1, keepdim=True)
+        out.append(float((p * (lP - lq)).sum(-1).mean()))
+    return float(np.mean(out))
+
+
+def fp16_delta_cosine(cfg: E1Config) -> float:
+    """cos(fp16(W_RL) - fp16(W_P), W_RL - W_P) over the block linears (A3 sanity)."""
+    ip = tensor_index(snapshot(cfg.parent_id, cfg.parent_revision))
+    ic = tensor_index(snapshot(cfg.child_id, cfg.child_revision))
+    ab = aa = bb = 0.0
+    for k in ic:
+        if LINEAR_RE.match(k) and k in ip:
+            Wp, Wr = load_tensor(ip[k], k).float(), load_tensor(ic[k], k).float()
+            a, b = (Wr.half().float() - Wp.half().float()).double(), (Wr - Wp).double()
+            ab, aa, bb = ab + float((a * b).sum()), aa + float((a * a).sum()), bb + float((b * b).sum())
+    return ab / max((aa * bb) ** 0.5, 1e-30)
+
+
 def pool_seeds(summ: Dict[str, Dict], name: str, B: int) -> Optional[Dict]:
     """Average the per-trace sums of `name`_s0, `name`_s1, ... into one summary."""
-    seeds = [v for k, v in summ.items() if re.fullmatch(re.escape(name) + r"_s\d+", k)]
+    seeds = [v for k, v in summ.items() if re.fullmatch(re.escape(name) + r"(_x[\d.]+)?_s\d+", k)]
     if not seeds:
         return None
     if name in summ:        # GPTQ seed 0 is saved under the bare name
@@ -968,13 +1006,67 @@ def paired_vs_control(sumA: Dict, sumC: Dict, key: str, B: int) -> Tuple[float, 
     raise ValueError(key)
 
 
-def sanity_gate(summ: Dict[str, Dict]) -> Dict:
-    """EXPERIMENTS.md 1.5: INT8 RTN must give S >= 0.95 and |rho| <= 0.02."""
-    if "rtn_w8" not in summ:
-        return {"ok": False, "reason": "rtn_w8 was not run, so the gate cannot be checked"}
-    a = summ["rtn_w8"]["all"]
+def sanity_gate(summ: Dict[str, Dict], delta_cos: Optional[float] = None) -> Dict:
+    """EXPERIMENTS.md 1.5 and A3 (T6): INT8 S >= 0.95 and |rho| <= 0.02; a second FP pass of both models
+    gives S = 1 and rho = 0 within 0.001; fp16 keeps the RL delta direction (cosine >= 0.99)."""
+    missing = [v for v in ("rtn_w8", "fp2") if v not in summ]
+    if missing:
+        return {"ok": False, "reason": f"{missing} not run, so the gate cannot be checked"}
+    a, f = summ["rtn_w8"]["all"], summ["fp2"]["all"]
     S, rho = a.get("S", (np.nan,))[0], a["rho"][0]
-    return {"ok": bool(S >= 0.95 and abs(rho) <= 0.02), "S_int8": S, "rho_int8": rho}
+    fS, frho = f.get("S", (np.nan,))[0], f["rho"][0]
+    ok = S >= 0.95 and abs(rho) <= 0.02 and abs(fS - 1) <= 0.001 and abs(frho) <= 0.001
+    if delta_cos is not None:
+        ok = ok and delta_cos >= 0.99
+    return {"ok": bool(ok), "S_int8": S, "rho_int8": rho, "S_fp2": fS, "rho_fp2": frho, "fp16_delta_cos": delta_cos}
+
+
+NULL_FOR = {"rtn_w3": "dither_w3", "gptq_w3": "gptqd_w3", "rtn_w4": "dither_w4", "gptq_w4": "gptqd_w4"}
+
+
+# two-sided 95% Student t critical values for 1..30 degrees of freedom (avoids a scipy dependency)
+T975 = (12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145,
+        2.131, 2.120, 2.110, 2.101, 2.093, 2.086, 2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048,
+        2.045, 2.042)
+
+
+def null_band(summ: Dict[str, Dict], name: str) -> Optional[Dict]:
+    """A3 (T1): 95% prediction band of S for one more draw from the null, from its K seeds."""
+    S = [d["all"]["S"][0] for k, d in summ.items()
+         if re.fullmatch(re.escape(name) + r"(_x[\d.]+)?_s\d+", k) and "S" in d["all"]]
+    if len(S) < 2:
+        return None
+    mean, sd, K = float(np.mean(S)), float(np.std(S, ddof=1)), len(S)
+    half = T975[min(K - 1, 30) - 1] * sd * (1 + 1 / K) ** 0.5
+    return {"K": K, "mean": mean, "sd": sd, "low": mean - half, "high": mean + half, "seeds": S}
+
+
+def apply_a3(summ: Dict[str, Dict], out: Dict, primary: str, go: bool, pivot: bool) -> Tuple[bool, bool]:
+    """Amendment A3: conditions that are only ever added to GO and PIVOT."""
+    null = NULL_FOR.get(primary)
+    band = null_band(summ, null) if null else None
+    out["null"], out["null_band"] = null, band
+    if band is None or null not in summ:
+        out["a3"] = "no null band: neither GO nor PIVOT can be read"
+        return False, False
+    A = summ[primary]["all"]
+    S = A.get("S", (np.nan,))[0]
+    kl_p, kl_n = A.get("parent_kl"), summ[null]["all"].get("parent_kl")
+    ratio = kl_p / kl_n if kl_p is not None and kl_n and kl_n > 0 else np.nan
+    out["damage_ratio_parent_kl"] = ratio
+    out["matched"] = bool(0.8 <= ratio <= 1.25)                                   # T2
+    if not out["matched"] and ratio > 0:
+        out["suggested_null_scale_factor"] = float(ratio ** 0.5)
+    out["saturated"] = bool(band["mean"] < 0.5)                                   # T5
+    out["S_over_null"] = S / band["mean"] if band["mean"] > 0 else np.nan
+    inj = summ.get(primary + "_inj", {}).get("all", {}).get("S")
+    out["S_injected"] = inj
+    detects = inj is not None and inj[0] < band["low"]                            # T3
+    out["positive_control_below_band"] = bool(detects)
+    readable = out["matched"] and not out["saturated"]
+    go = go and readable and S < band["low"] and out["S_over_null"] <= 0.8         # T1, T4
+    pivot = pivot and readable and detects
+    return bool(go), bool(pivot)
 
 
 def kill_go_readout(summ: Dict[str, Dict], primary: str = "gptq_w3", control: str = "noise_w3", B: int = 10000,
@@ -1005,19 +1097,33 @@ def kill_go_readout(summ: Dict[str, Dict], primary: str = "gptq_w3", control: st
     else:
         go = False
     pivot = (S[1] <= 1.0 <= S[2] if not np.isnan(S[0]) else False) and abs(d_rho[0]) <= 0.03
+    go, pivot = apply_a3(summ, out, primary, bool(go), bool(pivot))
     out["decision"] = "GO (H-erase)" if go else ("PIVOT (H-noise)" if pivot else "AMBIGUOUS: raise N / add a pair")
     return out
 
 
-def full_readout(summ: Dict[str, Dict], B: int) -> Dict:
-    """Sanity gate plus both pre-registered primaries (GPTQ-W3 and RTN-W3), and the dither control."""
-    out = {"sanity": sanity_gate(summ)}
-    for primary in ("gptq_w3", "rtn_w3"):
+def full_readout(summ: Dict[str, Dict], B: int, delta_cos: Optional[float] = None) -> Dict:
+    """Sanity gate, both pre-registered primaries (GPTQ-W3 and RTN-W3) and the joint rule of A3 (T5)."""
+    out = {"sanity": sanity_gate(summ, delta_cos)}
+    names = ("gptq_w3", "rtn_w3")
+    for primary in names:
         if primary not in summ or "noise_w3" not in summ:
             continue
         out[primary] = kill_go_readout(summ, primary, "noise_w3", B)
         if not out["sanity"]["ok"]:
             out[primary]["decision"] = "STOP: sanity gate failed, debug before reading anything"
+    res = [out[p] for p in names if p in out]
+    if not out["sanity"]["ok"]:
+        out["decision"] = "STOP"
+    elif len(res) == 2:
+        # GO: one primary meets every condition and the other's S is not above its null mean
+        go = any(a["decision"].startswith("GO") and b.get("null_band") and b["S"][0] <= b["null_band"]["mean"]
+                 for a, b in (res, res[::-1]))
+        pivot = all(r["decision"].startswith("PIVOT") for r in res)
+        out["decision"] = "GO (H-erase), replicate on a second pair" if go else (
+            "PIVOT (H-noise)" if pivot else "AMBIGUOUS")
+    else:
+        out["decision"] = "AMBIGUOUS: both primaries are needed"
     return out
 
 
@@ -1075,17 +1181,28 @@ def plot_function_summary(summ: Dict[str, Dict], path: str) -> None:
 # ----------------------------------------------------------------------------------------------
 # 8. End-to-end driver (used by the notebook and the CLI)
 # ----------------------------------------------------------------------------------------------
+def variant_base(name: str) -> str:
+    """'rtn_w3_inj' -> 'rtn_w3': the variant whose parent record an injected control shares."""
+    return name[: -len("_inj")] if name.endswith("_inj") else name
+
+
 def variant_plan(cfg: E1Config) -> List[Tuple[str, str, int, int]]:
-    """List of (variant name, kind, bits, seed). kind in rtn | noise | dither | gptq | mxfp4 | nvfp4."""
+    """List of (variant name, kind, bits, seed).
+
+    kind in rtn | noise | dither | gptq | gptqd | rtn_inj | gptq_inj | fp2 | mxfp4 | nvfp4."""
     plan = []
     for v in cfg.tf_variants:
-        if v in ("mxfp4", "nvfp4"):
+        if v in ("mxfp4", "nvfp4", "fp2"):
             plan.append((v, v, 4, 0))
             continue
-        kind, b = v.split("_w")
-        bits = int(b)
-        if kind in ("noise", "dither"):
-            plan += [(f"{v}_s{s}", kind, bits, s) for s in cfg.noise_seeds]
+        m = re.fullmatch(r"(rtn|noise|dither|gptqd|gptq)_w(\d+)(_inj)?", v)
+        assert m, f"unknown variant {v}"
+        kind, bits = m.group(1) + (m.group(3) or ""), int(m.group(2))
+        if kind in ("noise", "dither", "gptqd"):
+            seeds = {"noise": cfg.noise_seeds, "dither": cfg.dither_seeds, "gptqd": cfg.gptqd_seeds}[kind]
+            scale = cfg.null_scale.get({"dither": f"rtn_w{bits}", "gptqd": f"gptq_w{bits}"}.get(kind, ""), 1.0)
+            tag = "" if scale == 1.0 else f"_x{scale:g}"     # a rescaled null gets its own records
+            plan += [(f"{v}{tag}_s{s}", kind, bits, s) for s in seeds]
         elif kind == "gptq":
             plan += [(v if s == 0 else f"{v}_s{s}", "gptq", bits, s) for s in cfg.gptq_seeds]
         else:
@@ -1106,6 +1223,8 @@ def run_function_level(cfg: E1Config, traces: List[Dict], which: str, ref_ids=No
     rows_path = os.path.join(cfg.out_dir, f"gptq_rows_{tag}.jsonl")
     gptq_rows = load_jsonl(rows_path) if os.path.exists(rows_path) else []
     plan = variant_plan(cfg)
+    if which == "parent":
+        plan = [p for p in plan if not p[0].endswith("_inj")]     # injected controls change the child only
     todo = [p for p in plan if not os.path.exists(os.path.join(rdir, f"{tag}@{p[0]}.pt"))]
     if os.path.exists(fp_path):
         if ref_ids is None:
@@ -1125,18 +1244,34 @@ def run_function_level(cfg: E1Config, traces: List[Dict], which: str, ref_ids=No
         del rec
     saved = snapshot_weights(model)
     calib_cache = {}
+    injected = None
     for name, kind, bits, seed in todo:
         t0 = time.time()
-        if kind in ("rtn", "noise", "dither"):
-            apply_rtn(model, saved, kind, bits, cfg.group_size, seed)
+        source = saved
+        if kind.endswith("_inj"):
+            assert parent_weights is not None, "injected controls need the parent weights"
+            if injected is None:      # W_P + keep * (W_RL - W_P)
+                injected = dict(saved)
+                for n in block_linears(model):
+                    Wp = parent_weights[n].to(saved[n].device, torch.float32)
+                    Wr = saved[n].to(torch.float32)
+                    injected[n] = (Wp + cfg.inject_keep * (Wr - Wp)).to(saved[n].dtype)
+            source = injected
+            restore_weights(model, injected)
+        scale = cfg.null_scale.get({"dither": f"rtn_w{bits}", "gptqd": f"gptq_w{bits}"}.get(kind, ""), 1.0)
+        base_kind = kind.replace("_inj", "")
+        if base_kind in ("rtn", "noise", "dither"):
+            apply_rtn(model, source, base_kind, bits, cfg.group_size, seed, scale)
         elif kind in ("mxfp4", "nvfp4"):
             apply_fp4(model, saved, kind)
-        elif kind == "gptq":
-            if seed not in calib_cache:
+        elif base_kind in ("gptq", "gptqd"):
+            cseed = seed if base_kind == "gptq" else 0     # the null varies the dither, not the calibration
+            if cseed not in calib_cache:
                 held = load_jsonl(cfg.calib_traces_path) if cfg.calib_source == "traces" else None
-                calib_cache[seed] = calibration_ids(tok, cfg, seed=seed, traces=held)
-            rows = gptq_quantize_model(model, calib_cache[seed], bits, cfg.group_size, cfg.gptq_damp,
-                                       parent_weights=parent_weights if tag == "RL" else None)
+                calib_cache[cseed] = calibration_ids(tok, cfg, seed=cseed, traces=held)
+            rows = gptq_quantize_model(model, calib_cache[cseed], bits, cfg.group_size, cfg.gptq_damp,
+                                       parent_weights=parent_weights if kind == "gptq" and tag == "RL" else None,
+                                       dither_seed=seed if base_kind == "gptqd" else None, amp=scale)
             for r in rows:
                 r.update(variant=name, model=tag)
             gptq_rows = [r for r in gptq_rows if r["variant"] != name] + rows
@@ -1146,7 +1281,7 @@ def run_function_level(cfg: E1Config, traces: List[Dict], which: str, ref_ids=No
         del rec
         restore_weights(model, saved)
         print(f"[{tag}] {name} recorded ({time.time() - t0:.0f}s)")
-    del model, saved
+    del model, saved, injected
     free_memory()
     return ref_ids, gptq_rows
 
@@ -1176,14 +1311,20 @@ def compute_all_metrics(cfg: E1Config) -> Dict[str, Dict]:
     summ = {}
     for name, kind, bits, seed in variant_plan(cfg):
         Q = load_record(os.path.join(rdir, f"RL@{name}.pt"))
-        qp_path = os.path.join(rdir, f"P@{name}.pt")      # same quantizer (and same noise seed) on the parent
+        qp_path = os.path.join(rdir, f"P@{variant_base(name)}.pt")   # same quantizer (and noise seed) on the parent
         QP = load_record(qp_path) if os.path.exists(qp_path) else None
         summ[name] = variant_summary(R, Pm, Q, QP, cfg.bootstrap, ent_edges, kl_edges)
+        if QP is not None and not name.endswith("_inj"):
+            summ[name]["all"]["parent_kl"] = parent_kl(Pm, QP)
         print(f"  metrics {name}: S={summ[name]['all'].get('S', (np.nan,))[0]:.3f} rho={summ[name]['all']['rho'][0]:.3f}")
         del Q, QP
     for v in cfg.tf_variants:
         pooled = pool_seeds(summ, v, cfg.bootstrap)
         if pooled:
+            kls = [d["all"]["parent_kl"] for k, d in summ.items()
+                   if re.fullmatch(re.escape(v) + r"(_x[\d.]+)?(_s\d+)?", k) and "parent_kl" in d.get("all", {})]
+            if kls:
+                pooled["all"]["parent_kl"] = float(np.mean(kls))
             summ[v] = pooled
     return summ
 
@@ -1223,7 +1364,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         save_jsonl(rows_c + rows_p, os.path.join(cfg.out_dir, "gptq_rows.jsonl"))
     if "metrics" in steps:
         summ = compute_all_metrics(cfg)
-        readout = full_readout(summ, cfg.bootstrap)
+        readout = full_readout(summ, cfg.bootstrap, fp16_delta_cosine(cfg))
         json.dump({"summary": strip_sums(summ), "readout": readout},
                   open(os.path.join(cfg.out_dir, "function_summary.json"), "w"), indent=2, default=float)
         plot_function_summary(summ, os.path.join(cfg.out_dir, "function_summary.png"))

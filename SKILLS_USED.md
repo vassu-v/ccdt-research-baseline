@@ -67,3 +67,8 @@ See `docs/scouting/` and the earlier Doc; same skills, broader fields.
 - **experiment-design**: read against the pre-registered prediction; permuted-delta and noise controls; bootstrap intervals over matrices, with their limit stated (one pair).
 - **quant-eval-gate**: INT8 row as sanity check (pi 1.000).
 - **research-loop**: pinned model revisions and code commit; results and ledger in git.
+
+### 2026-12-23: E1 reviews and amendment A3
+- **experiment-design**: null distribution over quantizer seeds, damage-matched controls, injected positive control, joint rule for two primaries; tighten/loosen kept separate and loosenings left to the owner.
+- **research-loop**: two independent subagent reviewers (code, design), claims checked before changes, both reports in `topic/review/`.
+- Best practices: all changes made before any function-level result; data already seen is stated in the amendment.
