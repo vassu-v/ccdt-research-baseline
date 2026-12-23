@@ -19,7 +19,7 @@ scripts. Each topic branch adds
 
 ```
 CLAUDE.md                 orchestration guide for agents (read first)
-.claude/skills/           18 skills from Anthropic, OpenAI, Google, Hugging Face, NVIDIA + 5 lean research skills
+.claude/skills/           18 skills: 13 from Anthropic, OpenAI, Google, Hugging Face, NVIDIA + 5 lean research skills
 docs/scouting/            Dec 2026 scouting reports that led to these topics
 docs/run-log.md           append-only log of every agent session and GPU run
 scripts/                  shared helpers (fake-quant, eval wrappers)
