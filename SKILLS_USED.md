@@ -1,7 +1,15 @@
 # Skills used (running log)
 
 One entry per work session: which skills, which methods inside them, and the
-best practices followed. Newest first.
+best practices followed. Newest first. Entries before 2026-12-23 11:00 IST used
+the full KalarisLabs skills, since replaced (see SKILLS_CATALOG.md).
+
+## 2026-12-23: Skill set rebuilt from company repos
+
+| Skill | Methods applied | Best practice followed |
+| --- | --- | --- |
+| anthropic-skill-creator | Frontmatter with a "use when / not for" description per skill; one job per skill | Short SKILL.md bodies so they load fast and trigger precisely |
+| (survey of official repos) | Cloned Anthropic, OpenAI, Google (2 repos), Hugging Face, NVIDIA and Microsoft skill repos; kept only research-relevant skills | Licences copied next to the skills, source commits recorded |
 
 ## 2026-12-23: Topic A and B landscape + gap check (two lead agents)
 

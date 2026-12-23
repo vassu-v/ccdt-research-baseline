@@ -1,3 +1,7 @@
-6ff0c7845bb77c7d05ac98c3cebe6fdb882770de Wed Dec 23 03:08:36 2026 +0530
+Source commits (cloned 2026-12-23):
 anthropics_skills 719bc4d770751e89b8937629f83a2f87bcdef070 Tue Dec 22 19:49:57 2026 +0000
 google-gemini_gemini-skills f4f25e3c8b55af599231b0a00f97dfd56d031cb2 Fri Dec 18 17:38:38 2026 +0100
+openai_skills 49f948faa9258a0c61caceaf225e179651397431 Tue Jun 23 19:36:12 2026 -0700
+huggingface_skills a36995947892afcd42e27f168c9d9962f54ff273 Thu Dec 17 13:46:03 2026 +0000
+NVIDIA_skills 6082b69f5fc93f713e7a5a59f6a54708e34bb82d Mon Dec 21 15:02:10 2026 -0800
+KalarisLabs/research-agent-skills 6ff0c7845bb77c7d05ac98c3cebe6fdb882770de (only as a source for the stripped skills)
