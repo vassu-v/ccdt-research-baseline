@@ -55,7 +55,7 @@ DATASETS = {  # name: (repo, revision, split)
 GROUPS = {"math500": ("math500",), "aime": ("aime24", "aime25")}
 
 # Priority order: the four variants needed for the primary comparison come first.
-CORE_VARIANTS = ("rl", "p", "rl_gptq_w3", "rl_noise_w3", "rl_rtn_w3", "rl_gptq_w4", "p_gptq_w3")
+CORE_VARIANTS = ("rl", "p", "rl_gptq_w3", "rl_noise_w3", "rl_rtn_w3", "rl_gptq_w4", "p_gptq_w3", "p_noise_w3")
 OPTIONAL_VARIANTS = ("rl_nvfp4", "rl_mxfp4", "rl_gptq_w2")
 
 MARKER_RE = re.compile(r"\b(wait|alternatively|hmm+)\b", re.IGNORECASE)
@@ -159,8 +159,9 @@ def load_problems(name: str, n: Optional[int], seed: int) -> List[Dict]:
 
 
 def build_batches(problems: List[Dict], k: int, batch_size: int) -> List[List[Tuple[Dict, int]]]:
-    jobs = [(p, s) for p in problems for s in range(k)]
-    return [jobs[i:i + batch_size] for i in range(0, len(jobs), batch_size)]
+    """One sample round after another: raising k later only appends batches."""
+    return [[(p, s) for p in problems[i:i + batch_size]] for s in range(k)
+            for i in range(0, len(problems), batch_size)]
 
 
 def batch_seed(seed: int, dataset: str, index: int) -> int:
@@ -258,10 +259,17 @@ def match_noise_amplitude(cfg: E2Config, tok, device, bits: int, cache: Dict) ->
     problems (none of them is evaluated; the RL child and its accuracy are not looked at). The amplitude is
     computed once, saved to noise_match_w<bits>.json and reused."""
     path = os.path.join(cfg.out_dir, f"noise_match_w{bits}.json")
+    made_for = dict(parent_id=cfg.parent_id, parent_revision=cfg.parent_revision, dtype=cfg.dtype, seed=cfg.seed,
+                    noise_seed=cfg.noise_seed, gptq_seed=cfg.gptq_seed, gptq_damp=cfg.gptq_damp,
+                    group_size=cfg.group_size, calib_n=cfg.calib_n, calib_len=cfg.calib_len, match_n=cfg.match_n)
     if os.path.exists(path):
-        return _load_json(path, {})
+        old = _load_json(path, {})
+        if old.get("made_for") != made_for:
+            raise RuntimeError(f"{path} was computed with other settings; use a new out_dir")
+        return old
     from datasets import load_dataset
-    ds = load_dataset("openai/gsm8k", "main", split="test")
+    ds = load_dataset("openai/gsm8k", "main", split="test",
+                      revision="740312add88f781978c0658806c59bc2815b9866")
     idx = list(range(len(ds)))
     random.Random(cfg.seed).shuffle(idx)
     problems = [dict(problem_id=int(i), problem=ds[i].get("question") or ds[i]["problem"], answer=str(ds[i]["answer"]))
@@ -290,7 +298,7 @@ def match_noise_amplitude(cfg: E2Config, tok, device, bits: int, cache: Dict) ->
     else:
         raise RuntimeError(f"could not match noise damage to GPTQ-W{bits}: (amplitude, ratio) tried {tried}")
     out = dict(amplitude=amp, ratio=ratio, kl_gptq_parent=target, bits=bits, tried=tried,
-               n_problems=len(problems), n_tokens=sum(t["n_gen"] for t in traces))
+               made_for=made_for, n_problems=len(problems), n_tokens=sum(t["n_gen"] for t in traces))
     atomic_write(path, json.dumps(out, indent=2))
     del model, saved
     E.free_memory()
@@ -322,7 +330,9 @@ def _load_json(path: str, default):
 
 
 def _check_meta(meta: Dict, run: Dict, path: str) -> None:
-    diff = sorted(k for k in run if k in meta.get("run", {}) and meta["run"][k] != run[k])
+    old = meta.get("run", {})
+    diff = sorted(k for k in run if k in old and old[k] != run[k]
+                  and not (k in ("k_math", "k_aime") and run[k] > old[k]))    # more samples may be added
     if diff:
         raise RuntimeError(f"{path} was written with different settings for {diff}; use a new out_dir")
 
@@ -639,6 +649,21 @@ def compare_group(data: Dict[str, Dict], variants: Sequence[str], B: int) -> Dic
                     - (_boots(pp["p_gptq_w3"][m], idx) - _boots(pp["p"][m], idx))
                 did[m] = _ci(est, boots)
             res["_rl_minus_p_damage_gptq_w3"] = did
+    # E2-A2: is GPTQ's excess over matched noise larger on the RL child than on its parent?
+    need = ("rl_gptq_w3", "rl_noise_w3", "p_gptq_w3", "p_noise_w3")
+    if all(x in data for x in need):
+        keys = sorted(set.intersection(*(set(data[x]) for x in need)))
+        if keys:
+            problems = sorted({k[:2] for k in keys})
+            idx = np.random.default_rng(0).integers(0, len(problems), size=(B, len(problems)))
+            pp = {x: _per_problem(data[x], keys, problems) for x in need}
+            spec = {}
+            for m in METRICS:
+                v = [pp[x][m] for x in need]
+                est = (_point(v[0]) - _point(v[1])) - (_point(v[2]) - _point(v[3]))
+                boots = (_boots(v[0], idx) - _boots(v[1], idx)) - (_boots(v[2], idx) - _boots(v[3], idx))
+                spec[m] = _ci(est, boots)
+            res["_rl_specific_gptq_w3"] = spec
     return res
 
 
@@ -668,9 +693,15 @@ def kill_go(math: Dict, pair: str) -> Dict:
     if g and n:
         rg, rn = g["acc"].get("reversion", {}), n["acc"].get("reversion", {})
         if "B" in rg and "B_minus_noise" in rg:
+            spec = math.get("_rl_specific_gptq_w3", {}).get("acc")
             verdict = paired_noise_verdict(rg["B_minus_noise"])
+            if verdict.startswith("specific"):
+                if spec is None:
+                    verdict = "undecided: p_gptq_w3 and p_noise_w3 are needed to call it RL-specific"
+                elif not spec[2] < 0:
+                    verdict = "not shown RL-specific: the parent's GPTQ-minus-noise gap is not clearly smaller"
             out["gptq_w3_accuracy_is_noise"] = {"B_gptq": rg["B"], "B_noise": rn["B"], "B_minus_noise": rg["B_minus_noise"],
-                                                "verdict": verdict, "fires": verdict == "noise"}
+                                                "rl_minus_p_gptq_vs_noise": spec, "verdict": verdict, "fires": verdict == "noise"}
         else:
             out["gptq_w3_accuracy_is_noise"] = "undefined: P and RL do not differ in accuracy (B has no denominator)"
         if pair == "P2":
@@ -732,6 +763,11 @@ def compute_metrics(out_dir: str, bootstrap: Optional[int] = None) -> Dict:
         if name in readout:
             readout[name]["complete"] = all(done.get(v, False) for v in used)
     needed = ["rl", "p", "rl_gptq_w3", "rl_noise_w3"]
+    noise = readout.get("gptq_w3_accuracy_is_noise")
+    if isinstance(noise, dict):
+        noise["complete"] = all(done.get(v, False) for v in needed)
+        if not noise["complete"]:                # partial runs hold the easiest problems first
+            noise.update(verdict="NOT FINAL: MATH-500 incomplete", fires=False)
     if run["smoke"]:
         readout["status"] = "SMOKE RUN: not results"
     elif not all(done.get(v) for v in needed):

@@ -35,3 +35,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-A) | Checked P4's exact zeros in the weight delta | consistent with bfloat16 rounding of a small update; P4 is a weak replication pair | topic/FINDINGS.md
 2026-12-23 | Claude (topic-A) | E2 amendment E2-A1 (damage-matched noise, paired three-way noise test), approved by Shorya, before any E2 data | toy test passes; advisor check pending; no GPU run | topic/EXPERIMENTS.md 2
 2026-12-23 | Claude (topic-A) | Reran P1 weight level on CPU with the per-bin pooling fix | pooled retention unchanged | results/e1-weights-local/P1_r1distill_to_deepscaler
+2026-12-23 | Claude (topic-A) | E2-A2: parent noise control and parent-vs-child requirement, round-wise sampling, no partial verdicts | toy test passes; no GPU run | topic/EXPERIMENTS.md 2

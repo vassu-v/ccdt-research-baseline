@@ -232,6 +232,17 @@ control damaged the model less than GPTQ, so GPTQ could look RL-specific only be
   and lies within ±0.25; otherwise *inconclusive*, add samples. P2 length: B_length > 0.3 and the CI of D above 0.
 - E2 runs `rl,p` first and goes on only if the parent-to-RL accuracy gap excludes 0.
 
+**E2-A2** (2026-12-23 ~18:25 UTC, before any E2 data; from the advisor's review of E2-A1,
+`review/advisor-2026-12-23-e2-a1.md`):
+- A flat extra GPTQ loss on parent and child would read as reversion. So `p_noise_w3` is added (core 8), and
+  *specific* also requires (RL_GPTQ - RL_noise) - (P_GPTQ - P_noise) on accuracy to have its 95% CI below 0.
+  The parent starts lower, so its room to lose differs; this is a stated limitation.
+- No accuracy verdict is printed while MATH-500 is incomplete.
+- Samples are generated one round at a time and k may only be raised. k is chosen after `rl,p` from the observed
+  parent-to-RL gap (with a small gap, "noise" is practically unreachable at k = 4: advisor's synthetic estimate).
+- GSM8K revision pinned; a cached noise amplitude is refused if its settings differ.
+- Kept as limitations: KL over the top 32 tokens plus tail, child damage not recorded, one noise draw.
+
 ## 3. E3: PAQ vs baselines (only after a GO or a PIVOT decision)
 
 - **Models:** P1 (1.5B) and P5 (Olmo-3 7B Think, QuantLRM's own setting) at W3 g128 (main) and W4

@@ -147,7 +147,7 @@ for v in ("rl", "p", "rl_rtn_w3"):
 # --- time budget, and refusing to mix settings --------------------------------------------------
 path3, run3 = write_cfg("run3", variants=["rl", "p"])
 info = G.run_generate(G.E2Config(**json.load(open(path3))), deadline=0.0)
-assert info == {"complete": False, "missing": 2 * (3 + 3 + 3)} and not glob.glob(run3 + "/*/*.gz"), info
+assert info == {"complete": False, "missing": 2 * (4 + 3 + 3)} and not glob.glob(run3 + "/*/*.gz"), info
 changed, _ = write_cfg("run", temperature=0.9)
 raises(lambda: G.main(["--config", changed, "--steps", "generate"]), "temperature")
 write_cfg("run")
@@ -174,7 +174,7 @@ p = np.where((rl == 4) & (rng.random(n) < 0.4), 0, rl)          # P is worse tha
 half = np.where(np.arange(n) % 2 == 0, p, rl)                   # half-way between the two
 len_rl, len_p = rng.integers(900, 1100, n), rng.integers(1900, 2100, n)
 correct = {"rl": rl, "p": p, "rl_gptq_w3": p, "rl_noise_w3": rl, "rl_rtn_w3": half, "rl_gptq_w4": rl,
-           "p_gptq_w3": p}
+           "p_gptq_w3": p, "p_noise_w3": p}
 lengths = {v: {"p": len_p, "p_gptq_w3": len_p, "rl_gptq_w3": len_p, "rl_rtn_w3": (len_rl + len_p) // 2}.get(v, len_rl).tolist()
            for v in correct}
 d = synthetic("syn", correct, lengths)
@@ -199,6 +199,14 @@ ro = res["readout"]
 assert ro["w4_has_nothing_to_fix"]["complete"] is True
 assert ro["status"].startswith("final") and ro["w4_has_nothing_to_fix"]["fires"] is True
 assert ro["gptq_w3_accuracy_is_noise"]["fires"] is False
+assert ro["gptq_w3_accuracy_is_noise"]["verdict"].startswith("specific"), ro["gptq_w3_accuracy_is_noise"]
+# a flat extra loss on parent and child alike is not RL-specific
+hit = np.zeros(n, bool)
+hit[np.where((rl == 4) & (p == 4))[0][::3]] = True               # both right before, both lose the same
+d = synthetic("syn_damage", dict(correct, rl_gptq_w3=np.where(hit, 0, rl), p_gptq_w3=np.where(hit, 0, p), p_noise_w3=p),
+              dict(lengths, rl_gptq_w3=lengths["rl"]))
+v = G.compute_metrics(d, 2000)["readout"]["gptq_w3_accuracy_is_noise"]["verdict"]
+assert v.startswith("not shown RL-specific"), v
 # a quantizer that behaves like the noise control reads as noise; no P-RL gap leaves B undefined
 d = synthetic("syn_noise", dict(correct, rl_gptq_w3=rl), dict(lengths, rl_gptq_w3=lengths["rl"]))
 assert G.compute_metrics(d, 2000)["readout"]["gptq_w3_accuracy_is_noise"]["fires"] is True
