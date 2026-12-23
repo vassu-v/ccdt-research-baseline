@@ -30,3 +30,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-A, subagent) | Drafted paper skeleton and related work; no results in it beyond P1 weight level | draft; open points: PIVOT rule has no rho condition, 2612.01177 v2 needs a re-read | topic/PAPER_SKELETON.md
 2026-12-23 | Claude (topic-A, subagent) | Re-read 2612.01177 v2 (KL weighting now only an exploratory control); opened GPTQ and AWQ; Schuchman, Gray-Stockham, Kim et al. still not opened | skeleton and landscape updated; E3 list unchanged | topic/FINDINGS.md (correction section)
 2026-12-23 | Claude (topic-A) | Coded report-only trace-calibrated GPTQ arm (A6) and its add-on config, while full E1 runs | toy tests pass; not queued | topic/EXPERIMENTS.md 1.7
+2026-12-23 | Claude (topic-A) | Tested the A6 add-on resume against the running code on toy models; added the main E1 figure to the report script | earlier variants and verdict identical after add-on | scripts/e1_report.py

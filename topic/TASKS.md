@@ -23,4 +23,6 @@
 
 Status 2026-12-23: E1 is ready to run on a free Kaggle T4 (estimate 2-4 h per pair). Nothing has been run on the
 real models or on Kaggle. Waiting on the owner for T6a.
-- [ ] T16 Trace-calibrated GPTQ arm (A6): coded and toy-tested; add-on run `kaggle/topic-a-e1-gptqt.json` after full E1
+- [ ] T16 Trace-calibrated GPTQ arm (A6): coded and toy-tested; add-on run `kaggle/topic-a-e1-gptqt.json` after full E1.
+      Resume tested on the toy pair against the running code (75b200d): earlier variants and verdict unchanged
+- [x] T17 `scripts/e1_report.py` also draws the main E1 figure (VERDICT.png)
