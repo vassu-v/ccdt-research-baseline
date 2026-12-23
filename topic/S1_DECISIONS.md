@@ -11,8 +11,8 @@ Written 2026-12-23 16:55 UTC, before any S1 output was seen.
 - At 10 hours the runner stops by itself: no new arm starts in the last 30 minutes, finished answers are on disk.
   A resumed session redoes only what is missing (plus unterminated A_start traces if their text is needed), so it
   should fit. Arm order puts the gate arms first: fp16, start, OnQ, rotation, refit, then the two swaps.
-- **Resume must be bundled with `scripts/e1_lib.py` from commit `b95b171`** (commit it with the queue file, restore
-  right after), or finished arms are redone.
+- Resume: push the same config again. The committed S1 notebook embeds the scripts as they were when S1 was first
+  queued, so the fingerprint is unchanged. **Do not run `scripts/build_s1_notebook.py` before S1 is finished.**
 
 ## After S1 (gate values are in `e1_results/decision.json`)
 | Outcome | Next |
