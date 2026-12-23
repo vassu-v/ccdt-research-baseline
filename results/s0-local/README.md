@@ -17,3 +17,6 @@ Code changes are spread evenly over layers (5.5-7.6%) and highest in `mlp.down_p
 
 Reading: in weight space, scales alone account for little of the change; most of it is codes moving. Scale changes
 can still matter in output space, which S1's swap arms test.
+
+Ambiguity check: 99.92% of groups in both checkpoints use all four levels, which fixes scale and zero point uniquely,
+so preferring the start values during reconstruction can affect at most about 0.08% of groups.

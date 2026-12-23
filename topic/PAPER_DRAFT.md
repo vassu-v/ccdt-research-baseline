@@ -1,0 +1,189 @@
+# Which stored parameters carry 2-bit reasoning recovery? A diagnostic, with accuracy against training budget
+
+Status: skeleton (2026-12-23). Written: related work (section 2) and the weight comparison (section 4).
+No accuracy has been measured by us. S1 has no results. Numbers quoted from papers are theirs, not ours.
+
+Working venue guess: workshop or TMLR (our judgement, not a plan of record).
+
+## Abstract
+
+*Empty. Write after S1, the swap factorial and the budget runs.*
+
+## 1. Introduction
+
+*To write after results. Planned content:*
+
+- At 2 bits, closed-form quantization loses most long-chain reasoning accuracy; training can recover much of it.
+- A quantized linear layer stores integer codes, one scale and zero point per group, and the model keeps RMSNorm gains.
+  We ask which of these carry the recovery, and how accuracy grows with training budget.
+- This is a diagnostic paper. We do not claim a new quantization method.
+- Scales against norm gains has been measured before for offline recovery (section 2). It is not our headline.
+
+## 2. Related work
+
+Figures in this section are the cited authors' own, under their own protocols. Do not compare across papers.
+"Opened" status follows our repository notes; several pages were read only in part, or on a paper mirror.
+
+### 2.1 Recovering 2-bit reasoning
+
+OnQ (arXiv 2610.29378) calibrates block by block, then trains latent weights and scales together by on-policy
+distillation. In its Table 1, Qwen3-1.7B on MATH-500 goes from 2.53 (GPTQ, 2-bit) to 69.33, against 90.13 at BF16.
+It does not split which parameters did the work, and we found no report of compute hours.
+
+ThinkBit (arXiv 2610.34886) searches codes, then recalibrates scales and RMSNorm gains with codes frozen, then runs
+quantization-aware training that moves all three, all with offline distillation. It names on-policy distillation as
+future work. For recalibration on Qwen3-1.7B, its Table 8 (v2 PDF) gives sampled MATH-500 of 34.0 with gains only,
+48.5 with scales only and 47.5 with both. It also reports that better codes matter after scales are retrained
+(47.2 against 22.8, Table 9), and that moving codes beats frozen codes by much more at 1.7B than at 8B or 14B
+(section 5, 500 MATH training problems). It does not swap all codes and all scales between two checkpoints, and
+does not report a matched-budget curve of frozen against moving codes, as far as the text we read shows.
+
+A study of quantization-aware training for reasoning (arXiv 2601.14888) reports that R1-Distill-Qwen-1.5B at 2 bits
+gets 3.67 on MATH-500 with GPTQ and 55.00 after its training, against 84.40 at full precision.
+OnlineQAT (arXiv 2610.09346) and "Train Where the Quantized Model Goes" (arXiv 2609.26708) study on-policy
+distillation for low-bit models. The latter reports that a round-to-nearest start gives no useful rollouts.
+ReasoningQAT (Okoshi et al., ICLR 2026) is another training baseline. Our notes disagree on whether its PDF was
+opened, so we treat it as **not opened** and quote no figure from it.
+
+### 2.2 Training a small set of stored parameters
+
+Training only quantization scales with codes frozen is established: PEQA (arXiv 2305.14152; abstract and
+introduction read) and the step-size stage of EfficientQAT (arXiv 2407.11062). EfficientQAT argues that at very low
+bit widths the loss cannot be fully recovered with so few trainable parameters. ParetoQ (arXiv 2502.02631) studies
+how the training behaviour changes at 2 bits and below.
+
+Beyond 4 Bits (arXiv 2610.28537) studies recovery with codes or codebook assignments frozen, mainly for vector
+codebooks, and plots accuracy against training compute. **Its v1 only** (Appendix A.7) reports a scalar 2-bit
+Phi-4-mini, rotated and then GPTQ-quantized, where training only group scales did not rescue the model. v2 removed
+the result and states no reason, so we do not build on it. It differs from our setting in model, data (offline web
+text), loss and trainables (no norm gains).
+
+### 2.3 Better starting points and other 2-bit formats
+
+Incoherence processing by Hadamard or learned rotations is used by QuIP# (arXiv 2402.04396), HIGGS (arXiv
+2411.17525), QuaRot (arXiv 2404.00456) and HARP (arXiv 2605.29843). Vector and trellis codes such as QTIP (arXiv
+2406.11235) and AQLM (arXiv 2401.06118) are strong at 2 bits but need other decoding kernels. GSQ (arXiv 2604.18556)
+is a strong scalar method. We read several of these only in part and take no reasoning figure from them.
+
+### 2.4 How low-bit reasoning fails
+
+Loops and failure to terminate are prominent. One study of 2-bit failure modes (arXiv 2606.02011) reports that loop
+rate tracks accuracy loss. Work at 3 and 4 bits reports longer or weaker reasoning (arXiv 2504.04823, 2606.00206).
+We therefore report termination and length beside accuracy.
+
+### 2.5 What is not settled, and what we have not read
+
+In a limited search we did not find a code and scale swap between a calibrated and a recovered checkpoint measured on
+reasoning, or the same attribution for an on-policy checkpoint. Confidence is medium-low; this is not a priority claim.
+
+**Not opened**, to be read before submission: 2610.22771 (search excerpt: moves scale gains between full-precision and
+3-bit models; possibly close to our swap), SALTQ 2612.24385, ConciseQuant 2612.24291, 2612.12635, FisherQuant 2612.33476.
+
+## 3. Setup
+
+- **Model:** Qwen3-1.7B; 196 linear layers, 1,409,286,144 quantized weights, 11,010,048 groups of 128.
+- **Format:** 2-bit asymmetric scalar codes, one fp16 scale and one 2-bit zero point per group (2.14 bits per weight
+  on quantized layers). Embedding and norms stay in higher precision.
+- **Start checkpoint** ("calibrated"): `BoyuannnZ/w2_1.7`. **Recovered checkpoint:** `BoyuannnZ/OnQ-Qwen3-1.7B-W2`.
+  **The uploader is not verified as the OnQ authors.** Verify before submission, or say so in the paper. Partial
+  evidence for the 1.7B recovered file only: our notes record identical checksums under the namespace the OnQ README links.
+- **Planned evaluation:** MATH-500 problems, temperature 0.6, top-p 0.95, 8k token cap, early loop stop, one scorer
+  for all arms. This differs from OnQ's decoding, so its checkpoint is re-measured, not quoted.
+
+## 4. What changed between the two checkpoints (S0)
+
+S0 ran on CPU (`scripts/s1_run.py`, `s0()`; outputs in `results/s0-local/`). It compares stored weights only.
+**It says nothing about accuracy, or about which change matters for it.**
+
+### 4.1 Method
+
+Codes of the start checkpoint come from its latent weights, scales and zero points. The recovered checkpoint is stored
+as dense fake-quantized weights, so its codes and scales are reconstructed group by group: a candidate is accepted if
+all values fall on a 2-bit grid (tolerance 0.02 of a step). The start zero point is tried first, and among valid
+scales the one closest to the start scale is taken.
+
+### 4.2 Results
+
+| Quantity | Value |
+| --- | --- |
+| Recovered groups that fit a 2-bit grid (rounded) | 100% |
+| Zero points unchanged | 100% |
+| Codes unchanged | 92.9% |
+| Median relative change in group scale | 5.1% |
+| Squared weight change explained by rescaling the start codes (best fit per group) | 5.4% |
+| RMSNorm gain tensors that differ | 111 of 113 |
+| Largest relative change in a gain | 2.2% |
+| Embedding | identical |
+
+Changed codes by layer type (unweighted mean over the layers of that type):
+
+| Layer | down | up | gate | k | q | o | v |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Codes changed (%) | 8.7 | 7.0 | 6.6 | 6.4 | 6.3 | 6.2 | 5.7 |
+
+Averaged over each block, the changed share runs from about 5.5% to 7.6%, so changes are not confined to a few blocks.
+The quantized layers take 377 MB (codes, scales, zero points); with one fp16 embedding the model is about 1.00 GB.
+
+### 4.3 Reading and limits
+
+- In weight space, rescaling the start codes accounts for little of the difference; most of it is codes moving.
+- This does not rank codes against scales for accuracy. A small scale change can have a large effect on outputs, and
+  ThinkBit reports scales that help output divergence while not improving the weight fit.
+- The gains differ, although our notes read OnQ as training weights and scales only. The cause is unknown; check it
+  together with the provenance. It does mean gains can be swapped as a third factor.
+- Reconstruction prefers the start's zero point and scale where a group allows several. 99.92% of groups use all four
+  levels in both checkpoints, which makes the choice unique, so this can affect at most about 0.08% of groups.
+- One checkpoint pair at one model size.
+
+## 5. Harness validity and free controls
+
+*Empty. Filled by S1 (`scripts/s1_run.py`, `kaggle/topic-b-s1.json`; about 3 T4-hours, estimate; not run).*
+Planned: full-precision teacher, start and recovered accuracy; termination; a closed-form scale refit of the start;
+forced answers on unfinished traces; a rotated GPTQ start; two first code/scale swaps.
+Gate: if recovered minus start is under 15 points, stop and fix the harness.
+
+## 6. Where the recovery is stored
+
+*Empty. Filled by the swap-and-refit factorial (`scripts/s2_swap.py`, `kaggle/topic-b-s2-swap.json`; about 3.8
+T4-hours, estimate; not run). Runs after S1 and only if the gap is at least 15 points.*
+
+Planned: the eight cells of codes x scales x gains, zero points following codes; Shapley shares with 95% intervals
+over problems; the codes x scales interaction; the refit control; termination per cell. Decision rules are fixed in
+`topic/EXPERIMENTS.md`, "S2-swap". The result will describe this checkpoint pair only.
+
+## 7. Accuracy against training budget
+
+*Empty. Filled by the training screen, E2 stage S2 (`kaggle/topic-b-e2-s2.json`; about 11 T4-hours, estimate; not run).*
+Planned: scales and gains against all parameters, same start, loss, prompts and token count, at half and full budget.
+One training seed, so a screen and not evidence. Report `rho = (A_arm - A_init) / (A_reference - A_init)`.
+Kill and go rules: `topic/reviews/method_redteam_and_e2_plan.md`, section 2.
+
+## 8. Confirmation across seeds
+
+*Empty. Filled by E2 stage S4, only if S2 returns GO: three training seeds per trained arm, all 500 MATH problems,
+plus a small non-math check.* If S2 returns KILL or GRAY, delete this section and report the diagnostic.
+
+## 9. Ablations
+
+### 9.1 Does a rotated start help?
+
+*Empty. Filled by E1 on R1-Distill-Qwen-1.5B (`kaggle/topic-b-e1-*.json`; not run) and the rotated arm of S1.
+Drop from the paper if rotation is dropped.*
+
+### 9.2 On-policy against offline data
+
+*Empty. Filled by E2 stage S3, only after an S2 GO.*
+
+## 10. Limitations
+
+*To complete with results. Known now:*
+
+- Released checkpoints with an unverified uploader; we did not control how they were trained or with what budget.
+- One model size; prior work suggests the answer changes with size.
+- Accuracy will come from fake-quantized weights, not a packed 2-bit kernel. We claim no speedup.
+- Swapped parameters were not trained together, so a weak hybrid does not by itself locate the information.
+- MATH problems may be in the base model's training data.
+
+## 11. Conclusion
+
+*Empty.*
