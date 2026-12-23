@@ -1,0 +1,7 @@
+{
+  "slug": "qr-topic-a-e1-reversion",
+  "notebook": "notebooks/E1_reversion_diagnostic.ipynb",
+  "scripts": ["scripts/e1_reversion.py"],
+  "gpu": true,
+  "note": "SMOKE = True by default (~10 min). Set SMOKE = False in the config cell for the full run (~2-3 h per pair on a T4)."
+}
