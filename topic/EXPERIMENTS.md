@@ -179,6 +179,12 @@ toy tokenizer, 16 traces, CPU). These are pipeline checks, not results about any
   results): GPTQ calibrated on the RL model's own traces for 64 held-out MATH-500 problems, same calibration for
   child and parent. It changes no primary and no rule; it shows how much the GPTQ verdict depends on WikiText
   calibration. Not in the running job; it needs an add-on run (`kaggle/topic-a-e1-gptqt.json`, not queued).
+- **A7, replication pair fixed** (2026-12-23, before any function-level P1 number was seen): the replication pair
+  for T5 is **P4** only, run once, with its limit stated (its stored update is mostly bfloat16 rounding,
+  FINDINGS). No second attempt on another pair counts as the replication. P2 was not chosen: its parent is P1's
+  child, so it is not independent, and its child was trained with a length instruction our prompt lacks.
+- **Reporting safeguards with the verdict** (no rule changed): PIVOT does not exclude erasure under about 25%;
+  a GO is shown beside the generic-rounding comparison; see `review/advisor-2026-12-23-next-runs.md`.
 
 ## 2. E2: generation on MATH-500 / AIME (24 GB GPU, vLLM)
 

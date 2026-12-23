@@ -28,3 +28,5 @@ real models or on Kaggle. Waiting on the owner for T6a.
 - [x] T17 `scripts/e1_report.py` also draws the main E1 figure (VERDICT.png)
 - [ ] T18 Replication pair: P4's stored update is mostly bfloat16 rounding (FINDINGS). Before queuing P4, look for an RL pair
       stored in float32, or state this limit with the P4 result. Candidate: P2 (MODELS.md: parent and child stored float32)
+- [ ] T19 Before any E2 GPU shard: one full-length batch test (batch 8) and a new cost; run `rl,p` first and go on only if
+      the parent-to-RL accuracy gap excludes 0; matching of the noise control to GPTQ damage is an owner decision
