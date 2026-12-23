@@ -80,7 +80,7 @@ class E2Config:
     temperature: float = 0.6
     top_p: float = 0.95
     max_new_tokens: int = 8192
-    batch_size: int = 32
+    batch_size: int = 8                          # 32 does not fit a T4 in float32 at 8k tokens (computed)
     seed: int = 0
     prompt_suffix: str = " Let's think step by step and output the final answer within \\boxed{}."
 
@@ -320,6 +320,7 @@ def run_generate(cfg: E2Config, worker: int = 0, n_workers: int = 1, deadline: O
             side = parse_variant(v)[0]
             if loaded["side"] != side:
                 loaded.update(side=None, model=None, saved=None)
+                model = saved = None                       # drop the old side before loading the other
                 E.free_memory()
                 repo, rev = (cfg.child_id, cfg.child_revision) if side == "rl" else (cfg.parent_id, cfg.parent_revision)
                 model, _ = E.load_model(repo, rev, cfg.dtype, device)
