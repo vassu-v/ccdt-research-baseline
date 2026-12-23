@@ -1041,8 +1041,8 @@ def null_band(summ: Dict[str, Dict], name: str) -> Optional[Dict]:
     return {"K": K, "mean": mean, "sd": sd, "low": mean - half, "high": mean + half, "seeds": S}
 
 
-def apply_a3(summ: Dict[str, Dict], out: Dict, primary: str, go: bool, pivot: bool) -> Tuple[bool, bool]:
-    """Amendment A3: conditions that are only ever added to GO and PIVOT."""
+def apply_a3(summ: Dict[str, Dict], out: Dict, primary: str, go: bool) -> Tuple[bool, bool]:
+    """Amendment A3 (conditions added to GO) and A4 (the PIVOT rule, L1)."""
     null = NULL_FOR.get(primary)
     band = null_band(summ, null) if null else None
     out["null"], out["null_band"] = null, band
@@ -1065,7 +1065,9 @@ def apply_a3(summ: Dict[str, Dict], out: Dict, primary: str, go: bool, pivot: bo
     out["positive_control_below_band"] = bool(detects)
     readable = out["matched"] and not out["saturated"]
     go = go and readable and S < band["low"] and out["S_over_null"] <= 0.8         # T1, T4
-    pivot = pivot and readable and detects
+    inside = band["low"] <= S <= band["high"]                                     # A4 (L1)
+    out["inside_null_band"] = bool(inside)
+    pivot = readable and detects and inside
     return bool(go), bool(pivot)
 
 
@@ -1096,8 +1098,7 @@ def kill_go_readout(summ: Dict[str, Dict], primary: str = "gptq_w3", control: st
         go = go and out["d_S_vs_dither"][2] < 0
     else:
         go = False
-    pivot = (S[1] <= 1.0 <= S[2] if not np.isnan(S[0]) else False) and abs(d_rho[0]) <= 0.03
-    go, pivot = apply_a3(summ, out, primary, bool(go), bool(pivot))
+    go, pivot = apply_a3(summ, out, primary, bool(go))
     out["decision"] = "GO (H-erase)" if go else ("PIVOT (H-noise)" if pivot else "AMBIGUOUS: raise N / add a pair")
     return out
 

@@ -22,3 +22,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-A) | Requeued E1 smoke run (Actions run 51308699491) | kernel version 1 pushed to Kaggle; result not yet known | kaggle/topic-a-e1-smoke.json
 2026-12-23 | Claude (topic-A) | E1 smoke run on Kaggle; workflow push, status, output | workflow works end to end; kernel ERROR: no internet, model download failed; no results | results/qr-topic-a-e1-smoke/
 2026-12-23 | Claude (topic-A) | Requeued E1 smoke run after Kaggle phone verification | queued; result not yet known | kaggle/topic-a-e1-smoke.json
+2026-12-23 | Claude (topic-A) | Owner adopted L1; recorded as A4 and coded before the full run and before reading any smoke output | toy test passes | topic/EXPERIMENTS.md 1.7

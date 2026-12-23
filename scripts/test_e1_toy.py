@@ -89,5 +89,12 @@ assert sm["gptqd_w3_s0"]["all"]["S"] != sm["gptqd_w3_s1"]["all"]["S"], "GPTQ dit
 gd = lambda A, s: E.gptq_quantize_weight(A, H, 3, 128, dither_gen=torch.Generator().manual_seed(s))
 t = sum(float(((gd(W + d, k) - gd(W, k)) * d).sum()) for k in range(3)) / 3 / float((d * d).sum())
 print("dithered GPTQ transmits", round(t, 3), "of a small delta")
+# A4: PIVOT needs S inside the null band and the injected control below it, nothing else
+mk = lambda v, kl=0.1: {"all": {"S": (v, v, v), "parent_kl": kl}}
+fake = {"dither_w3": mk(0.8), "rtn_w3_inj": mk(0.5), **{f"dither_w3_s{i}": mk(v) for i, v in enumerate((0.75, 0.8, 0.85))}}
+for S, want in ((0.8, True), (0.3, False), (1.2, False)):
+    assert E.apply_a3({**fake, "rtn_w3": mk(S)}, {}, "rtn_w3", False)[1] is want, S
+assert not E.apply_a3({**fake, "rtn_w3": mk(0.8), "rtn_w3_inj": mk(0.8)}, {}, "rtn_w3", False)[1]   # cannot detect
+assert not E.apply_a3({**fake, "rtn_w3": mk(0.8, 0.2)}, {}, "rtn_w3", False)[1]                     # unmatched damage
 E.main(["--config", out + "/cfg.json"])        # second call must resume, not recompute
 print("ALL CHECKS PASSED (toy data in", out + ")")

@@ -162,10 +162,13 @@ toy tokenizer, 16 traces, CPU). These are pipeline checks, not results about any
     calibration activations (WikiText), not RL traces as 1.3 says.
   - Correction to section 0: pure noise does not predict S = 1 and rho = 0. It predicts S < 1 and rho > 0
     (S = 1 - rho - parent drift). Read every comparison against the null, not against 1 or 0.
-- **Proposed loosenings, NOT adopted; the owner decides before the full run** (`topic/review/e1-design-review.md`):
-  L1 define PIVOT as "both primaries inside the null band, damage matched, positive control below the band" (as
-  written PIVOT can almost never fire); L2 drop the flip-to-parent condition from GO, only with T1 and T2; L3 for
-  GPTQ-W3 compare only with the dithered-GPTQ null. This replaces the open question above.
+- **A4, PIVOT redefined (loosening L1, adopted by the owner 2026-12-23 11:51 UTC**, before the full run and before
+  any E1 smoke-run output had been read). PIVOT (H-noise) now needs, on **both** primaries: S inside the T1 null
+  band, damage matched (T2), the null not saturated, and the T3 positive control below the band; the sanity
+  gate still applies. It replaces "S's CI includes 1 and rho within +/-0.03 of the noise control", which pure
+  noise could not meet. The GO rule is unchanged.
+- **Proposed loosenings still NOT adopted** (`topic/review/e1-design-review.md`): L2 drop the flip-to-parent
+  condition from GO; L3 compare GPTQ-W3 only with the dithered-GPTQ null.
 
 ## 2. E2: generation on MATH-500 / AIME (24 GB GPU, vLLM)
 
