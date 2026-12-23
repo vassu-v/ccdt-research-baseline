@@ -19,7 +19,9 @@
     "gptq_w4",
     "gptq_w3",
     "noise_w4",
-    "noise_w3"
+    "noise_w3",
+    "rtn_w8",
+    "dither_w3"
   ],
   "noise_seeds": [
     0,
@@ -30,6 +32,7 @@
     0
   ],
   "gptq_damp": 0.01,
+  "code_hash": "1e8ef7f59347",
   "calib_source": "wikitext2",
   "calib_traces_path": null,
   "calib_n": 64,
@@ -44,6 +47,6 @@
   "topk": 256,
   "lm_head_chunk": 512,
   "dtype": "float16",
-  "out_dir": "/home/user/ccdt-research-baseline/results/e1-weights-local/P1_r1distill_to_deepscaler",
+  "out_dir": "/tmp/claude-0/s/158230519756/scratchpad/w2/out",
   "bootstrap": 10000
 }

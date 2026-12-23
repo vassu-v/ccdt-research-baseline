@@ -229,6 +229,8 @@ Intervals are 95% bootstrap over the 196 matrices; they do not cover pair-to-pai
   so rounding error is far larger than it (INT4: 85x). "pi near 1" means preserved on average,
   buried in noise; it does not show the behaviour survives.
 - pi near 1 is what dithering predicts in this regime, so this was a weak test of erasure.
+- Which weights change grid level: 0.3% at INT4 (5% at INT8), and 96% of those move in the direction of the
+  RL change (98% at INT8). So the few flips that carry the change mostly point the right way.
 - **MXFP4 pi of 1.59 is a storage artifact, not retention.** The parent is stored in bf16 and MXFP4 block
   scales are powers of two, so many parent values sit exactly on rounding midpoints. Spreading each parent
   value within its own bf16 spacing (delta unchanged) gives pi = 1.006 on 9 matrices (layers 0, 13, 27),
