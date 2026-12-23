@@ -1,3 +1,143 @@
-# Findings (topic A)
+# Findings (topic A): gap check
 
-_Not started._
+Date: 2026-12-23. Question checked: *Does low-bit PTQ (INT4/INT3/2-bit weight-only, GPTQ/AWQ/RTN,
+NVFP4/MXFP4) erase the small RL update of a reasoning model and push it back toward its pre-RL
+parent, concentrated at fork tokens; and can a parent-anchored quantizer (PAQ) fix it?*
+
+## Verdict: PARTLY DONE
+
+- **Method side (PAQ as written): largely done in pieces.** Every ingredient exists:
+  delta-guided quantization (QuantLRM, 3-bit, AWQ-style; DAQ, FP8 delta-cosine scale search),
+  a parent-contrastive PTQ objective (AAQ, W4A4 safety), and token-weighted GPTQ Hessians,
+  including KL-weighted ones on reasoning traces (RSQ; QWER, 2612.01177, Dec 2026). A PAQ that is
+  "KL-weighted Hessian + delta-preserving scales" would be judged an incremental combination
+  unless the diagnostic gives it a reason to exist.
+- **Diagnostic side: open.** No paper found in this search (a) quantizes both the RL child and its
+  parent, (b) measures whether the quantized child moves *toward the parent* rather than in a
+  random direction, (c) counts how often quantization flips RL-vs-parent disagreement tokens back
+  to the parent's choice, or (d) compares an RL child with an SFT child of the same parent at
+  matched delta-to-step ratio. 2511.15694 shows PTQ loses part of the RL gain (most at 0.6B) but
+  has no quantized-parent control and no mechanism.
+- **The core hypothesis may well be false, and there is a concrete reason (next section).**
+  Treat the topic as "settle erasure vs noise", with PAQ as a conditional second half.
+
+## Biggest risk: "erasure" may not happen; the likely effect is noise
+
+1. **Theory: RTN acts as subtractive dither on the delta.** Let w be a parent weight, δ the RL
+   update, s the group step. Parent weights are continuous and not aligned to the grid, so the
+   offset of w inside its rounding cell is roughly uniform. Then Q(w+δ) - Q(w) is s with
+   probability about |δ|/s (sign of δ) and 0 otherwise, so **E[Q(w+δ) - Q(w)] ≈ δ**: RTN keeps the
+   delta *in expectation* even when |δ| << s. Most weights keep the parent's code ("masking"), but
+   the few that flip carry the whole delta. What is lost is signal-to-noise, not the mean. Under
+   this model the weight-level *projection* retention <Q(W_RL) - W_P, δ> / ||δ||^2 is about 1 while
+   the *cosine* retention is small, and the logit-space reversion coefficient is about 0.
+   (This is my own derivation; it is the standard dither argument, not taken from a paper.)
+2. **Evidence: 2611.00665** measured exactly this for a fine-tuned 7B: HQQ and NF4 at 4-bit kept
+   >99% of the fine-tuning delta along its direction, yet behavior moved by 0.3x-1.3x and the
+   direction of the move depended on how rounding errors were arranged, not on their size.
+3. **Confound: noise alone raises entropy** (QeRL, 2510.11696: "quantization inherently increases
+   the sampling entropy"). RL lowers entropy at forks; the parent has higher entropy there. So a
+   noisy RL model *looks* more parent-like in entropy, "Wait" counts and length without any
+   systematic pull toward the parent. Any reversion claim needs a matched-noise control.
+4. **Bug in CONTEXT.md H2.** With R = KL(q||RL) / [KL(q||RL) + KL(q||parent)], R < 0.5 means q is
+   closer to the RL model, not to the parent, and pure noise already gives R slightly below 0.5.
+   R cannot detect reversion by itself. EXPERIMENTS.md replaces it with a logit-space reversion
+   coefficient, a delta-survival coefficient (which cancels shared quantization noise by also
+   quantizing the parent) and a flip-to-parent rate, each against a noise-matched control.
+
+Where erasure *could* still be real, and is worth testing: GPTQ's error feedback and Hessian
+(calibrated on generic text where parent and child agree) are not dither; non-uniform FP4 grids
+(NVFP4/MXFP4) have finer steps near zero, where RL deltas sit (2511.08567), which predicts *better*
+delta survival in FP4 than INT4; and 2-bit/3-bit groups where s is large relative to almost every
+delta. Unlearning (2410.16454) shows a large empirical restoration effect at 4-bit, so the
+mechanism question is open in practice even if the dither argument says it should not be.
+
+## What is still new (if E1 comes out either way)
+
+1. **The measurement itself** (both outcomes publishable as a short paper or workshop paper):
+   delta survival and reversion of RL-tuned reasoning models under INT4/INT3/2-bit RTN, GPTQ and
+   NVFP4/MXFP4, with quantized-parent and matched-noise controls, an SFT child of the same parent,
+   and the flip-to-parent rate at RL-vs-parent disagreement positions (the ~4% of tokens that carry
+   ~90% of the RL gain per 2610.24663).
+2. **If erasure is real** (delta survival < ~0.8 and reversion above the noise control): PAQ is
+   justified, and the novel pieces are the parent-referenced token weights KL(RL||parent) (QWER
+   weights by KL(FP||quantized), RSQ by attention) and a delta-direction constraint inside GPTQ at
+   INT3/INT4 (DAQ only did FP8 scale search). Must beat QuantLRM, QWER-style weights, RAC/RECAP-style
+   trace calibration, and DAQ ported to INT.
+3. **If it is noise** (nearest still-open variant): reframe as *"quantization does not undo RL; it
+   drowns it"*: measure the RL-delta signal-to-noise ratio at RL-active positions, show that
+   entropy/length "reversion" is explained by the noise control, and test whether allocating
+   precision by RL-delta SNR (a parent-aware mixed-precision or noise-shaping rule, e.g. pushing
+   GPTQ's error orthogonal to the RL delta in activation space) beats QuantLRM and QWER. This keeps
+   the parent as the reference but changes the claim from "reversion" to "SNR".
+
+## Closest prior work (overlap matrix: problem / method / data / claim)
+
+| Paper | Problem overlap | Method overlap | Data/setting overlap | Claim overlap | What it lacks for us |
+|---|---|---|---|---|---|
+| [2611.00665 Audit at the Precision You Deploy](https://arxiv.org/pdf/2611.00665) | High (does quantization change a fine-tuned trait) | Medium (delta-direction retention, error rearrangement) | Low (one SFT'd 7B, first-token preference, HQQ/NF4) | Opposite sign: delta preserved, behavior shifts both ways | No RL, no reasoning, no parent comparison of outputs, no GPTQ/INT3/FP4 |
+| [2511.15694 Impact of Quantization on LRM RL](https://arxiv.org/html/2511.15694v1) | High (PTQ after RL loses gain) | Low | High (Qwen3 GRPO, math) | Partial: "PTQ retains most RL gain at 4B-8B" | No quantized base, no delta/reversion analysis, no seeds; their only limitation is "more efficient quantization" as future work |
+| [2602.02581 QuantLRM](https://arxiv.org/html/2602.02581v1) | Medium | High (uses the delta inside the quantizer) | High (Olmo-3 DPO->Think RL pair, R1 distills) | Low (accuracy only) | Never measures delta survival or reversion; no 4-bit gain; no limitations section ("practical direction to future research") |
+| [2603.22324 DAQ](https://arxiv.org/html/2603.22324v1) | Medium | High (delta-cosine-preserving scales) | Low (FP8, toy SFT on DeepSeek-V3) | Low | Authors list INT4/INT3 and math/code as future work; data-free, no rounding control |
+| [2612.01177 QWER](https://arxiv.org/pdf/2612.01177) | Low-medium | High (token-weighted GPTQ Hessian by per-token KL on reasoning traces) | High (3-bit GPTQ, reasoning model) | Low | Reference is the FP model itself, not the parent; accuracy recovery untested; one model |
+| [2410.16454 Unlearning via Quantization](https://arxiv.org/html/2410.16454v3) | High (same mechanism, other setting) | Low | Low (unlearning benchmarks) | Analogous | Not RL/reasoning; mechanism argued, not measured per weight |
+| [2511.07842 AAQ](https://arxiv.org/html/2511.07842v3) (scout) | Medium | High (parent-contrastive PTQ loss) | Low (W4A4 safety) | Low | No reasoning, no weight-only low bit, no reversion measurement |
+
+Scoop risk: **medium-high.** The Penn State group behind QuantLRM (Suhang Wang and co-authors,
+opened) also produced 2511.15694 (first author at Penn State, opened); the scout report links the
+unlearning-quantization paper to the same institution (not re-checked). They hold delta-as-signal,
+RL+PTQ and quantization-undoes-updates in one place. DAQ (Tencent) announced INT4/INT3 + math.
+QWER (single author, Dec 2026) is one step from parent-referenced weights. Move fast on E1.
+
+## Limitations / future work read in the closest papers
+
+- 2611.00665: one model, one trait, first-token probabilities, HQQ/NF4 at one group size; explicit
+  vs subliminal students differ in update size; mechanism from rounding to behavior unexplained.
+- 2511.15694: no limitations section; future work "more efficient quantization techniques" and QAT
+  before RL.
+- QuantLRM: no limitations section; pseudo-fine-tuned Qwen3-1.7B did not converge.
+- DAQ: "limited to FP8 (E4M3) quantization on a single model and a narrow set of evaluation
+  metrics"; INT4/INT3 and math/code future work; assumes small delta.
+- QWER: one model, 30 problems; gate changed after first result; 2,048-token KL windows vs
+  32k-token generations; future work: test AIME recovery, compare with logit penalty.
+
+## Search log (WebSearch; all on 2026-12-23)
+
+Phrasings tried (abbreviated): quantization reverts RL fine-tuning to base model; PTQ erases RL
+update / RLVR sparse delta 4-bit; quantization undoes alignment / RLHF safety lost delta weights;
+quantization regress/revert toward base model GPTQ AWQ; delta-aware quantization reasoning INT4;
+quantization erases fine-tuning knowledge, quantized behaves like base; QuantLRM fine-tuning
+signals; quantization DeepScaleR-1.5B GPTQ AWQ; RL-trained vs SFT-distilled robustness to
+quantization; quantization L1 length control; OpenReview 2026 pre-RL/base policy quantized;
+quantization restores unlearned knowledge follow-ups; Path Not Taken / RL update sparsity; RL's
+Razor; quantized reasoning base comparison RL gains lost GRPO INT4 INT3; quantization fork tokens /
+high-entropy; fine-tuning-aware PTQ base reference delta; Delta-CoMe; quantization reactivates base
+behavior; NVFP4/MXFP4 PTQ RL-tuned vs base; OpenReview ICLR 2027 quantization RL delta; RLVR
+updates below quantization step bf16; parent-referenced KL-weighted Hessian GPTQ; token-weighted
+calibration KL entropy; which post-training stage most fragile (Olmo 3); "erases/wipes out" RL
+gains small models; "parent-anchored / base-anchored" quantization; quantized RL behaves like SFT
+checkpoint / entropy. About 30 queries; about 40 pages opened. Sources: web search engine,
+arXiv, ACL Anthology, OpenReview (one PDF fetch failed: openreview.net/pdf/ec6f07bd..., not
+retried), Hugging Face. Not covered: arXiv/OpenAlex/Semantic Scholar APIs (blocked), patents,
+grants, non-English venues, unindexed last-two-weeks preprints. **This is "no close prior work
+found in the logged search", not "no prior work exists".**
+
+## Skills used
+
+- `literature-review`: search boundary, cite-only-opened rule, "opened (scout)" marking, limits
+  section in `survey/landscape.md`. Scripts not run (API access blocked).
+- `paper-lookup`: routing (arXiv/ACL/OpenReview pages via WebFetch instead of the blocked APIs),
+  reporting partial coverage.
+- `citation-verification`: every cited link was opened and title/authors checked against the page;
+  `verify_citations.py` not run (no network to Crossref/arXiv API); no .bib yet.
+- `novelty-prior-art-check`: split the idea into problem/method/data/claim, 30 query variants over
+  3+ sources, overlap matrix, named closest prior work, "found in logged search" verdict wording.
+  `search_sources.py` / `overlap_matrix.py` not run.
+- `scientific-critical-thinking`: found the R-index sign bug, the dither argument and the
+  entropy-noise confound; turned them into competing hypotheses with distinguishing signatures.
+- `experimental-design`, `statistical-power`: controls, units of analysis and sample sizes in
+  `EXPERIMENTS.md` (Monte Carlo power run locally, pure Python, `/tmp/topica_power/sim.py`).
+- `llm-compression`: GPTQ/RTN details, gptqmodel-not-auto-gptq rule, before/after gate with the
+  same decoding settings; minimal GPTQ implemented in pure PyTorch for T4.
+- `evaluating-llms-harness`: evaluation protocol for E2 (MATH-500/AIME, same prompts and decoding
+  for every variant; lm-eval only for sanity tasks, custom vLLM loop for long CoT).

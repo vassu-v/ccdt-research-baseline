@@ -16,6 +16,10 @@ The same mechanism is known for unlearning: 4-bit quantization restores
   below 1 at INT4/INT3 g128, and below a random matched-norm delta control.
 - H2 (function): reversion index R = KL(q||RL) / [KL(q||RL) + KL(q||parent)]
   on RL-model traces is < 0.5 and lowest at high-entropy positions.
+  **Correction (2026-12-23, see FINDINGS.md):** with this R, values < 0.5 mean q is
+  closer to the RL model, and pure noise already gives ~0.5, so R cannot show reversion.
+  E1 uses delta survival S, reversion coefficient rho and the flip-to-parent share,
+  each against a noise-matched control (EXPERIMENTS.md 1.3).
 - H3 (behaviour): the quantized RL model's accuracy and CoT length move toward
   the parent's; strongest for length-RL children (e.g. L1-style).
 
