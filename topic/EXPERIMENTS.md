@@ -242,6 +242,12 @@ control damaged the model less than GPTQ, so GPTQ could look RL-specific only be
   parent-to-RL gap (with a small gap, "noise" is practically unreachable at k = 4: advisor's synthetic estimate).
 - GSM8K revision pinned; a cached noise amplitude is refused if its settings differ.
 - Kept as limitations: KL over the top 32 tokens plus tail, child damage not recorded, one noise draw.
+- **Choosing k** (set 2026-12-23 ~19:00 UTC, before any E2 data): let g be the RL-minus-parent accuracy gap on
+  MATH-500 from the `rl,p` shard, and h(k) the planned paired half-width (2.4, 1.7, 1.2 points for k = 4, 8, 16;
+  planning estimates from the simulation above). Use the smallest k in {4, 8, 16} with h(k) <= 0.25 g
+  (g >= 9.6, 6.8, 4.8 points). If g excludes 0 but is below 4.8 points, a "noise" verdict is not reachable: ask the
+  owner before spending GPU time on it.
+- **How E2 runs** (supersedes the vLLM/fp16 lines above): `scripts/e2_generate.py`, `transformers`, float32.
 
 ## 3. E3: PAQ vs baselines (only after a GO or a PIVOT decision)
 

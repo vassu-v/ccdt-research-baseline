@@ -86,3 +86,4 @@ See `docs/scouting/` and the earlier Doc; same skills, broader fields.
 - Weight-level replication on P4/C1, reported as descriptive only; anomalies (zeros, MXFP4) flagged rather than interpreted.
 - E2-A1: rule changed with owner approval before E2 data; damage matched on a quantity that is not the endpoint.
 - Review loop on E2-A1: advisor found a false-positive path (flat damage read as reversion); fixed before any E2 data.
+- Paper draft updated by a helper from repo files only; E2 sample-count rule written before E2 data.

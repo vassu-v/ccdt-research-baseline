@@ -37,3 +37,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-A) | Reran P1 weight level on CPU with the per-bin pooling fix | pooled retention unchanged | results/e1-weights-local/P1_r1distill_to_deepscaler
 2026-12-23 | Claude (topic-A) | E2-A2: parent noise control and parent-vs-child requirement, round-wise sampling, no partial verdicts | toy test passes; no GPU run | topic/EXPERIMENTS.md 2
 2026-12-23 | Claude (topic-A) | Updated STATUS with E2 cost after the added control; asked a helper to bring the paper draft up to date | no GPU run queued | STATUS.md
+2026-12-23 | Claude (topic-A, with helper) | Paper draft brought to A7/E2-A2 and three-pair weight results; numeric rule for choosing k in E2 | no function-level results | topic/PAPER_SKELETON.md
