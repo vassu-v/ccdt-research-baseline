@@ -319,9 +319,12 @@ def build(cfg, name, model, dev):
 # One arm
 # ----------------------------------------------------------------------------
 
-def generate_into(cfg, model, tok, dev, reqs, path, golds, deadline, eos):
+def generate_into(cfg, model, tok, dev, reqs, path, golds, deadline, eos, need_text=False):
     """Generate the requests not yet in `path` (jsonl), appending as each one finishes."""
-    have = {g["unique_id"] for g in E.read_jsonl(path)}
+    fp = cfg.get("fingerprint")
+    # a record restored from an earlier session has no text; redo it only if the text is needed
+    have = {g["unique_id"] for g in E.read_jsonl(path)
+            if g.get("fp") == fp and (not need_text or "text" in g or g["terminated"])}
     bs = cfg["batch_size"]
     with open(path, "a+") as f:
         if f.tell() > 0:
@@ -334,7 +337,7 @@ def generate_into(cfg, model, tok, dev, reqs, path, golds, deadline, eos):
             uid = o["key"]
             gold, prefix = golds[uid]
             sc = L.score_generation(prefix + o["text"], o["token_ids"], o["finish_reason"], gold)
-            f.write(json.dumps(dict(unique_id=uid, sample=0, finish_reason=o["finish_reason"], **sc,
+            f.write(json.dumps(dict(fp=fp, unique_id=uid, sample=0, finish_reason=o["finish_reason"], **sc,
                                     text=o["text"])) + "\n")
             f.flush()
             have.add(uid)
@@ -353,12 +356,13 @@ def generate_into(cfg, model, tok, dev, reqs, path, golds, deadline, eos):
                 torch.cuda.empty_cache()
                 print("out of memory: batch size ->", bs, flush=True)
     keys = {r["key"] for r in reqs}
-    return [g for g in E.read_jsonl(path) if g["unique_id"] in keys]
+    return list({g["unique_id"]: g for g in E.read_jsonl(path) if g.get("fp") == fp and g["unique_id"] in keys}
+                .values())
 
 
 def worker(cfg, name, deadline=None):
     res_path = E.path(cfg, f"{name}.json")
-    if os.path.exists(res_path):
+    if E.done(cfg, name):
         print("skip (done):", name)
         return
     L.seed_all(cfg["seed"])
@@ -375,11 +379,12 @@ def worker(cfg, name, deadline=None):
     reqs = [dict(key=r["uid"], prompt=r["prompt"], max_new=r["max_new"]) for r in rows]
     golds = {r["uid"]: (r["gold"], "") for r in rows}
     t0 = time.time()
-    recs = generate_into(cfg, model, tok, dev, reqs, E.path(cfg, f"{name}_generations.jsonl"), golds, deadline, eos)
+    recs = generate_into(cfg, model, tok, dev, reqs, E.path(cfg, f"{name}_generations.jsonl"), golds, deadline, eos,
+                         need_text=name == "A_start")
     if len(recs) < len(reqs):
         print(f"{name}: stopped at {len(recs)}/{len(reqs)} (time budget); not finalised")
         return
-    out = dict(arm=name, build=info, gen_seconds=time.time() - t0, gen_tokens=sum(r["n_tokens"] for r in recs),
+    out = dict(arm=name, fingerprint=cfg.get("fingerprint"), build=info, gen_seconds=time.time() - t0, gen_tokens=sum(r["n_tokens"] for r in recs),
                math=L.summarize(recs), per_problem_math=L.per_problem_acc(recs),
                protocol={k: cfg[k] for k in ("model_id", "start_id", "onq_id", "math_n", "swap_n", "math_max_tokens",
                                              "temperature", "top_p", "loop_stop", "seed")})
@@ -409,7 +414,7 @@ def worker(cfg, name, deadline=None):
 # ----------------------------------------------------------------------------
 
 def analyse(cfg):
-    res = {a: json.load(open(E.path(cfg, f"{a}.json"))) for a in ARMS if os.path.exists(E.path(cfg, f"{a}.json"))}
+    res = {a: json.load(open(E.path(cfg, f"{a}.json"))) for a in ARMS if E.done(cfg, a)}
     if not res:
         print("no finished arms")
         return {}
@@ -454,6 +459,9 @@ def main(argv=None):
         return worker(cfg, a.worker, a.deadline)
     if a.prepare:
         return prepare(cfg)
+    deadline = time.time() + cfg["budget_hours"] * 3600
+    cfg["fingerprint"] = E.fingerprint(cfg, [L.__file__, E.__file__, os.path.join(os.path.dirname(L.__file__),
+                                                                                "s1_run.py")])
     env = dict(gpus=[torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())], torch=torch.__version__)
     import transformers
     env["transformers"] = transformers.__version__
@@ -463,7 +471,7 @@ def main(argv=None):
         L.save_json(cfg, data(cfg, "cfg.json"))
         subprocess.run([sys.executable, os.path.abspath(__file__), "--prepare", "--params", data(cfg, "cfg.json")],
                        check=True)
-    failed = E.run_arms(cfg, list(ARMS), script=__file__)
+    failed = E.run_arms(cfg, list(ARMS), script=__file__, deadline=deadline)
     analyse(cfg)
     if failed:
         raise SystemExit(f"arms failed: {failed}")

@@ -7,3 +7,4 @@ date | who | what | result | output
 2026-12-23 | Claude (orchestrator) | Main: added Anthropic/Google skills, READING, SKILLS_CATALOG, SKILLS_USED, Kaggle workflow | ok | README.md
 2026-12-23 | Claude (orchestrator) | Main: swapped Kalaris skills for Anthropic/OpenAI/Google/HF/NVIDIA skills + 5 stripped core skills | ok | SKILLS_CATALOG.md
 2026-12-23 | Claude (topic-B) | Gap check round 2; E1 rebuilt (4 stages, 2 GPUs, resume, own batched sampler) and tested on CPU with a tiny random model; no GPU run | verdict still partly done (medium-low); CPU tests pass | topic/FINDINGS.md, topic/EXPERIMENTS.md, scripts/e1_run.py, scripts/tests/test_e1_cpu.py
+2026-12-23 | Claude (topic-B) | Method red team, baseline survey, E1 code review; fixed review findings; built S0/S1 no-training runner; all tested on CPU only | hypothesis judged likelier to fail than pass; CPU tests pass; no GPU run | topic/reviews/, scripts/s1_run.py, STATUS.md

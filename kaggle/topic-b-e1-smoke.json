@@ -6,8 +6,5 @@
   "params": {
     "stage": "smoke"
   },
-  "resume_from": [
-    "results/qr-topic-b-e1-smoke/e1_results"
-  ],
-  "note": "Plumbing and speed check: 8 MATH problems, arms A0 and A3. Run this first."
+  "note": "Plumbing and speed check: 24 MATH problems, arms A0 and A3. Run this first."
 }

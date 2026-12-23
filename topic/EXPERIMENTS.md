@@ -125,3 +125,15 @@ The E2 above needs a rented A100 (no go given) and its "80% of full" gate can pa
 
 Hour figures are estimates, not measurements.
 
+## E1 amendment 2, 2026-12-23 (after code review, before any GPU run; numeric thresholds unchanged)
+
+Review: `topic/reviews/e1_code_review.md`.
+
+- GPTQ arms use act-order (static groups), as pre-registered. The earlier code had it off.
+- `extra` adds A2 and A3 without act-order. GO's "A3 - A2" uses the stronger of the two A2 baselines.
+- If `core` says KILL, run the two no-act-order arms once before accepting it, in case act-order hurts at this bit width. A3 must still clear 20% and +10 points.
+- Neither GO nor KILL: run `extra` (second rotation seed, Lloyd-Max grid) and report as inconclusive; no threshold changes.
+- Scoring: only a boxed answer after `</think>` counts. The lenient score is logged as `correct_lenient`.
+- E1b: termination positions now include the high-entropy positions of plan section 1.2; diagnostic traces that finished thinking are preferred.
+- Smoke uses 24 problems (was 8). `core` runs A3 first.
+- The GO rule has about 50% power at a true +10 points (review, finding 10, simulation).

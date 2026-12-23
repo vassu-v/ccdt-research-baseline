@@ -20,6 +20,7 @@ For the Lloyd-Max (symmetric) grid: bpw = b + 16 / g.
 from __future__ import annotations
 
 import hashlib
+import bisect
 import inspect
 import json
 import math
@@ -292,8 +293,7 @@ class ArmConfig:
     spec: QSpec = field(default_factory=QSpec)
     rotate: str = "none"           # "none" | "in" | "both"
     max_hadamard_block: int = 512
-    act_order: bool = False        # static-group act-order was worse than plain GPTQ in the
-                                   # numpy check (scripts/tests/check_e1_math_numpy.py); optional arm
+    act_order: bool = True         # as pre-registered (static groups); "@noact" arms turn it off
     rot_seed: int = 0
     pin_bits: int = 3              # bits for pinned (protected) linears
     pinned: List[str] = field(default_factory=list)   # full module names kept at pin_bits
@@ -626,11 +626,12 @@ def has_loop(token_ids: List[int], n: int = 20, window: int = 1024, min_count: i
 
 
 def score_generation(text: str, token_ids: List[int], finish_reason: str, gold: str) -> dict:
-    after = text.split("</think>")[-1] if "</think>" in text else text
-    pred = last_boxed(after) or last_boxed(text)
     closed = "</think>" in text
+    pred = last_boxed(text.split("</think>")[-1]) if closed else None
+    lenient = pred if pred is not None else last_boxed(text)
     return {
         "correct": bool(answers_match(pred, gold)),
+        "correct_lenient": bool(answers_match(lenient, gold)),
         "pred": pred,
         "think_closed": closed,
         "terminated": bool(closed and pred is not None and finish_reason == "stop"),
@@ -713,6 +714,8 @@ def generate_continuous(model, tok, requests: List[dict], temperature: float, to
     device = next(model.parameters()).device
     # transformers renamed the cache argument in 5.x; use whichever this version takes
     cache_arg = "cache" if "cache" in inspect.signature(model.forward).parameters else "past_key_values"
+    params = inspect.signature(model.forward).parameters
+    last_only = {"logits_to_keep": 1} if "logits_to_keep" in params else {}
     eos_ids = set(eos_ids or [])
     if tok.eos_token_id is not None:
         eos_ids.add(tok.eos_token_id)
@@ -759,7 +762,7 @@ def generate_continuous(model, tok, requests: List[dict], temperature: float, to
                 r["out"] = []
             x, m = x.to(device), m.to(device)
             pos = (m.cumsum(-1) - 1).clamp(min=0)
-            out = model(input_ids=x, attention_mask=m, position_ids=pos, use_cache=True)
+            out = model(input_ids=x, attention_mask=m, position_ids=pos, use_cache=True, **last_only)
             nkv = _cache_tensors(_out_cache(out))
             first = sample_logits(out.logits[:, -1], temperature, top_p, gen)
             del out
@@ -881,6 +884,19 @@ def student_kl(model, seqs: List[torch.Tensor], tcache: List[dict], masks: Dict[
     return {f"kl_{m}": sums[m] / max(1, cnts[m]) for m in masks}
 
 
+def boxed_positions(tok, ids: List[int]) -> List[int]:
+    """Indices of the tokens at which a "\\boxed" starts, whatever way it was tokenized."""
+    text, starts = "", []
+    for i in ids:
+        starts.append(len(text))
+        text += tok.decode([i], skip_special_tokens=False)
+    out, at = [], text.find("\\boxed")
+    while at >= 0:
+        out.append(bisect.bisect_right(starts, at) - 1)
+        at = text.find("\\boxed", at + 1)
+    return out
+
+
 def position_masks(tok, seqs: List[torch.Tensor], tcache: List[dict], prompt_lens: List[int],
                    ent_quantile: float = 0.9, pre_think: int = 16) -> Dict[str, List[torch.Tensor]]:
     """Masks over positions whose NEXT token is scored: all response tokens; top-entropy
@@ -900,14 +916,11 @@ def position_masks(tok, seqs: List[torch.Tensor], tcache: List[dict], prompt_len
         if isinstance(end_think, int) and end_think in ids:
             p = ids.index(end_think)
             t[max(pl - 1, p - pre_think - 1):p] = True
-        text_ids = ids
-        boxed = tok("\\boxed", add_special_tokens=False).input_ids
-        for q in range(len(text_ids) - len(boxed)):
-            if text_ids[q:q + len(boxed)] == boxed:
-                t[max(0, q - 1):min(n - 1, q + 12)] = True
+        for q in boxed_positions(tok, ids):
+            t[max(0, q - 1):min(n - 1, q + 12)] = True
         allm.append(a)
         fork.append(f)
-        term.append(t & a)
+        term.append((t & a) | f)
     return {"all": allm, "fork": fork, "term": term}
 
 

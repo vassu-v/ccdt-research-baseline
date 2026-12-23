@@ -1,28 +1,29 @@
 # Status: topic B (efficient 2-bit)
 
-Updated 2026-12-23, after the baseline survey. Nothing has run on a GPU yet.
+Updated 2026-12-23, about 09:30 UTC. **Nothing has run on a GPU yet.**
 
 ## Worked
-- Gap check round 2: verdict "partly done", confidence medium-low (`topic/FINDINGS.md` section 5).
-- E1 runs end to end on CPU with a tiny random model, including resume. Four Kaggle configs: `kaggle/topic-b-e1-{smoke,core,extra,e1b}.json`.
+- Gap check round 2: "partly done", confidence medium-low (`topic/FINDINGS.md` section 5).
+- E1 (four Kaggle stages) and S0/S1 (no training, public checkpoints) run end to end on CPU with a tiny random model, including resume.
+- Code review of E1 found five high-severity problems; all high and medium findings are fixed (`topic/reviews/e1_code_review.md`).
+- Baseline survey (`topic/survey/baselines.md`): public 2-bit Qwen3 checkpoints exist to evaluate.
 
-- Baseline survey done (`topic/survey/baselines.md`). Released 2-bit Qwen3 checkpoints exist to evaluate; none were found for R1-Distill-1.5B.
-
-## Did not work
-- arXiv, huggingface.co and GitHub Actions are blocked from this container, so no real weights, no real data, and no way to start or check Kaggle runs from here.
-- ThinkBit figures in our docs did not match the Hugging Face paper mirror. Corrected there; the arXiv PDF could not be checked.
-- Scoop risk: ThinkBit lists on-policy distillation after quantization as future work, and already trains scales and norms offline.
-- Three December 2026 papers have only been seen as search excerpts.
-
-## In progress
-- Independent review of the E1 code; red-team of the method with a free-GPU plan for E2.
-- E2 training code (`scripts/e2_scale_opd.py`): written, **not yet tested**.
+## Did not work / bad news
+- Red team: the hypothesis (rotated scalar start + scales-only recovery) is judged more likely to fail than pass. A close published test failed (2610.28537, App. A.7).
+- ThinkBit lists on-policy distillation after quantization as future work and already trains scales and norms offline (scoop risk).
+- ThinkBit figures in our docs did not match the paper mirror; corrected.
+- arXiv, huggingface.co downloads and GitHub Actions are blocked from this container: no real weights, no Kaggle runs from here.
+- Three December 2026 papers seen only as search excerpts. The code reviewer was cut off by a usage limit after writing its report.
 
 ## Next
-1. Fix what the review finds, then test the E2 code on CPU.
-2. Fold the red-team plan into `topic/EXPERIMENTS.md`.
+1. Run S1 (about 3 T4-h, estimate): it shows whether the public checkpoints behave and where the recovery sits (codes or scales).
+2. Run E1 smoke, then core.
+3. Only then write the E2 training code. The draft `scripts/e2_scale_opd.py` is untested and crashes on first call.
 
 ## Needs Shorya
-To run E1 smoke: repo secret `KAGGLE_API_TOKEN`, repo variable `KAGGLE_USERNAME`, then Actions > kaggle > Run workflow
-(branch `topic-b-efficient-2bit`, action `push`, config `kaggle/topic-b-e1-smoke.json`). The orchestrator asked for topic A's
-smoke test to work first.
+Repo secret `KAGGLE_API_TOKEN` and repo variable `KAGGLE_USERNAME`, then Actions > kaggle > Run workflow
+(branch `topic-b-efficient-2bit`, action `push`) with:
+- `kaggle/topic-b-s1.json`
+- `kaggle/topic-b-e1-smoke.json`
+
+Then action `output` with the same config to pull results back. GPU hours are shared with topic A, whose smoke test goes first.

@@ -1,0 +1,13 @@
+{
+  "slug": "qr-topic-b-s1",
+  "notebook": "notebooks/S1_public_checkpoints.ipynb",
+  "gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "params": {
+    "stage": "s1"
+  },
+  "resume_from": [
+    "results/qr-topic-b-s1/e1_results"
+  ],
+  "note": "S0 + S1, no training: public Qwen3-1.7B W2 checkpoints. About 3 T4-hours (estimate)."
+}

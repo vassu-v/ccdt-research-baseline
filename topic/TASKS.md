@@ -6,4 +6,7 @@
 - [x] T4b E1 code tested on CPU with a tiny model (`scripts/tests/test_e1_cpu.py`), bugs fixed, split into four Kaggle stages (`kaggle/topic-b-e1-*.json`)
 - [ ] T5 Run E1 smoke, then core (needs Shorya: Kaggle secret and variable, then "Run workflow")
 - [ ] T5a Before E2: read 2612.24291, 2612.12635, 2612.33476 in full (arXiv is blocked here; only excerpts seen). OnQ appendix done.
-- [ ] T6 E2 matched-budget 2x2 factorial on Qwen3-1.7B (rented 24-80 GB GPU, ~40 GPU-h; needs Shorya's go)
+- [x] T5b Method red team and E1 code review; findings fixed (`topic/reviews/`)
+- [x] T5c S0/S1 (no training, public checkpoints) built and CPU-tested: `scripts/s1_run.py`, `kaggle/topic-b-s1.json`; never run on a GPU
+- [ ] T5d Run S1 (needs Shorya: same Kaggle setup as T5)
+- [ ] T6 E2 staged on free T4s (`topic/reviews/method_redteam_and_e2_plan.md` section 2). The rented-GPU version is dropped.

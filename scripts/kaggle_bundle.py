@@ -30,6 +30,36 @@ def config_for(slug):
     return {}
 
 
+def resume_files(folder):
+    """{path in the run directory: text} to restore from an earlier session's outputs.
+
+    Finished results, the fixed eval set and traces, and the scores of unfinished runs.
+    Generated text is dropped to keep the notebook small.
+    """
+    files = {}
+    wanted = sorted(glob.glob(os.path.join(folder, "*.json")))
+    wanted += [os.path.join(folder, "data", n) for n in ("eval.json", "diag.json")]
+    for path in wanted:
+        name = os.path.relpath(path, folder)
+        base = os.path.basename(path)
+        keep = base.startswith(("A", "E1b", "e1b_")) or name.startswith("data")
+        if keep and not base.endswith("_layers.json") and os.path.exists(path):
+            with open(path) as f:
+                files[os.path.join("e1_results", name)] = f.read()
+    for path in sorted(glob.glob(os.path.join(folder, "A*.jsonl")) + glob.glob(os.path.join(folder, "E1b*.jsonl"))):
+        rows = []
+        with open(path) as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                r.pop("text", None)
+                rows.append(json.dumps(r) + "\n")
+        files[os.path.join("e1_results", os.path.basename(path))] = "".join(rows)
+    return files
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("notebook")
@@ -58,11 +88,7 @@ def main():
     if "params" in cfg:
         files["e1_params.json"] = json.dumps(cfg["params"])
     for folder in cfg.get("resume_from", []):
-        for path in sorted(glob.glob(os.path.join(folder, "*.json"))):
-            name = os.path.basename(path)
-            if name.startswith(("A", "E1b")) and not name.endswith("_layers.json"):
-                with open(path) as f:
-                    files[os.path.join("e1_results", name)] = f.read()
+        files.update(resume_files(folder))
     for name, src in files.items():
         lines.append(f"os.makedirs(os.path.dirname({name!r}) or '.', exist_ok=True)\n")
         lines.append(f"open({name!r}, 'w').write({src!r})\n")

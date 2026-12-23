@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import os
 import subprocess
@@ -34,14 +35,15 @@ BASE = dict(
     temperature=0.6, top_p=0.95, batch_size=24, loop_stop=True,
     ppl_windows=40,
     n_diag_traces=16, diag_max_len=6144,
-    pin_frac=0.125, n_sens_traces=8, sens_max_len=4096,
+    pin_frac=0.125, n_sens_traces=8, sens_max_len=6144,
     budget_hours=10.0,
 )
 STAGES = {
-    "smoke": dict(arms=["A0_fp16", "A3_had_gptq_int2"], math_n=8, math_samples=1, math_max_tokens=4096,
+    "smoke": dict(arms=["A0_fp16", "A3_had_gptq_int2"], math_n=24, math_samples=1, math_max_tokens=4096,
                   gsm8k_n=0, ppl_windows=4, n_diag_traces=2, diag_max_len=2048, budget_hours=1.5),
-    "core": dict(arms=["A0_fp16", "A2_gptq_int2", "A3_had_gptq_int2"]),
-    "extra": dict(arms=["A1_rtn_int2", "A4_had_lloydmax2", "A5_gptq_int3", "A3_had_gptq_int2@seed1"]),
+    "core": dict(arms=["A3_had_gptq_int2", "A2_gptq_int2", "A0_fp16"]),   # the deciding arm first
+    "extra": dict(arms=["A1_rtn_int2", "A4_had_lloydmax2", "A5_gptq_int3", "A3_had_gptq_int2@seed1",
+                         "A2_gptq_int2@noact", "A3_had_gptq_int2@noact"]),
     "e1b": dict(arms=["E1b_pin_term", "E1b_pin_all"]),
 }
 
@@ -58,19 +60,38 @@ def path(cfg, *parts) -> str:
     return os.path.join(cfg["out_dir"], *parts)
 
 
+def fingerprint(cfg, files) -> str:
+    """Hash of the code and every protocol setting. A result made under another one is redone."""
+    skip = ("fingerprint", "budget_hours", "out_dir", "batch_size", "stage", "arms", "test", "delete_start_cache")
+    h = hashlib.sha1(json.dumps({k: v for k, v in sorted(cfg.items()) if k not in skip}).encode())
+    for f in files:
+        with open(f, "rb") as g:
+            h.update(g.read())
+    return h.hexdigest()[:12]
+
+
+def done(cfg, name) -> bool:
+    f = path(cfg, f"{name}.json")
+    if not os.path.exists(f):
+        return False
+    with open(f) as g:
+        return json.load(g).get("fingerprint") == cfg.get("fingerprint")
+
+
 def make_arm(cfg, name, pinned=None) -> L.ArmConfig:
     g, mb = cfg["group_size"], cfg["max_hadamard_block"]
-    base, _, seed = name.partition("@seed")
-    rs = int(seed or 0)
+    base, _, tag = name.partition("@")
+    rs = int(tag[4:]) if tag.startswith("seed") else 0
+    act = dict(act_order=False) if tag == "noact" else {}
     rot = dict(rotate="both", max_hadamard_block=mb, rot_seed=rs)
     if base == "A0_fp16":
         return L.ArmConfig(name=name, method="fp16")
     if base == "A1_rtn_int2":
         return L.ArmConfig(name=name, method="rtn", spec=L.QSpec(2, g))
     if base == "A2_gptq_int2":
-        return L.ArmConfig(name=name, method="gptq", spec=L.QSpec(2, g))
+        return L.ArmConfig(name=name, method="gptq", spec=L.QSpec(2, g), **act)
     if base == "A3_had_gptq_int2":
-        return L.ArmConfig(name=name, method="gptq", spec=L.QSpec(2, g), **rot)
+        return L.ArmConfig(name=name, method="gptq", spec=L.QSpec(2, g), **rot, **act)
     if base == "A4_had_lloydmax2":
         return L.ArmConfig(name=name, method="gptq", spec=L.QSpec(2, g, kind="lloydmax"), **rot)
     if base == "A5_gptq_int3":
@@ -110,6 +131,7 @@ def prepare(cfg):
     dg = path(cfg, "data", "diag.json")
     if all(os.path.exists(p) for p in (ev, cal, dg)):
         return
+    keep = {p: open(p, "rb").read() for p in (ev, dg) if os.path.exists(p)}   # restored from a session
     L.seed_all(cfg["seed"])
     model, tok, dev = load_model(cfg)
     rows = []
@@ -123,7 +145,7 @@ def prepare(cfg):
     L.save_json(rows, ev)
     torch.save(L.load_calibration(tok, cfg["calib_source"], cfg["calib_n"], cfg["calib_seqlen"], cfg["seed"]), cal)
     # Diagnostic traces come from training problems, so no test problem is reused.
-    probs = L.load_openr1_problems(cfg["n_diag_traces"], skip=20000)
+    probs = L.load_openr1_problems(2 * cfg["n_diag_traces"], skip=20000)
     reqs = [dict(key=i, prompt=L.build_prompt(tok, p), max_new=cfg["diag_max_len"]) for i, p in enumerate(probs)]
     out = {}
     L.generate_continuous(model, tok, reqs, cfg["temperature"], cfg["top_p"], cfg["batch_size"], cfg["seed"],
@@ -132,7 +154,12 @@ def prepare(cfg):
     for r in reqs:
         p_ids = tok(r["prompt"], add_special_tokens=False).input_ids
         diag.append(dict(ids=(p_ids + out[r["key"]])[:cfg["diag_max_len"]], prompt_len=len(p_ids)))
-    L.save_json(diag, dg)
+    end = tok.convert_tokens_to_ids("</think>")
+    diag.sort(key=lambda d: end not in d["ids"])          # finished traces first (stable)
+    L.save_json(diag[:cfg["n_diag_traces"]], dg)
+    for p, b in keep.items():
+        with open(p, "wb") as f:
+            f.write(b)
 
 
 # ----------------------------------------------------------------------------
@@ -152,6 +179,8 @@ def find_pins(cfg, model, tok) -> dict:
         traces = json.load(open(path(cfg, "data", "diag.json")))[:cfg["n_sens_traces"]]
         traces = [dict(ids=d["ids"][:cfg["sens_max_len"]], prompt_len=d["prompt_len"]) for d in traces]
         seqs, tc, masks = teacher_cache(cfg, model, tok, traces)
+        if not any(bool(m.any()) for m in masks["term"]):
+            raise RuntimeError("no termination positions in the sensitivity traces")
         sens = L.linear_sensitivity(model, seqs, tc, masks, L.QSpec(2, cfg["group_size"]), "both",
                                     cfg["max_hadamard_block"], 0)
         term = L.choose_pins(sens, "kl_term", cfg["pin_frac"])
@@ -174,7 +203,7 @@ def read_jsonl(f):
 
 def worker(cfg, name, deadline=None):
     res_path = path(cfg, f"{name}.json")
-    if os.path.exists(res_path):
+    if done(cfg, name):
         print("skip (done):", name)
         return
     L.seed_all(cfg["seed"])
@@ -197,7 +226,8 @@ def worker(cfg, name, deadline=None):
     rows = json.load(open(path(cfg, "data", "eval.json")))
     by_key = {(r["task"], r["uid"], k): r for r in rows for k in range(r["n"])}
     gen_path = path(cfg, f"{name}_generations.jsonl")
-    have = {(g["task"], g["unique_id"], g["sample"]) for g in read_jsonl(gen_path)}
+    fp = cfg.get("fingerprint")
+    have = {(g["task"], g["unique_id"], g["sample"]) for g in read_jsonl(gen_path) if g.get("fp") == fp}
     t0, bs = time.time(), cfg["batch_size"]
     with open(gen_path, "a+") as f:
         if f.tell() > 0:                      # a killed run can leave half a line: start a new one
@@ -210,7 +240,7 @@ def worker(cfg, name, deadline=None):
             task, uid, k = o["key"]
             gold = by_key[o["key"]]["gold"]
             sc = L.score_generation(o["text"], o["token_ids"], o["finish_reason"], gold)
-            f.write(json.dumps(dict(task=task, unique_id=uid, sample=k, gold=gold, finish_reason=o["finish_reason"],
+            f.write(json.dumps(dict(fp=fp, task=task, unique_id=uid, sample=k, gold=gold, finish_reason=o["finish_reason"],
                                     **sc, text=o["text"])) + "\n")
             f.flush()
             have.add(o["key"])
@@ -231,7 +261,8 @@ def worker(cfg, name, deadline=None):
                 torch.cuda.empty_cache()
                 print("out of memory: batch size ->", bs, flush=True)
 
-    recs = [g for g in read_jsonl(gen_path) if (g["task"], g["unique_id"], g["sample"]) in by_key]
+    recs = list({(g["task"], g["unique_id"], g["sample"]): g for g in read_jsonl(gen_path)
+                 if g.get("fp") == fp and (g["task"], g["unique_id"], g["sample"]) in by_key}.values())
     if len(recs) < len(by_key):
         print(f"{name}: stopped at {len(recs)}/{len(by_key)} sequences (time budget); not finalised")
         return
@@ -240,7 +271,7 @@ def worker(cfg, name, deadline=None):
         r["n_tokens"] = int(r["n_tokens"])
     L.save_json(qstats.get("layers", []), path(cfg, f"{name}_layers.json"))
     L.save_json(dict(
-        arm=name, config=arm, model_id=cfg["model_id"],
+        arm=name, fingerprint=fp, config=arm, model_id=cfg["model_id"],
         quant={k: v for k, v in qstats.items() if k != "layers"},
         ppl_wikitext2=ppl, **kl, gen_seconds=time.time() - t0, batch_size=bs,
         gen_tokens=sum(r["n_tokens"] for r in recs),
@@ -256,11 +287,11 @@ def worker(cfg, name, deadline=None):
 # Orchestration and analysis
 # ----------------------------------------------------------------------------
 
-def run_arms(cfg, arms, script=None):
+def run_arms(cfg, arms, script=None, deadline=None):
     start = time.time()
-    deadline = start + cfg["budget_hours"] * 3600
+    deadline = deadline or start + cfg["budget_hours"] * 3600
     gpus = list(range(torch.cuda.device_count())) or [None]
-    queue = [a for a in arms if not os.path.exists(path(cfg, f"{a}.json"))]
+    queue = [a for a in arms if not done(cfg, a)]
     running, failed = {}, []
     os.makedirs(path(cfg, "logs"), exist_ok=True)
     params = path(cfg, "data", "cfg.json")
@@ -274,7 +305,7 @@ def run_arms(cfg, arms, script=None):
             if g is not None:
                 env["CUDA_VISIBLE_DEVICES"] = str(g)
             log = open(path(cfg, "logs", f"{name}.log"), "a")
-            cmd = [sys.executable, os.path.abspath(script or __file__), "--worker", name, "--params", params,
+            cmd = [sys.executable, "-u", os.path.abspath(script or __file__), "--worker", name, "--params", params,
                    "--deadline", str(deadline)]
             running[g] = (name, subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env), log)
             print(f"[{(time.time() - start) / 60:5.1f} min] start {name} on GPU {g}", flush=True)
@@ -301,7 +332,9 @@ def analyse(cfg):
     res = {}
     for f in sorted(os.listdir(cfg["out_dir"])):
         if f.endswith(".json") and f.startswith(("A", "E1b_pin")) and "_layers" not in f:
-            res[f[:-5]] = json.load(open(path(cfg, f)))
+            r = json.load(open(path(cfg, f)))
+            if r.get("fingerprint") == cfg.get("fingerprint"):
+                res[f[:-5]] = r
     if not res:
         print("no finished arms")
         return {}
@@ -331,6 +364,9 @@ def analyse(cfg):
     else:
         if a0:
             d["sanity_fp16_ok"] = a0["math"]["accuracy"] >= 0.60
+        plain = res.get("A2_gptq_int2@noact")
+        if a2 and plain and plain["math"]["accuracy"] > a2["math"]["accuracy"]:
+            a2, d["baseline"] = plain, "A2_gptq_int2@noact"
         if a2 and a3:
             bt = L.paired_bootstrap(a2["per_problem_math"], a3["per_problem_math"])
             d.update(A3_minus_A2=bt, A3_math=a3["math"]["accuracy"], A2_math=a2["math"]["accuracy"],
@@ -344,7 +380,7 @@ def analyse(cfg):
         if t and al:
             bt = L.paired_bootstrap(al["per_problem_math"], t["per_problem_math"])
             d["E1b"] = dict(term_minus_all=bt, keep_term_pinning=bt["mean_diff"] >= 0.05 or
-                            al["math"]["terminated"] - t["math"]["terminated"] <= -0.10)
+                            al["math"]["terminated"] - t["math"]["terminated"] <= -0.10 + 1e-9)
     print(json.dumps(d, indent=1))
     L.save_json(d, path(cfg, "decision.json"))
     return d
@@ -356,6 +392,7 @@ def main(argv=None):
     ap.add_argument("--params", default="e1_params.json")
     ap.add_argument("--worker")
     ap.add_argument("--prepare", action="store_true")
+    ap.add_argument("--pins", action="store_true")
     ap.add_argument("--deadline", type=float)
     a = ap.parse_args(argv)
     cfg = load_cfg(a.stage, a.params)
@@ -363,22 +400,27 @@ def main(argv=None):
         return worker(cfg, a.worker, a.deadline)
     if a.prepare:
         return prepare(cfg)
+    if a.pins:
+        model, tok, _ = load_model(cfg)
+        return find_pins(cfg, model, tok)
+    deadline = time.time() + cfg["budget_hours"] * 3600
+    assert L.answers_match("\\frac{1}{2}", "0.5"), "answer checker is not working (math-verify)"
+    cfg["fingerprint"] = fingerprint(cfg, [L.__file__, os.path.join(os.path.dirname(L.__file__), "e1_run.py")])
     env = dict(gpus=[torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())], torch=torch.__version__)
     import transformers
     env["transformers"] = transformers.__version__
     L.save_json(dict(cfg=cfg, env=env), path(cfg, f"run_config_{cfg['stage']}.json"))
     print(env)
-    if not os.path.exists(path(cfg, "data", "diag.json")):
+    if not all(os.path.exists(path(cfg, "data", n)) for n in ("eval.json", "calib.pt", "diag.json")):
         params = path(cfg, "data", "cfg.json")
         L.save_json(cfg, params)
         # separate process, so the orchestrator never holds GPU memory
         subprocess.run([sys.executable, os.path.abspath(__file__), "--prepare", "--params", params], check=True)
-    arms = cfg["arms"]
-    failed = []
-    if cfg["stage"] == "e1b":                      # pins are computed once, so do the first arm alone
-        failed += run_arms(cfg, arms[:1])
-        arms = arms[1:]
-    failed += run_arms(cfg, arms)
+    if cfg["stage"] == "e1b" and not os.path.exists(path(cfg, "e1b_pins.json")):
+        L.save_json(cfg, path(cfg, "data", "cfg.json"))
+        subprocess.run([sys.executable, "-u", os.path.abspath(__file__), "--pins", "--params",
+                        path(cfg, "data", "cfg.json")], check=True)
+    failed = run_arms(cfg, cfg["arms"], deadline=deadline)
     analyse(cfg)
     if failed:
         raise SystemExit(f"arms failed: {failed}")

@@ -70,7 +70,7 @@ jobs:
         run: |
           OUT="results/${{ steps.cfg.outputs.slug }}"
           mkdir -p "$OUT"
-          kaggle kernels output "$KAGGLE_USERNAME/${{ steps.cfg.outputs.slug }}" -p "$OUT"
+          kaggle kernels output "$KAGGLE_USERNAME/${{ steps.cfg.outputs.slug }}" -p "$OUT" --force
           # keep the repo light: drop files over 50 MB (model weights belong on Hugging Face)
           find "$OUT" -type f -size +50M -print -delete
           git config user.name "github-actions[bot]"

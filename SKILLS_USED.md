@@ -44,6 +44,16 @@ Not used this session: openai-define-goal (the goal and success rules were alrea
 | llm-compression | Fake-quant RTN/GPTQ written in pure PyTorch; package facts (gptqmodel current, auto-gptq stale since 2024-03) | Before/after evaluation with identical decoding |
 | evaluating-llms-harness | MATH-500, GSM8K, AIME setup; termination and loop rates | Same prompts and sampling settings for every arm |
 
+## 2026-12-23: Topic B, reviews, S0/S1 and review fixes
+
+| Skill | Methods applied | Best practice followed |
+| --- | --- | --- |
+| research-loop | Parallel reviewers (code review, method red team, baseline survey); git as ledger; STATUS.md | Subagent claims checked against the source before changing the plan (A.7, ThinkBit figures) |
+| experiment-design | No-training controls before training (S1), rho metric, staged kill/go, protocol amendments before any run | Thresholds left unchanged; power stated |
+| novelty-check | Recorded the closest negative prior test (2610.28537 A.7) and the ThinkBit scoop risk | Cite only opened pages |
+| quant-eval-gate | Same prompts, sampler and scorer across arms; finite-logit and weight-error sanity checks | Strict scoring: answer must follow `</think>` |
+| openai-jupyter-notebook | Self-contained notebooks built from tested scripts | CPU end-to-end test, including resume, before any GPU run |
+
 ## 2026-12-23: Quantization and optimization scouting (four scouts)
 
 | Skill | Methods applied | Best practice followed |

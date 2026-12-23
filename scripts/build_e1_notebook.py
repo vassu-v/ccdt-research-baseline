@@ -43,7 +43,7 @@ Run times are not yet measured; the smoke stage measures them. Outputs: `e1_resu
 """),
     code(r"""
 import subprocess, sys
-subprocess.run([sys.executable, "-m", "pip", "install", "-q", "transformers>=4.51", "datasets>=3.0",
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "transformers==5.27.1", "datasets>=3.0",
                 "accelerate", "math-verify"], check=True)
 """),
     code("%%writefile e1_lib.py\n" + read("e1_lib.py")),
@@ -62,7 +62,8 @@ print(open("e1_params.json").read())
 r = subprocess.Popen([sys.executable, "-u", "e1_run.py"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 for line in r.stdout:
     print(line, end="")
-assert r.wait() == 0, "a run failed; see the log tail above"
+# no assert: a failed kernel could lose the arms that did finish
+print("exit code", r.wait(), "(non-zero: a run failed; see the log tail above)")
 """),
     code(r"""
 for f in ("e1_results/decision.json", "e1_results/summary.csv"):
@@ -71,10 +72,11 @@ for f in ("e1_results/decision.json", "e1_results/summary.csv"):
 """),
 ]
 
-nb = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
-                                   "language_info": {"name": "python"}, "accelerator": "GPU"},
-      "nbformat": 4, "nbformat_minor": 5}
-out = os.path.join(ROOT, "notebooks", "E1_rotated_scalar_init.ipynb")
-os.makedirs(os.path.dirname(out), exist_ok=True)
-json.dump(nb, open(out, "w"), indent=1)
-print("wrote", out)
+if __name__ == "__main__":
+    nb = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+                                       "language_info": {"name": "python"}, "accelerator": "GPU"},
+          "nbformat": 4, "nbformat_minor": 5}
+    out = os.path.join(ROOT, "notebooks", "E1_rotated_scalar_init.ipynb")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    json.dump(nb, open(out, "w"), indent=1)
+    print("wrote", out)

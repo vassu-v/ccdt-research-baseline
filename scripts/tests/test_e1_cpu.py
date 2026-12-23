@@ -15,6 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import fakes  # noqa: E402
 import e1_lib as L  # noqa: E402
+import e1_run as R  # noqa: E402
 
 
 def test_gptq_matches_numpy_reference():
@@ -85,6 +86,37 @@ def run(args, cwd):
     return r.stdout
 
 
+def test_review_fixes(tok, tmp):
+    sc = L.score_generation("<think>\nmaybe \\boxed{7}", [1], "length", "7")
+    assert not sc["correct"] and sc["correct_lenient"], sc          # a guess inside thinking does not count
+    for text in ("so \\boxed{5}", "Answer: $\\boxed{5}$"):
+        ids = tok(text, add_special_tokens=False).input_ids
+        q = L.boxed_positions(tok, ids)
+        assert len(q) == 1 and tok.decode(ids[q[0]:]).lstrip().startswith("\\boxed"), (text, q)
+
+    folder = os.path.join(tmp, "earlier")
+    os.makedirs(os.path.join(folder, "data"))
+    for name in ("A0_fp16.json", "A0_fp16_layers.json", "e1b_pins.json", "decision.json", "data/eval.json",
+                 "data/diag.json"):
+        open(os.path.join(folder, name), "w").write("{}")
+    open(os.path.join(folder, "A2_generations.jsonl"), "w").write('{"unique_id": 1, "text": "long"}\n{"half')
+    sys.path.insert(0, os.path.dirname(HERE))
+    import kaggle_bundle
+    got = kaggle_bundle.resume_files(folder)
+    want = {"A0_fp16.json", "e1b_pins.json", "data/eval.json", "data/diag.json", "A2_generations.jsonl"}
+    assert {os.path.relpath(k, "e1_results") for k in got} == want, sorted(got)
+    assert "text" not in got[os.path.join("e1_results", "A2_generations.jsonl")]
+
+    cfg = dict(out_dir=folder, fingerprint="abc", math_n=1)
+    json.dump({"fingerprint": "old"}, open(os.path.join(folder, "A0_fp16.json"), "w"))
+    assert not R.done(cfg, "A0_fp16")                                # stale result is redone
+    json.dump({"fingerprint": "abc"}, open(os.path.join(folder, "A0_fp16.json"), "w"))
+    assert R.done(cfg, "A0_fp16")
+    me = [os.path.abspath(__file__)]
+    assert R.fingerprint(cfg, me) == R.fingerprint(dict(cfg, batch_size=3, arms=["x"]), me)
+    assert R.fingerprint(cfg, me) != R.fingerprint(dict(cfg, math_n=2), me)
+
+
 def test_end_to_end(tmp, model_dir):
     small = dict(model_id=model_dir, test=True, calib_n=4, calib_seqlen=64, group_size=32, math_n=10,
                  math_samples=2, math_max_tokens=48, gsm8k_n=6, gsm8k_max_tokens=32, batch_size=5, ppl_windows=2,
@@ -99,6 +131,7 @@ def test_end_to_end(tmp, model_dir):
         run([], tmp)
     out = os.path.join(tmp, "e1_results")
     for a in core_arms + ["A1_rtn_int2", "A4_had_lloydmax2", "A5_gptq_int3", "A3_had_gptq_int2@seed1",
+                          "A2_gptq_int2@noact", "A3_had_gptq_int2@noact",
                           "E1b_pin_term", "E1b_pin_all"]:
         r = json.load(open(os.path.join(out, a + ".json")))
         assert r["math"]["n"] == 20 and r["gsm8k"]["n"] == 6, (a, r["math"]["n"])
@@ -132,5 +165,6 @@ if __name__ == "__main__":
         test_sampler_top_p(); print("ok top-p")
         test_scoring(); print("ok scoring")
         test_continuous_batching_equals_single_greedy(model, tok); print("ok continuous batching")
+        test_review_fixes(tok, tmp); print("ok review fixes")
         test_end_to_end(tmp, md); print("ok end to end + resume")
     print("all tests passed")
