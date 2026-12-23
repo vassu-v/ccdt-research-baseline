@@ -12,9 +12,11 @@ Updated 2026-12-23.
 - Our GPTQ matches `gptqmodel` 7.15.0 on synthetic layers.
 
 ## What didn't
-- First queued Kaggle run (E1 smoke, 2026-12-23 10:10 UTC) failed at the setup check: the repo variable
-  `KAGGLE_USERNAME` is empty. Nothing reached Kaggle, no GPU time used.
+- Kaggle: the first queued smoke run failed on an empty `KAGGLE_USERNAME` variable; fixed by the owner.
 - No logit-space or accuracy results on real models yet (needs a GPU).
+
+## Running
+- E1 smoke run pushed to Kaggle 2026-12-23 10:24 UTC (kernel `qr-topic-a-e1-smoke`). Result not yet known.
 
 ## Changed after review (before any model-output data)
 - Fixed: scoring now averages per trace as planned; a GPTQ seed was being dropped.
@@ -22,8 +24,6 @@ Updated 2026-12-23.
 - Cost of the full E1 run is now an estimated 4-6 T4-hours (not measured), up from 2-4.
 
 ## Needs Shorya
-- Set the repo **variable** `KAGGLE_USERNAME` (Settings > Secrets and variables > Actions > Variables tab).
-  The secret `KAGGLE_API_TOKEN` is there. Sessions can then start runs by pushing `kaggle/queue/request.json`.
 - Before the full run, decide three proposed loosenings (`topic/EXPERIMENTS.md` 1.7). Most important, L1:
   as written the "it is just noise" verdict can almost never fire.
 - Before E2: decide the cost question (`topic/TASKS.md` T10).
