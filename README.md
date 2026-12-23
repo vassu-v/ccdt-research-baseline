@@ -19,7 +19,7 @@ scripts. Each topic branch adds
 
 ```
 CLAUDE.md                 orchestration guide for agents (read first)
-.claude/skills/           vendored research skills (MIT, KalarisLabs/research-agent-skills)
+.claude/skills/           18 skills: 13 from Anthropic, OpenAI, Google, Hugging Face, NVIDIA + 5 lean research skills
 docs/scouting/            Dec 2026 scouting reports that led to these topics
 docs/run-log.md           append-only log of every agent session and GPU run
 scripts/                  shared helpers (fake-quant, eval wrappers)
@@ -67,13 +67,13 @@ Agents never see or handle the token. You can also skip the workflow: open the
 notebook in Kaggle (File > Import notebook > GitHub), turn on GPU and internet,
 run it, and upload the output files to `results/<slug>/`.
 
-## Sources for the vendored skills
+## Sources for the skills
 
-Full list with licenses in `SKILLS_CATALOG.md`.
-
-- KalarisLabs/research-agent-skills (MIT): https://github.com/KalarisLabs/research-agent-skills
-  (commit in `.claude/skills/_licenses/SOURCE_COMMIT.txt`). Its upstreams are
-  K-Dense claude-scientific-skills and Orchestra AI-Research-SKILLs; their MIT
-  notices are in `.claude/skills/_licenses/`.
-- anthropics/skills (Apache-2.0): https://github.com/anthropics/skills
-- google-gemini/gemini-skills (Apache-2.0): https://github.com/google-gemini/gemini-skills
+Full list with licenses in `SKILLS_CATALOG.md`. Official repos used:
+Anthropic (https://github.com/anthropics/skills), OpenAI
+(https://github.com/openai/skills), Google
+(https://github.com/google-gemini/gemini-skills), Hugging Face
+(https://github.com/huggingface/skills) and NVIDIA
+(https://github.com/NVIDIA/skills). Five short research-method skills were
+written for this repo, four of them stripped from
+KalarisLabs/research-agent-skills (MIT).
