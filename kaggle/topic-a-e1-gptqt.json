@@ -1,0 +1,18 @@
+{
+ "slug": "qr-topic-a-e1-gptqt",
+ "notebook": "notebooks/E1_reversion_diagnostic.ipynb",
+ "scripts": [
+  "scripts/e1_reversion.py"
+ ],
+ "gpu": true,
+ "accelerator": "NvidiaTeslaT4",
+ "env": {
+  "E1_SMOKE": "0",
+  "E1_EXTRA": "gptqt_w3",
+  "E1_ACCEPT_HASH": "a75b2a4e4b39"
+ },
+ "note": "A6 add-on on the full E1 records. Queue only after that run completes. Estimated 1-1.5 h (not measured).",
+ "kernel_sources": [
+  "qr-topic-a-e1-reversion"
+ ]
+}

@@ -65,7 +65,7 @@ c = dict(parent_id=out + "/parent", child_id=out + "/child", group_size=16, cali
          n_traces=6, max_new_tokens=40, gen_batch_size=4, topk=32, lm_head_chunk=16, bootstrap=200,
          out_dir=out + "/run", dtype="float32",
          tf_variants=("rtn_w8", "rtn_w3", "gptq_w3", "noise_w3", "dither_w3", "mxfp4", "nvfp4",
-                      "gptqd_w3", "rtn_w3_inj", "gptq_w3_inj", "fp2"), noise_seeds=(0, 1), dither_seeds=(0, 1, 2),
+                      "gptqd_w3", "rtn_w3_inj", "gptq_w3_inj", "fp2", "gptqt_w3"), calib_traces_n=4, noise_seeds=(0, 1), dither_seeds=(0, 1, 2),
          gptqd_seeds=(0, 1))
 os.makedirs(out + "/run", exist_ok=True)
 json.dump(c, open(out + "/cfg.json", "w"))

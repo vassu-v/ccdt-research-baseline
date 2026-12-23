@@ -29,3 +29,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-A) | While full E1 runs: report script, per-bin pooling fix, E2 in float32, P4 configs | toy tests pass; nothing queued | scripts/e1_report.py, kaggle/topic-a-e1-p4.json
 2026-12-23 | Claude (topic-A, subagent) | Drafted paper skeleton and related work; no results in it beyond P1 weight level | draft; open points: PIVOT rule has no rho condition, 2612.01177 v2 needs a re-read | topic/PAPER_SKELETON.md
 2026-12-23 | Claude (topic-A, subagent) | Re-read 2612.01177 v2 (KL weighting now only an exploratory control); opened GPTQ and AWQ; Schuchman, Gray-Stockham, Kim et al. still not opened | skeleton and landscape updated; E3 list unchanged | topic/FINDINGS.md (correction section)
+2026-12-23 | Claude (topic-A) | Coded report-only trace-calibrated GPTQ arm (A6) and its add-on config, while full E1 runs | toy tests pass; not queued | topic/EXPERIMENTS.md 1.7

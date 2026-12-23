@@ -175,6 +175,10 @@ toy tokenizer, 16 traces, CPU). These are pipeline checks, not results about any
   condition from GO; L3 compare GPTQ-W3 only with the dithered-GPTQ null.
 - **Replication pairs** (set before any P4 data): P4 and C1 use max_new_tokens 3584, not 4096, because the models
   have a 4K context. Everything else is unchanged.
+- **A6, report-only arm `gptqt_w3`** (added 2026-12-23 while the full run was running, before any of its
+  results): GPTQ calibrated on the RL model's own traces for 64 held-out MATH-500 problems, same calibration for
+  child and parent. It changes no primary and no rule; it shows how much the GPTQ verdict depends on WikiText
+  calibration. Not in the running job; it needs an add-on run (`kaggle/topic-a-e1-gptqt.json`, not queued).
 
 ## 2. E2: generation on MATH-500 / AIME (24 GB GPU, vLLM)
 

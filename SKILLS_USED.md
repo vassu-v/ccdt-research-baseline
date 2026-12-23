@@ -81,3 +81,4 @@ See `docs/scouting/` and the earlier Doc; same skills, broader fields.
 - **experiment-design**: replication pair prepared before P1 results, with its one setting change written down first.
 - **quant-eval-gate**: E2 precision aligned with E1.
 - Paper skeleton drafted by a subagent from repo files only; unsupported claims listed and kept out.
+- A6: trace-calibrated GPTQ arm added as report-only before any result (experiment-design: confound named, primary rules untouched).

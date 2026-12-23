@@ -27,5 +27,11 @@ Updated 2026-12-23.
 - Go/no-go made stricter (A3): null band over random seeds, matched damage, a positive control.
 - Cost of the full E1 run is now an estimated 4-6 T4-hours (not measured), up from 2-4.
 
+## Kaggle GPU time (topic A, 2026-12-23, from kernel logs and clocks, not from Kaggle's quota page)
+- Smoke v1 about 2 min, v2 29 min, v3 31 min: about 1 h.
+- Full E1 (pushed 13:05 UTC): at most 1 h 50 min by 14:55; projected total 4.5-8 h (estimate).
+- So topic A today: about 5.5-9 h of the shared ~30 h week. A possible add-on (trace-calibrated GPTQ,
+  1-1.5 h estimated) is not queued.
+
 ## Needs Shorya
 - Before E2: decide the cost question (`topic/TASKS.md` T10).

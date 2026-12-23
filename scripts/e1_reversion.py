@@ -65,6 +65,8 @@ class E1Config:
     dither_seeds: Tuple[int, ...] = tuple(range(19))   # A3 null band for RTN
     gptqd_seeds: Tuple[int, ...] = tuple(range(5))     # A3 null band for GPTQ (dithered GPTQ)
     inject_keep: float = 0.75                          # A3 positive control: share of the RL update kept
+    calib_traces_n: int = 64                           # A6: held-out problems traced for gptqt calibration
+    accept_code_hash: str = ""                         # resume records written by exactly this older code
     null_scale: Dict[str, float] = field(default_factory=dict)   # A3 T2: dither amplitude, e.g. {"gptq_w3": 1.2}
     code_hash: str = field(default_factory=lambda: hashlib.sha1(open(__file__, "rb").read()).hexdigest()[:12])
 
@@ -338,7 +340,10 @@ def check_resume(cfg: "E1Config") -> None:
     new = json.loads(json.dumps(asdict(cfg)))
     # seeds are part of each record's file name, so more can be added on resume
     skip = {"out_dir", "bootstrap", "gen_batch_size", "lm_head_chunk", "dtype", "tf_variants",
-            "noise_seeds", "gptq_seeds", "dither_seeds", "gptqd_seeds", "null_scale"}
+            "noise_seeds", "gptq_seeds", "dither_seeds", "gptqd_seeds", "null_scale",
+            "calib_traces_n", "accept_code_hash"}
+    if cfg.accept_code_hash and old.get("code_hash") == cfg.accept_code_hash:
+        skip.add("code_hash")
     diff = sorted(k for k in new if k not in skip and k in old and old[k] != new[k])
     if diff:
         raise RuntimeError(f"{path} was written with different settings for {diff}; use a new out_dir")
@@ -1205,7 +1210,7 @@ def variant_plan(cfg: E1Config) -> List[Tuple[str, str, int, int]]:
         if v in ("mxfp4", "nvfp4", "fp2"):
             plan.append((v, v, 4, 0))
             continue
-        m = re.fullmatch(r"(rtn|noise|dither|gptqd|gptq)_w(\d+)(_inj)?", v)
+        m = re.fullmatch(r"(rtn|noise|dither|gptqd|gptqt|gptq)_w(\d+)(_inj)?", v)
         assert m, f"unknown variant {v}"
         kind, bits = m.group(1) + (m.group(3) or ""), int(m.group(2))
         if kind in ("noise", "dither", "gptqd"):
@@ -1218,6 +1223,23 @@ def variant_plan(cfg: E1Config) -> List[Tuple[str, str, int, int]]:
         else:
             plan.append((v, kind, bits, 0))
     return plan
+
+
+def self_trace_calibration(model, tok, cfg: E1Config) -> List[torch.Tensor]:
+    """calib_n windows of calib_len tokens from the RL model's own traces on held-out MATH-500 problems.
+
+    The traces are made once, by the unquantized child (which runs first), and reused for the parent."""
+    path = os.path.join(cfg.out_dir, "calib_traces.jsonl")
+    if not os.path.exists(path):
+        assert model.config._name_or_path == cfg.child_id, "calibration traces must come from the child"
+        held = load_math500(cfg.n_traces + cfg.calib_traces_n, cfg.trace_seed)[cfg.n_traces:]   # not evaluated
+        assert held, "no held-out problems left for calibration"
+        save_jsonl(generate_traces(model, tok, held, cfg), path)
+    stream = torch.tensor([i for t in load_jsonl(path) for i in t["prompt_ids"] + t["gen_ids"]])
+    assert len(stream) > cfg.calib_len + 1, "not enough calibration tokens"
+    rng = random.Random(0)
+    return [stream[s:s + cfg.calib_len].clone() for s in
+            (rng.randrange(0, len(stream) - cfg.calib_len) for _ in range(cfg.calib_n))]
 
 
 def run_function_level(cfg: E1Config, traces: List[Dict], which: str, ref_ids=None,
@@ -1274,6 +1296,14 @@ def run_function_level(cfg: E1Config, traces: List[Dict], which: str, ref_ids=No
             apply_rtn(model, source, base_kind, bits, cfg.group_size, seed, scale)
         elif kind in ("mxfp4", "nvfp4"):
             apply_fp4(model, saved, kind)
+        elif base_kind == "gptqt":                     # A6, report only: GPTQ calibrated on the RL model's traces
+            if "self" not in calib_cache:
+                calib_cache["self"] = self_trace_calibration(model, tok, cfg)
+            rows = gptq_quantize_model(model, calib_cache["self"], bits, cfg.group_size, cfg.gptq_damp)
+            for r in rows:
+                r.update(variant=name, model=tag)
+            gptq_rows = [r for r in gptq_rows if r["variant"] != name] + rows
+            save_jsonl(gptq_rows, rows_path)
         elif base_kind in ("gptq", "gptqd"):
             cseed = seed if base_kind == "gptq" else 0     # the null varies the dither, not the calibration
             if cseed not in calib_cache:
