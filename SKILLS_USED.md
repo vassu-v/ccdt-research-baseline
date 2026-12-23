@@ -74,3 +74,5 @@ See `docs/scouting/` and the earlier Doc; same skills, broader fields.
 - **novelty-check**: close reading of the two nearest papers by a subagent; verdict and limits written down.
 - **experiment-design**: weight-space result recorded as descriptive only; the accuracy claim waits for S1's swap arms.
 - Practices: CPU tests rerun by the orchestrating session before committing subagent code.
+- **experiment-design**: swap-diagnostic decision rules written into topic/EXPERIMENTS.md before any S1 result.
+- **openai-jupyter-notebook** (method: notebook built from a script): E2 and S2-swap notebooks; skill file not loaded.

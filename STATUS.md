@@ -27,10 +27,15 @@ Updated 2026-12-23, about 09:30 UTC. **No GPU results yet.**
 ## While S1 runs (no GPU used)
 - **S0 done on CPU** (`results/s0-local/`): 7.1% of codes differ, scales differ by 5.1% (median), zero points are
   identical, norm gains differ slightly. Rescaling the start codes explains only 5.4% of the weight change.
-- **E2 distillation code fixed**, CPU tests pass (`scripts/tests/test_e2_cpu.py`). Not run on a GPU; no runner,
-  notebook or Kaggle resume yet.
+- **E2 ready to smoke-test** (`scripts/e2_run.py`, `notebooks/E2_scale_opd.ipynb`, `kaggle/topic-b-e2*.json`): scales +
+  gains only, resume through attached kernel output. CPU tests pass; never run on a GPU. Estimate about 6 h wall on
+  T4 x2 (12 T4-h if quota counts both), so it needs a quota decision. The full-parameter arm is not built.
+- **Swap diagnostic ready** (`scripts/s2_swap.py`, `kaggle/topic-b-s2-swap.json`, about 3.8 T4-h estimated), rules
+  written before any S1 result; needs S1 outputs in `results/qr-topic-b-s1/`.
 - **Novelty** (`topic/survey/closest_two.md`): the "which stored part carries recovery" diagnostic is partly done;
-  the swap test looks open (short search, most paper tables not readable here).
+  the swap test looks open
+  (short search). PDFs since read: ThinkBit Table 8 already settles scales vs gains; the scalar negative test in
+  Beyond 4 Bits is in v1 only.
 
 ## Caution
 `scripts/e1_lib.py` changed after S1 was bundled. If S1 is cut and must resume, bundle it from commit `b95b171`,

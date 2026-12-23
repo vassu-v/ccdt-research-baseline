@@ -212,15 +212,16 @@ def sequence_loss(student, teacher, ids: torch.Tensor, prompt_len: int, kind: st
     n = x.shape[1] - 1 - start
     if n <= 0:
         return 0.0, 0
+    tdev = next(teacher.parameters()).device                       # may be the other T4
     with torch.no_grad():
-        th = teacher.model(x, use_cache=False).last_hidden_state[0, start:start + n]
+        th = teacher.model(x.to(tdev), use_cache=False).last_hidden_state[0, start:start + n]
     sh = student.model(x, use_cache=False).last_hidden_state[0, start:start + n]
     head = student.lm_head
     leaf = sh.detach().requires_grad_(backward)                   # backprop the head chunk by chunk
     total = 0.0
     for c in range(0, n, chunk):
         with torch.no_grad():
-            t_logits = teacher.lm_head(th[c:c + chunk])
+            t_logits = teacher.lm_head(th[c:c + chunk]).to(device)
         d = distill_terms(t_logits, head(leaf[c:c + chunk]), kind).sum()
         if backward:
             (d * scale).backward()
@@ -268,15 +269,32 @@ def load_trained(model, state: Dict[str, torch.Tensor]) -> None:
     set_weight_cache(model, False)
 
 
-def rollout(student, tok, prompts: List[str], max_new: int, cfg: dict, seed: int, eos: set) -> List[dict]:
-    """Sample one response per prompt from the current student, with cached dense weights."""
+def rollout(student, tok, prompts: List[str], max_new: int, cfg: dict, seed: int, eos: set,
+            deadline: Optional[float] = None) -> Optional[List[dict]]:
+    """Sample one response per prompt from the current student, with cached dense weights.
+    Returns None if the deadline passed before all of them finished."""
     set_checkpointing(student, False)
     got = {}
     set_weight_cache(student, True)
-    L.generate_continuous(student, tok, [dict(key=i, prompt=p, max_new=max_new) for i, p in enumerate(prompts)],
-                          cfg["temperature"], cfg["top_p"], cfg["gen_batch"], seed,
-                          lambda r: got.__setitem__(r["key"], r), eos_ids=eos, log=lambda *_: None)
+    reqs = [dict(key=i, prompt=p, max_new=max_new) for i, p in enumerate(prompts)]
+    bs = cfg["gen_batch"]
+    while True:
+        todo = [r for r in reqs if r["key"] not in got]
+        if not todo or (deadline and time.time() > deadline):
+            break
+        try:
+            L.generate_continuous(student, tok, todo, cfg["temperature"], cfg["top_p"], bs, seed + len(got),
+                                  lambda r: got.__setitem__(r["key"], r), eos_ids=eos, deadline=deadline,
+                                  log=lambda *_: None)
+        except torch.cuda.OutOfMemoryError:
+            if bs == 1:
+                raise
+            bs //= 2
+            torch.cuda.empty_cache()
+            print("out of memory in rollout: batch size ->", bs, flush=True)
     set_weight_cache(student, False)
+    if len(got) < len(prompts):
+        return None
     out = []
     for i, p in enumerate(prompts):
         p_ids = tok(p, add_special_tokens=False).input_ids
@@ -296,15 +314,19 @@ CFG = dict(
     what="scales+norms", kind="dkl",
     max_new_schedule=((0, 2048), (25, 4096), (50, 8192)),      # (from round, max response tokens)
     temperature=1.0, top_p=1.0, gen_batch=16, seed=0, save_every=1,
+    target_tokens=None,                      # stop once this many response tokens were trained on
 )
-_FREE_ON_RESUME = ("rounds", "hours", "gen_batch", "save_every")
+_FREE_ON_RESUME = ("rounds", "hours", "gen_batch", "save_every", "target_tokens")
 
 
 def train(student, teacher, tok, prompts: List[str], out_path: str, cfg: Optional[dict] = None,
-          eos_ids: Optional[set] = None, log: Callable = print) -> List[dict]:
+          eos_ids: Optional[set] = None, log: Callable = print, deadline: Optional[float] = None,
+          on_round: Optional[Callable] = None) -> List[dict]:
     """Roll out with the current student, distill on those tokens, repeat.
     Resumes from out_path if it exists. Returns one history entry per round.
-    `eos_ids`: all end-of-turn ids of the model (e1_run.eos_ids), besides the tokenizer's own."""
+    `eos_ids`: all end-of-turn ids of the model (e1_run.eos_ids), besides the tokenizer's own.
+    `deadline` (time.time value): no round starts that is unlikely to end before it, and rollouts
+    still running at it are dropped. `on_round(history, student)` runs after each saved round."""
     unknown = set(cfg or {}) - set(CFG)
     assert not unknown, f"unknown settings: {unknown}"
     cfg = {**CFG, **(cfg or {})}
@@ -335,10 +357,21 @@ def train(student, teacher, tok, prompts: List[str], out_path: str, cfg: Optiona
     n_buf = cfg["buffer"]
     step = saved = step0
     t0 = time.time()
+    last = 0.0                                                      # length of the previous round
     while step < cfg["rounds"] and time.time() - t0 <= cfg["hours"] * 3600:
+        if cfg["target_tokens"] and sum(h["tokens"] for h in hist) >= cfg["target_tokens"]:
+            break
+        r0 = time.time()
+        if deadline and r0 + 1.3 * last > deadline:
+            log("time budget: not starting another round")
+            break
         max_new = [m for s, m in cfg["max_new_schedule"] if step >= s][-1]
         take = [prompts[order[(step * n_buf + i) % len(order)]] for i in range(n_buf)]
-        rollouts = rollout(student, tok, take, max_new, cfg, cfg["seed"] + step, set(eos_ids or ()))
+        rollouts = rollout(student, tok, take, max_new, cfg, cfg["seed"] + step, set(eos_ids or ()), deadline)
+        if rollouts is None:
+            log("time budget: unfinished round dropped")
+            break
+        r1 = time.time()
         shuffle = torch.randperm(n_buf, generator=torch.Generator().manual_seed(cfg["seed"] * 1000003 + step)).tolist()
         set_checkpointing(student, True)
         infos = [train_step(student, teacher, params, opt, [rollouts[j] for j in shuffle[u::cfg["updates"]]],
@@ -347,7 +380,9 @@ def train(student, teacher, tok, prompts: List[str], out_path: str, cfg: Optiona
         step += 1
         done = [i for i in infos if not i["skipped"]]
         n_tok = sum(i["tokens"] for i in infos)
-        info = dict(step=step, max_new=max_new, seconds=time.time() - t0, tokens=n_tok,
+        last = time.time() - r0
+        info = dict(step=step, max_new=max_new, seconds=time.time() - t0, gen_seconds=r1 - r0,
+                    train_seconds=time.time() - r1, tokens=n_tok,
                     loss=sum(i["loss"] * i["tokens"] for i in done) / max(1, sum(i["tokens"] for i in done)),
                     updates=len(done), skipped=len(infos) - len(done),
                     grad_norm=sum(i["grad_norm"] for i in done) / len(done) if done else float("nan"),
@@ -358,6 +393,8 @@ def train(student, teacher, tok, prompts: List[str], out_path: str, cfg: Optiona
         if step % cfg["save_every"] == 0:
             save(step)
             saved = step
+        if on_round:
+            on_round(hist, student)
     if step != saved:                        # the time budget ran out between two saves
         save(step)
     return hist

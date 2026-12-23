@@ -1,0 +1,33 @@
+{
+  "slug": "qr-topic-b-e2-smoke",
+  "notebook": "notebooks/E2_scale_opd.ipynb",
+  "gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "kernel_sources": [],
+  "params": {
+    "budget_hours": 1.5,
+    "math_n": 8,
+    "half_n": 8,
+    "math_max_tokens": 1024,
+    "train_prompts_n": 300,
+    "sweep_pool": 64,
+    "sweep_lrs": [
+      0.001
+    ],
+    "sweep_tokens": 4000,
+    "heldout_tokens": 2000,
+    "trace_max_new": 512,
+    "train_tokens": 8000,
+    "train": {
+      "buffer": 8,
+      "updates": 4,
+      "max_new_schedule": [
+        [
+          0,
+          512
+        ]
+      ]
+    }
+  },
+  "note": "E2 plumbing and speed check plus an 8192-token memory probe; not evidence. About 0.5 h wall on T4 x2 (estimate)."
+}

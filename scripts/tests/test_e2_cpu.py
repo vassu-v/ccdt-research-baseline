@@ -174,7 +174,8 @@ def test_resume(tmp, model_dir, start_dir, teacher, tok):
     for k in a:
         assert a[k].dtype == torch.float32 and torch.equal(a[k], b[k]), k
     for x, y in zip(ha, hb):
-        assert {k: v for k, v in x.items() if k != "seconds"} == {k: v for k, v in y.items() if k != "seconds"}
+        assert {k: v for k, v in x.items() if not k.endswith("seconds")} == {k: v for k, v in y.items()
+                                                                     if not k.endswith("seconds")}
     sa, sb = (torch.load(p)["opt"]["state"] for p in (full, part))
     assert len(sa) == len(a)
     for i in sa:

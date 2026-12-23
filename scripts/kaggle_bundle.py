@@ -10,10 +10,11 @@ Usage:
   python3 scripts/kaggle_bundle.py notebooks/topic-a/E1_reversion_diagnostic.ipynb \
       --scripts scripts/e1_reversion.py --slug qr-topic-a-e1 --user KAGGLE_USERNAME --out build/kaggle
 
-If a kaggle/*.json config has the same slug, three optional keys are honoured:
+If a kaggle/*.json config has the same slug, four optional keys are honoured:
   "params"       written next to the notebook as e1_params.json
   "resume_from"  folders whose top-level *.json results are restored (finished runs are skipped)
   "machine_shape" Kaggle accelerator, e.g. NvidiaTeslaT4 (= T4 x2)
+  "kernel_sources" notebooks whose output is attached as input; "slug" means --user's own
 """
 import argparse
 import glob
@@ -113,7 +114,7 @@ def main():
         "enable_internet": a.internet == "true",  # needed to download models from Hugging Face
         "dataset_sources": [],
         "competition_sources": [],
-        "kernel_sources": [],
+        "kernel_sources": [k if "/" in k else f"{a.user}/{k}" for k in cfg.get("kernel_sources", [])],
     }
     if cfg.get("machine_shape"):
         meta["machine_shape"] = cfg["machine_shape"]

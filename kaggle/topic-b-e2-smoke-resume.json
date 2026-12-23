@@ -1,0 +1,36 @@
+{
+  "slug": "qr-topic-b-e2-smoke-resume",
+  "notebook": "notebooks/E2_scale_opd.ipynb",
+  "gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "kernel_sources": [
+    "qr-topic-b-e2-smoke"
+  ],
+  "params": {
+    "budget_hours": 1.5,
+    "math_n": 8,
+    "half_n": 8,
+    "math_max_tokens": 1024,
+    "train_prompts_n": 300,
+    "sweep_pool": 64,
+    "sweep_lrs": [
+      0.001
+    ],
+    "sweep_tokens": 4000,
+    "heldout_tokens": 2000,
+    "trace_max_new": 512,
+    "train_tokens": 16000,
+    "train": {
+      "buffer": 8,
+      "updates": 4,
+      "max_new_schedule": [
+        [
+          0,
+          512
+        ]
+      ]
+    },
+    "require_resume": true
+  },
+  "note": "Run after the smoke finished: checks that its output is attached and training resumes. Fails if not."
+}

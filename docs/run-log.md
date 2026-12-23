@@ -13,3 +13,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-B) | S0 weight comparison on CPU (public checkpoints) | 92.9% codes unchanged, zero points identical, median scale change 5.1% | results/s0-local/
 2026-12-23 | Claude (topic-B) | Fixed E2 distillation code; close reading of two nearest papers | CPU tests pass; diagnostic partly done | scripts/e2_scale_opd.py, topic/survey/closest_two.md
 2026-12-23 | Claude (topic-B) | Read the two closest papers' PDFs (export.arxiv.org) | ThinkBit Table 8 settles scales vs gains; scalar negative test is in Beyond 4 Bits v1 only | topic/survey/closest_two.md
+2026-12-23 | Claude (topic-B) | Built E2 runner/notebook/resume and the swap diagnostic (not queued) | CPU tests pass for E1, S1, S2-swap, E2 | scripts/e2_run.py, scripts/s2_swap.py

@@ -1,0 +1,13 @@
+{
+  "slug": "qr-topic-b-e2",
+  "notebook": "notebooks/E2_scale_opd.ipynb",
+  "gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "kernel_sources": [
+    "qr-topic-b-s1"
+  ],
+  "params": {
+    "budget_hours": 11.0
+  },
+  "note": "E2 arm ON. About 6-7 h wall on T4 x2 (estimate). Run only if S1 passed its validity gate."
+}
