@@ -291,3 +291,22 @@ exploratory in A2), INT2 gives 1.025 (P1), 0.655 (P4) and 0.980 (C1); INT4 gives
 is not true of every measure: P4 at 2 bits keeps about two thirds under T. Also: at INT4 the quantized difference is
 tens of times larger than the true change on P1 and P4, so a projection near 1 says nothing about behaviour. C1's
 INT2/INT3/INT4 values are slightly below 1. Review: `review/blind-2026-12-23-weight-level.md`.
+
+## E1 on P1, output level (2026-12-23): AMBIGUOUS
+
+Data: `results/qr-topic-a-e1-reversion/` (64 traces, 163k tokens, float32, code a75b2a4e4b39; 17 traces hit the
+4096-token cap). Sanity gate passed (INT8 S 0.999, repeat pass exact, delta cosine 1.0). Intervals are bootstraps
+over traces; quantizer-seed spread is what the null bands cover. One model pair.
+
+| Primary | S | null band (seeds) | 25% of update removed | verdict under the pre-registered rules |
+|---|---|---|---|---|
+| RTN-W3 | 0.708 [0.692, 0.724] | dither, K=19: [0.537, 0.764] | 0.493, below the band | PIVOT (noise) |
+| GPTQ-W3 | 0.684 [0.660, 0.707] | dithered GPTQ, K=5: [0.447, 0.920] | 0.467, **not** below the band | AMBIGUOUS |
+
+- **Joint verdict: AMBIGUOUS** (both primaries must agree). The GPTQ test could not have detected a 25% loss: its
+  null band is too wide with 5 seeds (single seeds range from 0.58 to 0.79).
+- Descriptive, not a verdict: at 3 bits about 70% of the RL-vs-parent output difference survives; at 4 bits 92-95%
+  (RTN 0.951, GPTQ 0.924-0.933, weight noise 0.918-0.978).
+- RTN-W3 shows no pull toward the parent beyond weight noise (rho difference -0.029 [-0.048, -0.010]). GPTQ-W3 is
+  slightly above weight noise (+0.022 [0.005, 0.038]; flip-to-parent share +0.031 [0.018, 0.044]), but weight noise
+  is not shaped like GPTQ's error and these intervals omit seed spread, so this is not evidence of reversion.

@@ -18,8 +18,11 @@ Updated 2026-12-23.
 - No logit-space or accuracy results on real models yet (needs a GPU).
 
 ## Running
-- Full E1 run on Kaggle (pair P1), queued 13:05 UTC, still running at 18:26 UTC (5 h 20 min). Estimated 4.5-8 h.
-- Rule L1 adopted by the owner: a clean noise result now counts as a verdict (PIVOT). GO rule unchanged.
+- Nothing on Kaggle.
+
+## Latest result (2026-12-23)
+- Full E1 on P1 finished (about 9.5 h). Sanity passed. **Verdict AMBIGUOUS**: rounding (RTN-W3) reads as noise, the
+  GPTQ-W3 test was too weak to decide. At 4 bits 92-95% of the RL output difference survives (descriptive).
 
 ## Ready, not queued
 - E1 add-on: GPTQ calibrated on the model's own traces (report-only), after E1 completes.
@@ -35,9 +38,8 @@ Updated 2026-12-23.
 
 ## Kaggle GPU time (topic A, 2026-12-23, from kernel logs and clocks, not from Kaggle's quota page)
 - Smoke v1 about 2 min, v2 29 min, v3 31 min: about 1 h.
-- Full E1 (pushed 13:05 UTC): at most 5 h 20 min by 18:26; projected total 5.5-8 h (estimate).
-- So topic A today: about 5.5-9 h of the shared ~30 h week. A possible add-on (trace-calibrated GPTQ,
-  1-1.5 h estimated) is not queued.
+- Full E1 (13:05 to about 23:26 UTC): about 9.5 h of kernel time.
+- So topic A today: about 10.5 h of the shared ~30 h week.
 
 ## Needs Shorya
 - Before E2: decide its cost (`topic/TASKS.md` T10). With the added parent control it is eight variants, about
