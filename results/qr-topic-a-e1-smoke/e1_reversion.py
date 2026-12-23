@@ -962,15 +962,15 @@ def parent_kl(Pm: Dict, QP: Dict) -> float:
     return float(np.mean(out))
 
 
-def fp16_delta_cosine(cfg: E1Config) -> float:
-    """cos(fp16(W_RL) - fp16(W_P), W_RL - W_P) over the block linears (A3 sanity)."""
+def run_delta_cosine(cfg: E1Config) -> float:
+    """cos of the delta as held in cfg.dtype with the stored delta, over the block linears (A3 sanity)."""
     ip = tensor_index(snapshot(cfg.parent_id, cfg.parent_revision))
     ic = tensor_index(snapshot(cfg.child_id, cfg.child_revision))
     ab = aa = bb = 0.0
     for k in ic:
         if LINEAR_RE.match(k) and k in ip:
             Wp, Wr = load_tensor(ip[k], k).float(), load_tensor(ic[k], k).float()
-            a, b = (Wr.half().float() - Wp.half().float()).double(), (Wr - Wp).double()
+            a, b = (Wr.to(getattr(torch, cfg.dtype)).float() - Wp.to(getattr(torch, cfg.dtype)).float()).double(), (Wr - Wp).double()
             ab, aa, bb = ab + float((a * b).sum()), aa + float((a * a).sum()), bb + float((b * b).sum())
     return ab / max((aa * bb) ** 0.5, 1e-30)
 
@@ -1008,7 +1008,7 @@ def paired_vs_control(sumA: Dict, sumC: Dict, key: str, B: int) -> Tuple[float, 
 
 def sanity_gate(summ: Dict[str, Dict], delta_cos: Optional[float] = None) -> Dict:
     """EXPERIMENTS.md 1.5 and A3 (T6): INT8 S >= 0.95 and |rho| <= 0.02; a second FP pass of both models
-    gives S = 1 and rho = 0 within 0.001; fp16 keeps the RL delta direction (cosine >= 0.99)."""
+    gives S = 1 and rho = 0 within 0.001; the run precision keeps the RL delta direction (cosine >= 0.99)."""
     missing = [v for v in ("rtn_w8", "fp2") if v not in summ]
     if missing:
         return {"ok": False, "reason": f"{missing} not run, so the gate cannot be checked"}
@@ -1018,7 +1018,7 @@ def sanity_gate(summ: Dict[str, Dict], delta_cos: Optional[float] = None) -> Dic
     ok = S >= 0.95 and abs(rho) <= 0.02 and abs(fS - 1) <= 0.001 and abs(frho) <= 0.001
     if delta_cos is not None:
         ok = ok and delta_cos >= 0.99
-    return {"ok": bool(ok), "S_int8": S, "rho_int8": rho, "S_fp2": fS, "rho_fp2": frho, "fp16_delta_cos": delta_cos}
+    return {"ok": bool(ok), "S_int8": S, "rho_int8": rho, "S_fp2": fS, "rho_fp2": frho, "delta_cos": delta_cos}
 
 
 NULL_FOR = {"rtn_w3": "dither_w3", "gptq_w3": "gptqd_w3", "rtn_w4": "dither_w4", "gptq_w4": "gptqd_w4"}
@@ -1041,8 +1041,8 @@ def null_band(summ: Dict[str, Dict], name: str) -> Optional[Dict]:
     return {"K": K, "mean": mean, "sd": sd, "low": mean - half, "high": mean + half, "seeds": S}
 
 
-def apply_a3(summ: Dict[str, Dict], out: Dict, primary: str, go: bool, pivot: bool) -> Tuple[bool, bool]:
-    """Amendment A3: conditions that are only ever added to GO and PIVOT."""
+def apply_a3(summ: Dict[str, Dict], out: Dict, primary: str, go: bool) -> Tuple[bool, bool]:
+    """Amendment A3 (conditions added to GO) and A4 (the PIVOT rule, L1)."""
     null = NULL_FOR.get(primary)
     band = null_band(summ, null) if null else None
     out["null"], out["null_band"] = null, band
@@ -1065,7 +1065,9 @@ def apply_a3(summ: Dict[str, Dict], out: Dict, primary: str, go: bool, pivot: bo
     out["positive_control_below_band"] = bool(detects)
     readable = out["matched"] and not out["saturated"]
     go = go and readable and S < band["low"] and out["S_over_null"] <= 0.8         # T1, T4
-    pivot = pivot and readable and detects
+    inside = band["low"] <= S <= band["high"]                                     # A4 (L1)
+    out["inside_null_band"] = bool(inside)
+    pivot = readable and detects and inside
     return bool(go), bool(pivot)
 
 
@@ -1096,8 +1098,7 @@ def kill_go_readout(summ: Dict[str, Dict], primary: str = "gptq_w3", control: st
         go = go and out["d_S_vs_dither"][2] < 0
     else:
         go = False
-    pivot = (S[1] <= 1.0 <= S[2] if not np.isnan(S[0]) else False) and abs(d_rho[0]) <= 0.03
-    go, pivot = apply_a3(summ, out, primary, bool(go), bool(pivot))
+    go, pivot = apply_a3(summ, out, primary, bool(go))
     out["decision"] = "GO (H-erase)" if go else ("PIVOT (H-noise)" if pivot else "AMBIGUOUS: raise N / add a pair")
     return out
 
@@ -1287,13 +1288,13 @@ def run_function_level(cfg: E1Config, traces: List[Dict], which: str, ref_ids=No
 
 
 def parent_linear_weights(cfg: E1Config) -> Dict[str, torch.Tensor]:
-    """Parent block-linear weights as CPU fp16 tensors keyed like block_linears() names."""
+    """Parent block-linear weights as CPU tensors in cfg.dtype, keyed like block_linears() names."""
     pp = snapshot(cfg.parent_id, cfg.parent_revision)
     ip = tensor_index(pp)
     out = {}
     for k, f in ip.items():
         if LINEAR_RE.match(k):
-            out[k[: -len(".weight")]] = load_tensor(f, k).to(torch.float16)
+            out[k[: -len(".weight")]] = load_tensor(f, k).to(getattr(torch, cfg.dtype))
     return out
 
 
@@ -1364,7 +1365,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         save_jsonl(rows_c + rows_p, os.path.join(cfg.out_dir, "gptq_rows.jsonl"))
     if "metrics" in steps:
         summ = compute_all_metrics(cfg)
-        readout = full_readout(summ, cfg.bootstrap, fp16_delta_cosine(cfg))
+        readout = full_readout(summ, cfg.bootstrap, run_delta_cosine(cfg))
         json.dump({"summary": strip_sums(summ), "readout": readout},
                   open(os.path.join(cfg.out_dir, "function_summary.json"), "w"), indent=2, default=float)
         plot_function_summary(summ, os.path.join(cfg.out_dir, "function_summary.png"))
