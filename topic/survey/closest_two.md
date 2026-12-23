@@ -1,0 +1,108 @@
+# The two closest papers: what they measured on stored parameters
+
+2026-12-23. Question: which stored parameters (codes, group scales, norm gains) carry 2-bit reasoning recovery?
+Both papers were read, with appendices, on the Hugging Face paper mirror. **Most table bodies are missing there.**
+Numbers below come from running text (and the few tables that did render). arXiv is blocked from this container,
+so check the listed tables in the PDFs before writing any claim.
+
+## 0. Verdict: partly done (confidence medium-low)
+
+- Scales vs norm gains: **done** by ThinkBit (offline distillation, Qwen3-1.7B).
+- Scales only vs scales + codes: **partly done** by ThinkBit (offline, stages in sequence, budgets not matched).
+- Scales only on a rotated scalar model: **done once, negative** (Beyond 4 Bits, Phi-4-mini, not a reasoning test).
+- Swapping codes and scales between a calibrated and a recovered checkpoint, on reasoning: **not found** (open).
+- The same question for on-policy recovery: **not found** (open).
+
+## 1. ThinkBit (arXiv 2610.34886, "Search Codewords, Recalibrate Scales, Select by Reasoning")
+
+Setup: scalar ternary/2/3-bit tiers, group 128, no zero point or rotation (§2.1). Stages: codeword search (GSQ),
+recalibration of scales + RMSNorm gains with codes frozen (§2.4, forward KL), then QAT that moves codes, scales and
+gains (§2.5). Offline distillation only. Qwen3-1.7B, 8B, 14B. MATH-500 is sampled and strict unless noted.
+
+### Measured
+| What | Result | Where |
+|---|---|---|
+| Scales + gains, codes frozen | MATH-500 14.8 to 47.5; perplexity 46.91 to 19.46 (1.7B) | §4, Table 4 |
+| Scales alone vs gains alone vs both | held-out KL: start 0.641, scales 0.282, gains 0.418, both 0.282 | §4, App. E and H, Tables 8, 19 |
+| How far scales move | median 6%; correlation 0.07 with the least-squares weight fit; weight error rises | §4, App. H, Table 20 |
+| Block error vs output error | blocks get less faithful, output KL improves (1.30 to 0.57) | App. H, Table 21 |
+| Codes then allowed to move (short QAT) | 6.4% of codes change, almost all one step; MATH-500 47.5 to 43.0 | §4, Table 4, App. J |
+| Same, long reasoning data, 500 MATH training problems | codes moving vs frozen: 63.1 vs 45.0 (1.7B), 88.3 vs 86.2 (8B), 92.7 vs 91.9 (14B) | §5 |
+| Better codes, scales retrained for each | searched vs layer-wise codes: 47.2 vs 22.8 | §7, Table 9 |
+| Tuned GPTQ starts, same recalibration | 18.5 and 24.1 vs 47.5 | §7, Table 9, App. E, Table 14 |
+| Skip recalibration, then QAT | MATH-500 37.0 vs 43.0 | §7, Tables 8, 9 |
+| Undo QAT code changes in one layer class (MLP or attention) | mixed effects on MMLU, HumanEval, GSM8K | App. E, Table 8 |
+| Move codes toward BF16 weights without training | worse than leaving them | App. E, Table 8 |
+| Latent start x learning rate | with latents on the codes, almost no code changes | App. I |
+| Trace closing vs accuracy on closed traces | search mostly raises accuracy; recalibration and QAT mostly change closing | §4, Tables 5, 23 |
+| Forced answer at a token budget | the 0.52 GB checkpoints' lead over GGUF Q2_K is termination | App. K, Table 22 |
+
+### Not measured (as far as the mirrored text shows)
+- No on-policy training. It is named as future work (§9).
+- No hybrid that takes all scales from one checkpoint and all codes from another. The layer-class "revert" is the
+  nearest thing (a partial code swap under the later scales).
+- No accuracy for the closed-form least-squares scales (only weight error). Check Table 20.
+- No matched-token curve of scales-only vs codes-moving. Tokens are given (805M, 719M, 2.1B); no GPU-hours seen.
+- No rotated start. Rotations "could be combined" (§8).
+- Unknown until the PDF is read: whether Table 8 gives MATH-500 for scales-only and gains-only, not just KL.
+
+## 2. Beyond 4 Bits (arXiv 2610.28537, data-centric PTQ and recovery)
+
+Setup: recovery freezes codes or codebook assignments and trains only quantization parameters (§3.2). Main results
+are vector codebooks (YAQA, VPTQ, about 2.3 bits). Offline data, greedy decoding, mostly QA, GSM8K, HumanEval.
+
+### Measured
+| What | Result | Where |
+|---|---|---|
+| Scalar scales only (Phi-4-mini, Hadamard + activation-ordered GPTQ, g128, web data) | QA barely leaves the floor; GSM8K and HumanEval near zero; "rescaling does not rescue the scalar model" | App. A.7, §4.6 |
+| Codebook only, assignments frozen | helps Phi-4-mini generation; mixed or none on Llama-3.1-8B and Qwen3-30B-A3B | §4.6, Table 8 |
+| Recovery budget curve (codebook only) | generation gains 6.3 points by 3,200 examples, then flat | Fig. 5, Table 22 |
+| Accuracy vs training compute across methods | cheap vector recovery vs GSQ and BitDistiller (full QAT) | Fig. 1b, 13, 14; Table 4 |
+| Calibration x recovery data | best recovery data depends on calibration data | §4.2, Tables 1, 2 |
+| Extra parameters (LoRA + codebook) | raises generation but changes the format | App. A.11, Tables 30, 31 |
+| Rotations, fixed or learned | scalar 2-bit stays at the floor | §4.3, App. A.3, Table 12 |
+
+### Not measured
+- No swaps, no scales vs gains split (norms stay in half precision), no zero-point recovery (stated in A.3).
+- No scalar run that lets codes move from the same start under the same recipe. BitDistiller is a different pipeline.
+- No long-reasoning test of the scalar scale-only run. The overthinking study (§4.7) is 40 problems on a VQ model.
+- No on-policy recovery. No numbers for the A.7 scalar run appear in the mirrored text.
+
+## 3. Brief search for other answers
+
+Hugging Face paper search and a few web searches; not a full sweep. No paper found that does the swap on reasoning.
+- OnQ 2610.29378 (opened, with appendix): reports RTN, calibration, on-policy stages (Table 2) and truncation
+  (Table 8). Trains latent weights and scales together. No split of which one did the work and no code-change count.
+- 2610.22771 (**not opened**, search excerpt only): frozen-code scale training, and moves scale gains between FP and
+  INT3 models, with a shuffling control. Not 2-bit reasoning, but the transplant idea is close. **Read before claiming.**
+- SALTQ 2612.24385 (**not opened**, excerpt only): QAT that updates zero points cheaply. A "which parameters" angle.
+
+## 4. What would be clearly new
+
+**Experiment 1: swap test on a calibrated and recovered pair** (evaluation only, cheap).
+- Hybrids: start codes + recovered scales, and recovered codes + start scales. Qwen3 W2, MATH-500, with trace
+  closing and accuracy on closed traces reported separately.
+- Add a short scale-only refit on each hybrid. A raw hybrid can fail just because the two sets were trained together;
+  the refit separates that from "the information is in the codes".
+- Add the closed-form scale refit as a no-training control.
+- Do not plan on a gains swap with OnQ: the paper says it trains W and s only. Check the checkpoints' norm weights.
+- The released checkpoints named in the E2 plan have an unverified uploader; check them first.
+
+**Experiment 2: matched-token curve, codes frozen vs codes moving, under one on-policy loss** (needs training).
+- Same start, prompts and token counts; several budget points; 1.7B, plus 4B if affordable.
+- This tests whether ThinkBit's "gap shrinks with model size" holds on-policy and at equal budget.
+
+## 5. What a reviewer will say is already known
+
+1. Recalibrating scales with frozen codes recovers a lot of 2-bit reasoning (ThinkBit §4; PEQA-style tuning).
+2. Scales matter and norm gains add little (ThinkBit Tables 8, 19). Do not present this as a finding.
+3. At 1.7B, moving codes beats scales only after long reasoning-data training; at 8B and 14B the gap is small (§5).
+4. Starting codes matter even after scales are refit (ThinkBit: 47.2 vs 22.8).
+5. Only a few percent of codes move, one step each, mostly toward BF16 (ThinkBit §4, App. J).
+6. Much of the 2-bit gap is non-termination (ThinkBit App. K, L; OnQ Table 8).
+7. Rotated scalar + scales only already failed (Beyond 4 Bits A.7).
+8. Accuracy vs training compute has been plotted at 2 bits (Beyond 4 Bits), though not for this split.
+
+**Bottom line:** "which parameters carry recovery" is not new as a headline. The defensible version is narrower:
+a controlled swap-and-refit attribution, at matched budget, including an on-policy checkpoint. It is a workshop or
+TMLR-sized result, and it is most interesting if the swaps disagree with the sequential-stage reading above.
