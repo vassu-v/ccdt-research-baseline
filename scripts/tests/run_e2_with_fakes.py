@@ -8,4 +8,5 @@ import fakes  # noqa: E402,F401
 import e2_run  # noqa: E402
 
 e2_run.__file__ = os.path.abspath(__file__)
+e2_run.S.__file__ = os.path.join(HERE, "run_s1_with_fakes.py")      # the reference arms' workers
 e2_run.main()

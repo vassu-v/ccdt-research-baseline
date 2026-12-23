@@ -45,7 +45,6 @@ CFG = dict(
     out_dir="e2_full_results",
     pack_path="/tmp/e2_full_pack.pt",        # start codes (e2_run's format); rebuilt each session
     latent_path="/tmp/e2_full_latents.pt",   # fp32 start latents, 5.6 GB; rebuilt each session
-    scratch_dir="/tmp/e2_full_scratch",      # checkpoints are written here, then moved into out_dir
     input_dir="/kaggle/input",
     require_resume=False,                    # fail instead of silently starting from zero
     budget_hours=11.0, margin_minutes=15, eval_reserve_hours=0.8,
@@ -54,17 +53,19 @@ CFG = dict(
     latent_eps=1e-12,                        # per-weight gradients are far below torch's default 1e-8
     state_dtype="bfloat16",                  # Adam moments of the latents
     save_every=5,                            # rounds between resume checkpoints (about 11 GB each)
+    big_n=500,                               # as in e2_run
     keep_checkpoint=False,                   # delete the resume checkpoint once everything is evaluated
     half_n=100, probe_len=8192, gen_batch=16,
     delete_start_cache=True,
 )
 ARMS = ["FULL", "FULL_half"]
 ON_ARMS = ["ON", "ON_meantheta", "ON_half"]
-FREE = ("out_dir", "pack_path", "latent_path", "scratch_dir", "input_dir", "require_resume", "budget_hours",
+FREE = ("out_dir", "pack_path", "latent_path", "big_n", "input_dir", "require_resume", "budget_hours",
         "margin_minutes", "eval_reserve_hours", "save_every", "keep_checkpoint", "batch_size", "gen_batch",
         "delete_start_cache", "probe_len", "test", "stage", "fingerprint")
 MANIFEST = "e2_full_manifest.json"
-RESUME = "full_resume.pt"
+RESUME = "full_resume.pt"          # latents, scales, optimizer, history
+MOMENTS = "full_moments.pt"        # the latents' Adam moments, a second file so that no write needs 11 GB free
 
 
 def load_cfg(params="e1_params.json") -> dict:
@@ -287,15 +288,10 @@ def attach_zero(model, quant: dict) -> None:
 
 
 def save_atomic(cfg, obj, name) -> None:
-    """Write outside out_dir, drop the old file, move in: out_dir never holds two 11 GB copies
-    (Kaggle keeps at most 20 GB of output)."""
-    os.makedirs(cfg["scratch_dir"], exist_ok=True)
-    tmp = os.path.join(cfg["scratch_dir"], name)
-    torch.save(obj, tmp)
+    """Write beside the old file and rename over it, so a killed session keeps the old one."""
     dst = E.path(cfg, name)
-    if os.path.exists(dst):
-        os.remove(dst)
-    shutil.move(tmp, dst)
+    torch.save(obj, dst + ".tmp")
+    os.replace(dst + ".tmp", dst)
 
 
 # ----------------------------------------------------------------------------
@@ -341,7 +337,8 @@ def import_on(cfg) -> None:
     R.write_json(dict(train=train, sweep_pool=on_cfg["sweep_pool"], tokens=on["trained_tokens"],
                       half_tokens=R.read_json(os.path.join(src, "ON_half.json"))["trained_tokens"],
                       rounds=len(R.read_json(os.path.join(src, "history.json"), [])),
-                      heldout_tokens=sweep.get("heldout_tokens"), fingerprint=R.read_json(f)["fingerprint"]),
+                      heldout_tokens=sweep.get("heldout_tokens"), fingerprint=R.read_json(f)["fingerprint"],
+                      extended=R.read_json(f).get("extended", False)),
                  info_path)
 
 
@@ -369,6 +366,8 @@ def restore(cfg, fp) -> None:
                 dst = os.path.join(cfg["out_dir"], os.path.relpath(root, src))
                 os.makedirs(dst, exist_ok=True)
                 for n in files:
+                    if n.endswith(".tmp"):               # half-written by a killed session
+                        continue
                     shutil.copyfile(os.path.join(root, n), os.path.join(dst, n))
             print(f"restored from {src}: {m['tokens']} trained tokens", flush=True)
     m = R.read_json(mine)
@@ -479,6 +478,9 @@ def train_loop(cfg, student, teacher, latents, tok, prompts, tc: dict, lr_latent
                             lr_latent=lr_latent, eps=cfg["latent_eps"], state=cfg["state_dtype"]), sort_keys=True)
     step, hist = 0, []
     path = E.path(cfg, RESUME)
+    for name in (RESUME, MOMENTS, "full.pt", "full_half.pt"):     # left by a killed write
+        if os.path.exists(E.path(cfg, name) + ".tmp"):
+            os.remove(E.path(cfg, name) + ".tmp")
     if os.path.exists(path):
         ck = torch.load(path, map_location="cpu", mmap=True)
         assert ck["cfg"] == fixed, f"{path} was made with other settings: {ck['cfg']} != {fixed}"
@@ -486,10 +488,19 @@ def train_loop(cfg, student, teacher, latents, tok, prompts, tc: dict, lr_latent
         opt.load_state_dict(ck["opt"])
         for n in latents:
             latents[n].copy_(ck["latents"][n])
-            lopt.m[n].copy_(ck["m"][n])
-            lopt.v[n].copy_(ck["v"][n])
         lopt.t, step, hist = ck["latent_step"], ck["step"], ck["history"]
         del ck
+        if os.path.exists(E.path(cfg, MOMENTS)):
+            mom = torch.load(E.path(cfg, MOMENTS), map_location="cpu", mmap=True)
+            for n in latents:
+                lopt.m[n].copy_(mom["m"][n])
+                lopt.v[n].copy_(mom["v"][n])
+            if mom["step"] != step:                       # killed between the two writes
+                log(f"WARNING: latent Adam moments are from round {mom['step']}, the rest from round {step}")
+            del mom
+        else:                                             # killed during the very first save
+            log("WARNING: no latent Adam moments saved; they restart at zero")
+            lopt.t = 0
         refresh(student, latents)
         log(f"resumed at round {step}")
     start = start_codes_of(cfg)
@@ -500,8 +511,9 @@ def train_loop(cfg, student, teacher, latents, tok, prompts, tc: dict, lr_latent
         return sum(h["tokens"] for h in hist)
 
     def save():
-        save_atomic(cfg, dict(latents=latents, m=lopt.m, v=lopt.v, latent_step=lopt.t, step=step, history=hist,
+        save_atomic(cfg, dict(latents=latents, latent_step=lopt.t, step=step, history=hist,
                               params=E2.state_to_save(student), opt=opt.state_dict(), cfg=fixed), RESUME)
+        save_atomic(cfg, dict(m=lopt.m, v=lopt.v, step=step), MOMENTS)
         save_atomic(cfg, model_state(student, tokens()), "full.pt")
         R.write_json(hist, E.path(cfg, "history.json"))
         R.write_json(dict(fingerprint=fp, tokens=tokens()), E.path(cfg, MANIFEST))
@@ -557,7 +569,8 @@ def train_loop(cfg, student, teacher, latents, tok, prompts, tc: dict, lr_latent
         if half or step % cfg["save_every"] == 0:
             save()
             saved = step
-    if step != saved:
+    # also when a session died during its last save: the manifest, written last, is then behind
+    if step != saved or R.read_json(E.path(cfg, MANIFEST), {}).get("tokens", 0) != tokens():
         save()
     return hist
 
@@ -614,9 +627,9 @@ def worker(cfg, name, deadline=None):
                       protocol={k: cfg[k] for k in R.SHARED}), E.path(cfg, f"{name}.json"))
 
 
-def gates(on, full, base=None, onq=None, refit=None, on_half=None, meantheta=None) -> dict:
+def gates(on, full, base=None, onq=None, refit=None, on_half=None, meantheta=None, extended=False) -> dict:
     """The S2 kill/go rules on per-problem accuracies ({uid: 0..1}), paired over shared problems."""
-    d, eps = {}, 1e-9
+    d, eps = {}, R.EPS
     d["full_minus_on"] = L.paired_bootstrap(on, full)
     kill_equal = d["full_minus_on"]["mean_diff"] >= 0.05 - eps
     verdicts = ["KILL equal-budget claim"] if kill_equal else []
@@ -640,9 +653,14 @@ def gates(on, full, base=None, onq=None, refit=None, on_half=None, meantheta=Non
             mean(on) - mean(base))
         if mean(on) > mean(base) and d["mean_theta_share_of_gain"] >= 0.7 - eps:
             d["mechanism"] = "per-linear rescaling keeps 70% or more of the gain: change the claim"
-    if rho is not None and rho < 0.3 and "on_half_to_full" in d:
-        verdicts.append("KILL scale-only" if d["on_half_to_full"]["mean_diff"] < 0.05 - eps else
-                        "rho < 0.3 but still rising: one extension, train_tokens x 1.5")
+    if rho is not None and rho < 0.3 - eps and "on_half_to_full" in d:
+        if d["on_half_to_full"]["mean_diff"] < 0.05 - eps:
+            verdicts.append("KILL scale-only")
+        elif extended:
+            verdicts.append("GRAY: rho < 0.3 and still rising after the one extension: no more method GPU; "
+                            "write the diagnostic")
+        else:
+            verdicts.append("rho < 0.3 but still rising: one extension, train_tokens x 1.5")
     if not verdicts:
         if refit is None:
             d["missing"] = "S1 A_refit: GO is not computed"
@@ -666,7 +684,7 @@ def analyse(cfg):
     pp = lambda a: res[a]["per_problem_math"] if a in res else None
     if "FULL" in res and "ON" in res:
         d.update(gates(pp("ON"), pp("FULL"), pp("A_start"), pp("A_onq"), pp("A_refit"), pp("ON_half"),
-                       pp("ON_meantheta")))
+                       pp("ON_meantheta"), extended=on_info(cfg).get("extended", False)))
     if "FULL" in res and "FULL_half" in res:
         d["full_half_to_full"] = L.paired_bootstrap(pp("FULL_half"), pp("FULL"))
     print(json.dumps(d, indent=1))
@@ -706,10 +724,14 @@ def main(argv=None):
     t0 = float(os.environ.get("E2_T0") or time.time())
     deadline = t0 + cfg["budget_hours"] * 3600 - cfg["margin_minutes"] * 60
     assert L.answers_match("\\frac{1}{2}", "0.5"), "answer checker is not working (math-verify)"
+    bigger = R.s1_gate(cfg)              # as ON: may raise math_n, before the fingerprint
     fp = run_fingerprint(cfg)
     restore(cfg, fp)
     import_on(cfg)                       # before any GPU work, so a wrong attachment fails at once
     copy_s1(cfg)
+    if bigger and set(R.REFS) - set(R.s1_results(cfg)):
+        raise SystemExit(f"no reference arms on {cfg['math_n']} problems: finish the ON run (it runs them) and "
+                         "attach its output")
     env = dict(gpus=[torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())], torch=torch.__version__)
     import transformers
     env["transformers"] = transformers.__version__
@@ -736,8 +758,10 @@ def main(argv=None):
     analyse(cfg)
     if failed:
         raise SystemExit(f"arms failed: {failed}")
-    if all(E.done(cfg, a) for a in ARMS) and not cfg["keep_checkpoint"] and os.path.exists(E.path(cfg, RESUME)):
-        os.remove(E.path(cfg, RESUME))               # 11 GB nobody needs; full.pt keeps the trained model
+    if all(E.done(cfg, a) for a in ARMS) and not cfg["keep_checkpoint"]:
+        for name in (RESUME, MOMENTS):               # 11 GB nobody needs; full.pt keeps the trained model
+            if os.path.exists(E.path(cfg, name)):
+                os.remove(E.path(cfg, name))
 
 
 if __name__ == "__main__":

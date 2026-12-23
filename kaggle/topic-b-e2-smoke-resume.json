@@ -19,7 +19,7 @@
   "sweep_tokens": 4000,
   "heldout_tokens": 2000,
   "trace_max_new": 512,
-  "train_tokens": 16000,
+  "train_tokens": 12000,
   "train": {
    "buffer": 8,
    "updates": 4,

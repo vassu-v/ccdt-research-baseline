@@ -30,7 +30,7 @@ import e1_run as E
 import e2_scale_opd as E2
 import s1_run as S
 
-SHARED = ("model_id", "start_id", "group_size", "seed", "math_n", "math_max_tokens", "temperature", "top_p",
+SHARED = ("model_id", "start_id", "onq_id", "group_size", "seed", "math_n", "math_max_tokens", "temperature", "top_p",
           "batch_size", "loop_stop")
 CFG = dict(
     {k: S.CFG[k] for k in SHARED},
@@ -47,11 +47,15 @@ CFG = dict(
     train=dict(buffer=32, updates=8, lr_norm=1e-5, gen_batch=16, temperature=0.6, top_p=0.95,
                max_new_schedule=[[0, 2048], [8, 4096], [16, 8192]]),
     delete_start_cache=True,
+    big_n=500,                            # final-eval problems when S1's gap is in the 15-30 point band
+    s1_over={},                           # s1_run settings of the reference arms (tests only)
 )
+REFS = ["A_start", "A_onq", "A_refit"]
+EPS = 1e-9                                # gate boundaries must not depend on float rounding
 ARMS = ["ON", "ON_meantheta", "ON_half"]
 # settings that may differ between sessions of one run
 FREE = ("out_dir", "pack_path", "input_dir", "require_resume", "budget_hours", "margin_minutes", "train_tokens",
-        "batch_size", "delete_start_cache", "probe_len", "test", "stage", "fingerprint")
+        "batch_size", "delete_start_cache", "probe_len", "test", "stage", "fingerprint", "big_n", "s1_over")
 
 
 def load_cfg(params="e1_params.json") -> dict:
@@ -125,6 +129,27 @@ def restore(cfg, fp) -> None:
 
 def trained_tokens(cfg) -> int:
     return read_json(E.path(cfg, "e2_manifest.json"), {}).get("tokens", 0)
+
+
+def set_budget(cfg) -> None:
+    """Record the token budget. Once the half-budget snapshot exists, the only change allowed is the one
+    +50% extension of a finished budget; the snapshot taken at 3/4 of the old budget, which is half of
+    the new one, then becomes the half-budget checkpoint."""
+    path = E.path(cfg, "e2_manifest.json")
+    m = read_json(path)
+    old, new = m.get("budget"), cfg["train_tokens"]
+    half = E.path(cfg, "on_half.pt")
+    if old is not None and new != old and os.path.exists(half):
+        if m.get("extended"):
+            raise SystemExit(f"train_tokens {old} -> {new}: the one extension was already used")
+        if m["tokens"] < old or abs(new - 1.5 * old) > 1:
+            raise SystemExit(f"train_tokens {old} -> {new}: only +50% of a finished budget is allowed "
+                             f"({m['tokens']} tokens trained)")
+        shutil.copyfile(E.path(cfg, "on_34.pt"), half + ".tmp")
+        os.replace(half + ".tmp", half)
+        m["extended"] = True
+    m["budget"] = new
+    write_json(m, path)
 
 
 # ----------------------------------------------------------------------------
@@ -301,11 +326,16 @@ def train(cfg, deadline):
 
     def record(hist):
         tokens = sum(h["tokens"] for h in hist)
-        half = E.path(cfg, "on_half.pt")
-        if tokens >= cfg["train_tokens"] // 2 and not os.path.exists(half):
-            torch.save(dict(params=E2.state_to_save(student), tokens=tokens), half + ".tmp")
-            os.replace(half + ".tmp", half)
-        write_json(dict(fingerprint=fp, tokens=tokens), E.path(cfg, "e2_manifest.json"))
+        m = read_json(E.path(cfg, "e2_manifest.json"))
+        marks = [("on_half.pt", cfg["train_tokens"] // 2)]
+        if not m.get("extended"):
+            marks.append(("on_34.pt", 3 * cfg["train_tokens"] // 4))       # half of an extended budget
+        for name, at in marks:
+            snap = E.path(cfg, name)
+            if tokens >= at and not os.path.exists(snap):
+                torch.save(dict(params=E2.state_to_save(student), tokens=tokens), snap + ".tmp")
+                os.replace(snap + ".tmp", snap)
+        write_json(dict(m, fingerprint=fp, tokens=tokens), E.path(cfg, "e2_manifest.json"))
         write_json(hist, E.path(cfg, "history.json"))
 
     def on_round(hist, _model):
@@ -360,24 +390,87 @@ def worker(cfg, name, deadline=None):
                     protocol={k: cfg[k] for k in SHARED}), E.path(cfg, f"{name}.json"))
 
 
-def s1_results(cfg) -> dict:
-    """S1's per-arm results, if its output is attached (or copied under out_dir/s1)."""
-    out = {}
+def s1_files(cfg) -> list:
+    """(arm, result) for every attached S1 reference file (or copy under out_dir/s1) whose protocol
+    matches this run in everything but the number of problems."""
+    keys = ("model_id", "start_id", "onq_id", "math_max_tokens", "temperature", "top_p", "loop_stop", "seed")
+    out = []
     for root in (cfg["input_dir"], E.path(cfg, "s1")):
-        for arm in ("A_start", "A_onq", "A_refit"):
-            for f in glob.glob(os.path.join(root, "**", f"{arm}.json"), recursive=True):
+        for arm in REFS:
+            for f in sorted(glob.glob(os.path.join(root, "**", f"{arm}.json"), recursive=True)):
                 r = read_json(f, {})
                 p = r.get("protocol", {})
-                same = all(p.get(k) == cfg[k] for k in ("model_id", "math_n", "math_max_tokens", "temperature",
-                                                        "top_p", "loop_stop", "seed"))
-                if r.get("arm") == arm and same:
-                    out[arm] = r
+                if r.get("arm") == arm and all(p.get(k) == cfg[k] for k in keys):
+                    out.append((arm, r))
     return out
+
+
+def one_s1_run(found: list) -> dict:
+    fps = {r.get("fingerprint") for _, r in found}
+    if len(fps) > 1:
+        raise SystemExit(f"S1 reference arms come from different code or settings (fingerprints {fps})")
+    return dict(found)
+
+
+def s1_results(cfg) -> dict:
+    """The reference arms on cfg["math_n"] problems."""
+    return one_s1_run([(a, r) for a, r in s1_files(cfg) if r["protocol"].get("math_n") == cfg["math_n"]])
+
+
+def s1_gate(cfg) -> bool:
+    """S1's validity gate (plan section 2), read on S1's own problems (the smallest set attached).
+    Gap under 15 points: stop. 15-30: raises cfg["math_n"] to big_n and returns True."""
+    by_n = {}
+    for a, r in s1_files(cfg):
+        by_n.setdefault(r["protocol"]["math_n"], []).append((a, r))
+    full = [n for n, v in by_n.items() if {"A_start", "A_onq"} <= {a for a, _ in v}]
+    if not full:
+        print("WARNING: S1's A_start and A_onq are not attached: the validity gate was not checked", flush=True)
+        return False
+    s1 = one_s1_run(by_n[min(full)])
+    start, onq = (s1[a]["per_problem_math"] for a in ("A_start", "A_onq"))
+    keys = sorted(set(start) & set(onq))
+    gap = sum(onq[k] - start[k] for k in keys) / len(keys)
+    if gap < 0.15 - EPS:
+        raise SystemExit(f"STOP: fix the harness (S1: OnQ - start = {gap:.3f} < 0.15)")
+    if gap >= 0.30 - EPS:
+        return False
+    cfg["math_n"] = max(cfg["math_n"], cfg["big_n"])
+    print(f"S1: OnQ - start = {gap:.3f}, between 0.15 and 0.30: final evals on {cfg['math_n']} problems", flush=True)
+    return True
+
+
+def ref_cfg(cfg) -> dict:
+    """s1_run settings for A_start, A_onq and A_refit on this run's problems."""
+    out = {**S.CFG, **{k: cfg[k] for k in SHARED}, "out_dir": E.path(cfg, "s1"),
+           "delete_start_cache": cfg["delete_start_cache"], **cfg["s1_over"]}
+    here = os.path.dirname(os.path.abspath(L.__file__))
+    out["fingerprint"] = E.fingerprint(out, [os.path.join(here, f) for f in ("e1_lib.py", "e1_run.py", "s1_run.py")])
+    os.makedirs(os.path.join(out["out_dir"], "data"), exist_ok=True)
+    return out
+
+
+def run_references(cfg, deadline) -> list:
+    """S1 ran fewer problems than the final evals now use: run its reference arms on the larger set."""
+    missing = [a for a in REFS if a not in s1_results(cfg)]
+    if not missing:
+        return []
+    phase(cfg, "refs", deadline)
+    rcfg = ref_cfg(cfg)
+    failed = E.run_arms(rcfg, missing, script=S.__file__, deadline=deadline)
+    pack = S.data(rcfg, "pack.pt")                        # large, and rebuilt when needed
+    if os.path.exists(pack):
+        os.remove(pack)
+    if any(a not in s1_results(cfg) for a in REFS):
+        print("reference arms not finished: start another session", flush=True)
+    return failed
 
 
 def analyse(cfg):
     res = {a: read_json(E.path(cfg, f"{a}.json")) for a in ARMS if E.done(cfg, a)}
-    d = dict(trained_tokens=trained_tokens(cfg), accuracy={a: r["math"]["accuracy"] for a, r in res.items()})
+    extended = read_json(E.path(cfg, "e2_manifest.json"), {}).get("extended", False)
+    d = dict(trained_tokens=trained_tokens(cfg), math_n=cfg["math_n"], extended=extended,
+             accuracy={a: r["math"]["accuracy"] for a, r in res.items()})
     s1 = s1_results(cfg)
     d["accuracy"].update({a: r["math"]["accuracy"] for a, r in s1.items()})
     if "ON" in res and "ON_half" in res:
@@ -395,9 +488,14 @@ def analyse(cfg):
         if "A_refit" in s1:
             d["on_minus_refit"] = L.paired_bootstrap(s1["A_refit"]["per_problem_math"], on)
         if d["rho"] is not None and "half_to_full" in d:
-            if d["rho"] < 0.3:
-                d["verdict"] = ("KILL scale-only" if d["half_to_full"]["mean_diff"] < 0.05 else
-                                "rho < 0.3 but still rising: one extension, train_tokens x 1.5")
+            if d["rho"] < 0.3 - EPS:
+                if d["half_to_full"]["mean_diff"] < 0.05 - EPS:
+                    d["verdict"] = "KILL scale-only"
+                elif extended:
+                    d["verdict"] = ("GRAY: rho < 0.3 and still rising after the one extension: no more method GPU; "
+                                    "write the diagnostic")
+                else:
+                    d["verdict"] = "rho < 0.3 but still rising: one extension, train_tokens x 1.5"
             else:
                 d["verdict"] = "not killed; GO and the equal-budget test need the FULL arm (not run here)"
     elif res:
@@ -427,7 +525,7 @@ def phase(cfg, name, deadline):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--params", default="e1_params.json")
-    ap.add_argument("--phase", choices=["prepare", "sweep", "train"])
+    ap.add_argument("--phase", choices=["prepare", "sweep", "train", "refs"])
     ap.add_argument("--worker")
     ap.add_argument("--deadline", type=float)
     a = ap.parse_args(argv)
@@ -435,13 +533,17 @@ def main(argv=None):
     if a.worker:
         return worker(cfg, a.worker, a.deadline)
     if a.phase:
+        if a.phase == "refs":
+            return S.prepare(ref_cfg(cfg))
         return prepare(cfg) if a.phase == "prepare" else {"sweep": sweep, "train": train}[a.phase](cfg, a.deadline)
 
     t0 = float(os.environ.get("E2_T0") or time.time())
     deadline = t0 + cfg["budget_hours"] * 3600 - cfg["margin_minutes"] * 60
     assert L.answers_match("\\frac{1}{2}", "0.5"), "answer checker is not working (math-verify)"
+    bigger = s1_gate(cfg)                       # before the fingerprint: it may raise math_n
     fp = run_fingerprint(cfg)
     restore(cfg, fp)
+    set_budget(cfg)
     env = dict(gpus=[torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())], torch=torch.__version__)
     import transformers
     env["transformers"] = transformers.__version__
@@ -463,6 +565,8 @@ def main(argv=None):
         return
     cfg["fingerprint"] = f"{fp}-{trained_tokens(cfg)}"      # more training means new evaluations
     failed = E.run_arms(cfg, list(ARMS), script=__file__, deadline=deadline)
+    if bigger:
+        failed += run_references(cfg, deadline)
     analyse(cfg)
     if failed:
         raise SystemExit(f"arms failed: {failed}")

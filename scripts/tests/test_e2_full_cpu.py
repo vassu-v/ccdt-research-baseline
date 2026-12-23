@@ -124,8 +124,7 @@ def test_train_and_resume(tmp, model_dir, start_dir, teacher, tok, calib):
         os.makedirs(out, exist_ok=True)
         pack = os.path.join(out, "pack.tmp")
         torch.save(dict(start=quant, rest=rest), pack)
-        cfg = dict(F.CFG, out_dir=out, group_size=G, pack_path=pack, scratch_dir=os.path.join(tmp, "scratch"),
-                   save_every=1, state_dtype="bfloat16")
+        cfg = dict(F.CFG, out_dir=out, group_size=G, pack_path=pack, save_every=1, state_dtype="bfloat16")
         hist = F.train_loop(cfg, student, teacher, latents, tok, prompts, tc, 3e-3, target, half_at, set(),
                             log=lambda *_: None)
         return student, latents, hist, quant, rest
@@ -154,6 +153,39 @@ def test_train_and_resume(tmp, model_dir, start_dir, teacher, tok, calib):
     F.load_model_state(again, torch.load(os.path.join(a_dir, "full.pt")))
     E2.set_weight_cache(sa, False)
     assert torch.equal(logits(again, calib[:1]), logits(sa, calib[:1]))
+
+    # died during the last save, before the manifest: the next session brings it up to date (finding 3)
+    man = os.path.join(a_dir, F.MANIFEST)
+    done = sum(h["tokens"] for h in ha)
+    json.dump(dict(fingerprint="x", tokens=0), open(man, "w"))
+    os.remove(os.path.join(a_dir, "full.pt"))
+    run(a_dir, 2 * total + 1, half_at=total)
+    assert json.load(open(man)) == dict(fingerprint="x", tokens=done) and os.path.exists(os.path.join(a_dir, "full.pt"))
+
+    # a write killed half way leaves the old checkpoint loadable (finding 4)
+    real, cfg = torch.save, dict(F.CFG, out_dir=a_dir)
+
+    def dies(obj, path):
+        with open(path, "wb") as f:
+            f.write(b"half")
+        raise KeyboardInterrupt
+
+    for name in (F.RESUME, F.MOMENTS):
+        torch.save = dies
+        try:
+            F.save_atomic(cfg, {}, name)
+        except KeyboardInterrupt:
+            pass
+        finally:
+            torch.save = real
+        assert torch.load(os.path.join(a_dir, name))["step"] == len(ha), name
+    # killed between the two files, or during the very first save: still resumes
+    mom = torch.load(os.path.join(a_dir, F.MOMENTS))
+    torch.save(dict(mom, step=0), os.path.join(a_dir, F.MOMENTS))
+    assert len(run(a_dir, done + 1, half_at=total)[2]) == len(ha) + 1
+    assert not os.path.exists(os.path.join(a_dir, F.RESUME + ".tmp"))
+    os.remove(os.path.join(a_dir, F.MOMENTS))
+    assert len(run(a_dir, done + 2 * 4 * 16 + 1, half_at=total)[2]) > len(ha) + 1     # 2+ rounds of at most 64
 
 
 def test_loss_decreases(model_dir, start_dir, teacher, calib):
@@ -200,6 +232,11 @@ def test_gates():
     d = F.gates(acc(100), acc(106), base, onq, None, acc(98), acc(90))
     assert d["verdict"] == ["incomplete"] and "change the claim" in d["mechanism"], d
     assert "S1" in F.gates(acc(100), acc(104))["missing"]
+    # rho is 0.29999999999999993 here: not below 0.3 (finding 5)
+    d = F.gates(acc(58), acc(60), acc(40), acc(100), acc(30), acc(58))
+    assert d["rho"] < 0.3 and d["verdict"][0].startswith("GRAY"), d
+    d = F.gates(acc(60), acc(62), base, onq, acc(55), acc(48), extended=True)     # finding 2: final
+    assert d["verdict"][0].startswith("GRAY") and "extension" in d["verdict"][0], d
 
 
 def run(script, cwd, over, ok=True):
@@ -215,7 +252,8 @@ def rd(d, name):
 
 
 def test_runs(tmp, model_dir, start_dir):
-    shared = dict(model_id=model_dir, start_id=start_dir, group_size=32, math_n=6, half_n=4, math_max_tokens=24,
+    onq_dir = os.path.join(tmp, "onq")
+    shared = dict(model_id=model_dir, start_id=start_dir, onq_id=onq_dir, group_size=32, math_n=6, half_n=4, math_max_tokens=24,
                   batch_size=4, probe_len=64, test=True)
     on_cfg = dict(shared, train_prompts_n=40, train_prompts_skip=0, sweep_pool=8, sweep_lrs=[1e-3], sweep_tokens=120,
                   heldout_tokens=60, trace_max_new=24, train_tokens=150, input_dir=os.path.join(tmp, "nothing"),
@@ -228,14 +266,15 @@ def test_runs(tmp, model_dir, start_dir):
     inp = os.path.join(tmp, "input")
     shutil.copytree(os.path.join(on, "e2_results"), os.path.join(inp, "e2", "e2_results"))
     uids = [r["uid"] for r in json.load(open(os.path.join(inp, "e2", "e2_results", "data", "eval.json")))]
-    keys = dict(model_id=model_dir, math_n=6, math_max_tokens=24, temperature=0.6, top_p=0.95, loop_stop=True, seed=0)
+    keys = dict(model_id=model_dir, start_id=start_dir, onq_id=onq_dir, math_n=6, math_max_tokens=24,
+                temperature=0.6, top_p=0.95, loop_stop=True, seed=0)
     for arm, hit in (("A_start", 0.0), ("A_onq", 1.0), ("A_refit", 0.0)):
         d = os.path.join(inp, "s1", "e1_results")
         os.makedirs(d, exist_ok=True)
         json.dump(dict(arm=arm, protocol=keys, math=dict(accuracy=hit), per_problem_math={u: hit for u in uids}),
                   open(os.path.join(d, arm + ".json"), "w"))
 
-    cfg = dict(shared, input_dir=inp, pack_path="pack.pt", latent_path="latents.pt", scratch_dir="scratch",
+    cfg = dict(shared, input_dir=inp, pack_path="pack.pt", latent_path="latents.pt",
                lrs_latent=[1e-4, 1e-3], save_every=1, gen_batch=4, keep_checkpoint=True)
     assert "no ON run" in run("run_e2_full_with_fakes.py", s3, dict(cfg, input_dir=os.path.join(tmp, "x")), ok=False)
     s4 = os.path.join(tmp, "full4")                               # fresh: s3 already holds a fingerprint
@@ -272,6 +311,7 @@ def test_runs(tmp, model_dir, start_dir):
     assert h2[:len(h1)] == h1 and len(h2) == len(h1) + 1
     assert rd(s2, "FULL.json")["trained_tokens"] > rd(s1, "FULL.json")["trained_tokens"]
     assert not os.path.exists(os.path.join(s2, "e2_full_results", "full_resume.pt"))
+    assert not os.path.exists(os.path.join(s2, "e2_full_results", "full_moments.pt"))
 
 
 def test_bundle_and_notebook(tmp):

@@ -43,6 +43,25 @@ def test_factorial_rules():
     assert d["location"].startswith("no attribution"), d
 
 
+def test_boundaries_and_checker():
+    """Findings 5 and 6: exactly 15 points runs; a broken answer checker stops the run."""
+    assert 0.60 - 0.45 < 0.15 and T.gate_met(0.60 - 0.45, 0.15) and not T.gate_met(0.145, 0.15)
+    real = T.L.answers_match
+    T.L.answers_match = lambda *_: False
+    with tempfile.TemporaryDirectory() as tmp:
+        cwd = os.getcwd()
+        os.chdir(tmp)
+        try:
+            T.main([])
+        except AssertionError as e:
+            assert "math-verify" in str(e), e
+        else:
+            raise AssertionError("ran with a broken checker")
+        finally:
+            T.L.answers_match = real
+            os.chdir(cwd)
+
+
 def test_shapley_sums_to_gap():
     gen = torch.Generator().manual_seed(0)
     x = {k: torch.rand(50, generator=gen).double() for k in CUBE}
@@ -126,6 +145,7 @@ def test_end_to_end(tmp, model_dir, start_dir, onq_dir):
 if __name__ == "__main__":
     torch.set_num_threads(4)
     test_factorial_rules(); print("ok factorial rules")
+    test_boundaries_and_checker(); print("ok gate boundary and answer-checker self-test")
     test_shapley_sums_to_gap(); print("ok shapley")
     test_refit_rules_and_claim(); print("ok refit rules")
     with tempfile.TemporaryDirectory() as tmp:

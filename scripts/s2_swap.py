@@ -49,6 +49,7 @@ CFG = {**S.CFG, "arms": DEFAULT_ARMS, "gate_gap": 0.15, "force": False, "budget_
        "n_boot": 10000}
 S1_NEEDED = ["A_start", "A_onq", "A_swap_scales", "A_swap_codes", "A_refit"]
 S1_CELLS = {(0, 0, 0): "A_start", (1, 1, 1): "A_onq", (0, 1, 1): "A_swap_scales", (1, 0, 0): "A_swap_codes"}
+EPS = 1e-9                                  # gate boundaries must not depend on float rounding
 PROTOCOL = ("model_id", "start_id", "onq_id", "math_n", "swap_n", "math_max_tokens", "temperature", "top_p",
             "loop_stop", "seed")
 
@@ -249,20 +250,20 @@ def factorial_rules(cells: dict, n_boot: int) -> dict:
 
     g = d["gains"]["points"]
     lo, hi = g["ci95"]
-    d["gains_verdict"] = ("matter" if abs(g["value"]) >= 0.05 and (lo > 0 or hi < 0) else
-                          "negligible" if lo >= -0.05 and hi <= 0.05 else "undetermined")
-    if d["gap"]["value"] < 0.15 or d["gap"]["ci95"][0] <= 0:
+    d["gains_verdict"] = ("matter" if abs(g["value"]) >= 0.05 - EPS and (lo > EPS or hi < -EPS) else
+                          "negligible" if lo >= -0.05 - EPS and hi <= 0.05 + EPS else "undetermined")
+    if d["gap"]["value"] < 0.15 - EPS or d["gap"]["ci95"][0] <= EPS:
         d["location"] = "no attribution: gap too small on these problems"
         return d
     i = d["codes_x_scales"]
     codes, scales = d["codes"]["share"], d["scales"]["share"]
-    if abs(i["value"]) >= 0.5 and (i["ci95"][0] > 0 or i["ci95"][1] < 0):
+    if abs(i["value"]) >= 0.5 - EPS and (i["ci95"][0] > EPS or i["ci95"][1] < -EPS):
         d["location"] = "co-adapted" if i["value"] > 0 else "redundant"
-    elif codes["value"] >= 2 / 3 and codes["ci95"][0] >= 0.5:
+    elif codes["value"] >= 2 / 3 - EPS and codes["ci95"][0] >= 0.5 - EPS:
         d["location"] = "codes"
-    elif scales["value"] >= 2 / 3 and scales["ci95"][0] >= 0.5:
+    elif scales["value"] >= 2 / 3 - EPS and scales["ci95"][0] >= 0.5 - EPS:
         d["location"] = "scales"
-    elif codes["ci95"][0] > 0 and scales["ci95"][0] > 0:
+    elif codes["ci95"][0] > EPS and scales["ci95"][0] > EPS:
         d["location"] = "split"
     else:
         d["location"] = "inconclusive"
@@ -277,14 +278,14 @@ def refit_rules(start, onq, raw_codes, refit_c0, refit_c1, n_boot: int) -> dict:
     mismatch = boot(r1 - raw, n_boot=n_boot)
     if share["value"] is None:
         verdict = "no attribution"
-    elif share["value"] >= 0.5 and share["ci95"][0] > 0:
+    elif share["value"] >= 0.5 - EPS and share["ci95"][0] > EPS:
         verdict = "OnQ codes help under a generic scale fit"
-    elif share["ci95"][1] < 1 / 3:
+    elif share["ci95"][1] < 1 / 3 - EPS:
         verdict = "OnQ codes do not suffice under a generic scale fit"
     else:
         verdict = "inconclusive"
     return dict(n=len(keys), code_effect_share=share, refit_minus_raw_codes_swap=mismatch, verdict=verdict,
-                raw_codes_swap_was_scale_mismatch=mismatch["value"] >= 0.10 and mismatch["ci95"][0] > 0)
+                raw_codes_swap_was_scale_mismatch=mismatch["value"] >= 0.10 - EPS and mismatch["ci95"][0] > EPS)
 
 
 def claim(location: str, refit_verdict: str) -> str:
@@ -295,6 +296,10 @@ def claim(location: str, refit_verdict: str) -> str:
         return ("scales carry the recovery" if "codes help" not in refit_verdict
                 else "swaps say scales, refit disagrees: report both, no location claim")
     return f"no single location ({location})"
+
+
+def gate_met(gap: float, gate: float) -> bool:
+    return gap >= gate - EPS
 
 
 def analyse(cfg):
@@ -346,10 +351,11 @@ def main(argv=None):
     if a.prepare:
         return S.prepare(cfg)
     deadline = time.time() + cfg["budget_hours"] * 3600
+    assert L.answers_match("\\frac{1}{2}", "0.5"), "answer checker is not working (math-verify)"
     s1 = load_s1(cfg)                                       # fails here, before any download
     gap = s1["A_onq"]["math"]["accuracy"] - s1["A_start"]["math"]["accuracy"]
     print(f"S1: OnQ - start = {gap:.3f} | projected {projected_hours(cfg, s1):.1f} T4-h for {len(cfg['arms'])} arms")
-    if gap < cfg["gate_gap"] and not cfg["force"]:
+    if not gate_met(gap, cfg["gate_gap"]) and not cfg["force"]:
         L.save_json(dict(run=False, gap=gap, gate=cfg["gate_gap"]), E.path(cfg, "decision_s2.json"))
         print("gate not met: nothing to attribute, no arm run")
         return
