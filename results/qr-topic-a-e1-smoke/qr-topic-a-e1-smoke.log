@@ -1,0 +1,211 @@
+[{"stream_name":"stderr","time":9.957226431,"data":"/usr/local/lib/python3.13/dist-packages/nbformat/validator.py:434: MissingIDFieldWarning: Cell is missing an id field, this will become a hard error in future nbformat versions. You may want to use `normalize()` on your notebooks before validations (available since nbformat 5.1.4). Previous versions of nbformat are fixing this issue transparently, and will stop doing so in the future.\n"}
+,{"stream_name":"stderr","time":9.957288465,"data":"  _validate(nbdict, ref, version, version_minor, relax_add_props)\n"}
+,{"stream_name":"stderr","time":11.438300981,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":11.438338716,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":11.438344984,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":11.438350144,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":12.340544181,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":12.340589115,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":12.340595171,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":12.340600066,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":13.889851392,"data":"wrote e1_reversion.py\n"}
+,{"stream_name":"stdout","time":18.187666396,"data":"/kaggle/working/results/e1/P1_r1distill_to_deepscaler_smoke\n"}
+,{"stream_name":"stdout","time":23.025575428,"data":"using e1_reversion.py\n"}
+,{"stream_name":"stderr","time":90.698844496,"data":"Traceback (most recent call last):\n"}
+,{"stream_name":"stderr","time":90.699575977,"data":"  File \"\u003cstring\u003e\", line 1, in \u003cmodule\u003e\n"}
+,{"stream_name":"stderr","time":90.699594248,"data":"    import sys;import papermill as pm;pm.execute_notebook(\"__notebook__.ipynb\",\"__notebook__.ipynb\",progress_bar=False,log_output=True,stdout_file=sys.stdout,stderr_file=sys.stderr,allow_errors=False,timeout=43200)\n"}
+,{"stream_name":"stderr","time":90.699603658,"data":"                                      ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n"}
+,{"stream_name":"stderr","time":90.699610382,"data":"  File \"/usr/local/lib/python3.13/dist-packages/papermill/execute.py\", line 131, in execute_notebook\n"}
+,{"stream_name":"stderr","time":90.699616531,"data":"    raise_for_execution_errors(nb, output_path)\n"}
+,{"stream_name":"stderr","time":90.699622058,"data":"    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n"}
+,{"stream_name":"stderr","time":90.699627226,"data":"  File \"/usr/local/lib/python3.13/dist-packages/papermill/execute.py\", line 251, in raise_for_execution_errors\n"}
+,{"stream_name":"stderr","time":90.69963335,"data":"    raise error\n"}
+,{"stream_name":"stderr","time":90.69972875,"data":"papermill.exceptions.PapermillExecutionError: \n"}
+,{"stream_name":"stderr","time":90.699753375,"data":"---------------------------------------------------------------------------\n"}
+,{"stream_name":"stderr","time":90.69976042,"data":"Exception encountered at \"In [4]\":\n"}
+,{"stream_name":"stderr","time":90.699766147,"data":"---------------------------------------------------------------------------\n"}
+,{"stream_name":"stderr","time":90.69977153,"data":"ConnectError                              Traceback (most recent call last)\n"}
+,{"stream_name":"stderr","time":90.699790166,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_transports/default.py in map_httpcore_exceptions()\n"}
+,{"stream_name":"stderr","time":90.699795084,"data":"    100     try:\n"}
+,{"stream_name":"stderr","time":90.699799725,"data":"--\u003e 101         yield\n"}
+,{"stream_name":"stderr","time":90.699804222,"data":"    102     except Exception as exc:\n"}
+,{"stream_name":"stderr","time":90.699808392,"data":"\n"}
+,{"stream_name":"stderr","time":90.699812852,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_transports/default.py in handle_request(self, request)\n"}
+,{"stream_name":"stderr","time":90.699817027,"data":"    249         with map_httpcore_exceptions():\n"}
+,{"stream_name":"stderr","time":90.699821193,"data":"--\u003e 250             resp = self._pool.handle_request(req)\n"}
+,{"stream_name":"stderr","time":90.699825905,"data":"    251 \n"}
+,{"stream_name":"stderr","time":90.69982981,"data":"\n"}
+,{"stream_name":"stderr","time":90.699833988,"data":"/usr/local/lib/python3.13/dist-packages/httpcore/_sync/connection_pool.py in handle_request(self, request)\n"}
+,{"stream_name":"stderr","time":90.699838761,"data":"    255             self._close_connections(closing)\n"}
+,{"stream_name":"stderr","time":90.699843724,"data":"--\u003e 256             raise exc from None\n"}
+,{"stream_name":"stderr","time":90.699848255,"data":"    257 \n"}
+,{"stream_name":"stderr","time":90.699852418,"data":"\n"}
+,{"stream_name":"stderr","time":90.699856302,"data":"/usr/local/lib/python3.13/dist-packages/httpcore/_sync/connection_pool.py in handle_request(self, request)\n"}
+,{"stream_name":"stderr","time":90.699860792,"data":"    235                     # Send the request on the assigned connection.\n"}
+,{"stream_name":"stderr","time":90.699864839,"data":"--\u003e 236                     response = connection.handle_request(\n"}
+,{"stream_name":"stderr","time":90.69986924,"data":"    237                         pool_request.request\n"}
+,{"stream_name":"stderr","time":90.699873366,"data":"\n"}
+,{"stream_name":"stderr","time":90.699877362,"data":"/usr/local/lib/python3.13/dist-packages/httpcore/_sync/connection.py in handle_request(self, request)\n"}
+,{"stream_name":"stderr","time":90.699881915,"data":"    100             self._connect_failed = True\n"}
+,{"stream_name":"stderr","time":90.699885907,"data":"--\u003e 101             raise exc\n"}
+,{"stream_name":"stderr","time":90.699889977,"data":"    102 \n"}
+,{"stream_name":"stderr","time":90.699894134,"data":"\n"}
+,{"stream_name":"stderr","time":90.699898263,"data":"/usr/local/lib/python3.13/dist-packages/httpcore/_sync/connection.py in handle_request(self, request)\n"}
+,{"stream_name":"stderr","time":90.699902745,"data":"     77                 if self._connection is None:\n"}
+,{"stream_name":"stderr","time":90.699907404,"data":"---\u003e 78                     stream = self._connect(request)\n"}
+,{"stream_name":"stderr","time":90.699912039,"data":"     79 \n"}
+,{"stream_name":"stderr","time":90.699916251,"data":"\n"}
+,{"stream_name":"stderr","time":90.699920118,"data":"/usr/local/lib/python3.13/dist-packages/httpcore/_sync/connection.py in _connect(self, request)\n"}
+,{"stream_name":"stderr","time":90.69992452299999,"data":"    123                     with Trace(\"connect_tcp\", logger, request, kwargs) as trace:\n"}
+,{"stream_name":"stderr","time":90.699929474,"data":"--\u003e 124                         stream = self._network_backend.connect_tcp(**kwargs)\n"}
+,{"stream_name":"stderr","time":90.699934679,"data":"    125                         trace.return_value = stream\n"}
+,{"stream_name":"stderr","time":90.699944235,"data":"\n"}
+,{"stream_name":"stderr","time":90.699950412,"data":"/usr/local/lib/python3.13/dist-packages/httpcore/_backends/sync.py in connect_tcp(self, host, port, timeout, local_address, socket_options)\n"}
+,{"stream_name":"stderr","time":90.699955819,"data":"    206 \n"}
+,{"stream_name":"stderr","time":90.699960039,"data":"--\u003e 207         with map_exceptions(exc_map):\n"}
+,{"stream_name":"stderr","time":90.699964335,"data":"    208             sock = socket.create_connection(\n"}
+,{"stream_name":"stderr","time":90.699968503,"data":"\n"}
+,{"stream_name":"stderr","time":90.699972617,"data":"/usr/lib/python3.13/contextlib.py in __exit__(self, typ, value, traceback)\n"}
+,{"stream_name":"stderr","time":90.699977097,"data":"    161             try:\n"}
+,{"stream_name":"stderr","time":90.699981246,"data":"--\u003e 162                 self.gen.throw(value)\n"}
+,{"stream_name":"stderr","time":90.699985426,"data":"    163             except StopIteration as exc:\n"}
+,{"stream_name":"stderr","time":90.699989909,"data":"\n"}
+,{"stream_name":"stderr","time":90.699993945,"data":"/usr/local/lib/python3.13/dist-packages/httpcore/_exceptions.py in map_exceptions(map)\n"}
+,{"stream_name":"stderr","time":90.699998439,"data":"     13             if isinstance(exc, from_exc):\n"}
+,{"stream_name":"stderr","time":90.700002691,"data":"---\u003e 14                 raise to_exc(exc) from exc\n"}
+,{"stream_name":"stderr","time":90.700007562,"data":"     15         raise  # pragma: nocover\n"}
+,{"stream_name":"stderr","time":90.700011924,"data":"\n"}
+,{"stream_name":"stderr","time":90.700016139,"data":"ConnectError: [Errno -3] Temporary failure in name resolution\n"}
+,{"stream_name":"stderr","time":90.700020131,"data":"\n"}
+,{"stream_name":"stderr","time":90.700024087,"data":"The above exception was the direct cause of the following exception:\n"}
+,{"stream_name":"stderr","time":90.700028438,"data":"\n"}
+,{"stream_name":"stderr","time":90.700032683,"data":"ConnectError                              Traceback (most recent call last)\n"}
+,{"stream_name":"stderr","time":90.700038087,"data":"/usr/local/lib/python3.13/dist-packages/huggingface_hub/_snapshot_download.py in snapshot_download(repo_id, repo_type, revision, cache_dir, local_dir, library_name, library_version, user_agent, etag_timeout, force_download, token, local_files_only, allow_patterns, ignore_patterns, max_workers, tqdm_class, headers, endpoint, dry_run)\n"}
+,{"stream_name":"stderr","time":90.700043852,"data":"    276             # if we have internet connection we want to list files to download\n"}
+,{"stream_name":"stderr","time":90.700048339,"data":"--\u003e 277             repo_info = api.repo_info(repo_id=repo_id, repo_type=repo_type, revision=revision)\n"}
+,{"stream_name":"stderr","time":90.700052819,"data":"    278             assert repo_info.sha is not None, \"Repo info returned from server must have a revision sha.\"\n"}
+,{"stream_name":"stderr","time":90.700057709,"data":"\n"}
+,{"stream_name":"stderr","time":90.700061717,"data":"/usr/local/lib/python3.13/dist-packages/huggingface_hub/utils/_validators.py in _inner_fn(*args, **kwargs)\n"}
+,{"stream_name":"stderr","time":90.700066309,"data":"     88 \n"}
+,{"stream_name":"stderr","time":90.700070421,"data":"---\u003e 89         return fn(*args, **kwargs)\n"}
+,{"stream_name":"stderr","time":90.700074979,"data":"     90 \n"}
+,{"stream_name":"stderr","time":90.700079275,"data":"\n"}
+,{"stream_name":"stderr","time":90.700083635,"data":"/usr/local/lib/python3.13/dist-packages/huggingface_hub/hf_api.py in repo_info(self, repo_id, revision, repo_type, timeout, files_metadata, expand, token)\n"}
+,{"stream_name":"stderr","time":90.700093334,"data":"   3642                 raise ValueError(\"Unsupported repo type.\")\n"}
+,{"stream_name":"stderr","time":90.700098382,"data":"-\u003e 3643         return method(\n"}
+,{"stream_name":"stderr","time":90.700103269,"data":"   3644             repo_id,\n"}
+,{"stream_name":"stderr","time":90.700107325,"data":"\n"}
+,{"stream_name":"stderr","time":90.700111289,"data":"/usr/local/lib/python3.13/dist-packages/huggingface_hub/utils/_validators.py in _inner_fn(*args, **kwargs)\n"}
+,{"stream_name":"stderr","time":90.700116281,"data":"     88 \n"}
+,{"stream_name":"stderr","time":90.700120702,"data":"---\u003e 89         return fn(*args, **kwargs)\n"}
+,{"stream_name":"stderr","time":90.700125989,"data":"     90 \n"}
+,{"stream_name":"stderr","time":90.700130481,"data":"\n"}
+,{"stream_name":"stderr","time":90.700134428,"data":"/usr/local/lib/python3.13/dist-packages/huggingface_hub/hf_api.py in model_info(self, repo_id, revision, timeout, securityStatus, files_metadata, expand, token)\n"}
+,{"stream_name":"stderr","time":90.700139053,"data":"   3321             params[\"expand\"] = expand\n"}
+,{"stream_name":"stderr","time":90.700143516,"data":"-\u003e 3322         r = get_session().get(path, headers=headers, timeout=timeout, params=params)\n"}
+,{"stream_name":"stderr","time":90.700148226,"data":"   3323         hf_raise_for_status(r)\n"}
+,{"stream_name":"stderr","time":90.700152464,"data":"\n"}
+,{"stream_name":"stderr","time":90.700156712,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_client.py in get(self, url, params, headers, cookies, auth, follow_redirects, timeout, extensions)\n"}
+,{"stream_name":"stderr","time":90.700161501,"data":"   1052         \"\"\"\n"}
+,{"stream_name":"stderr","time":90.700166162,"data":"-\u003e 1053         return self.request(\n"}
+,{"stream_name":"stderr","time":90.700170479,"data":"   1054             \"GET\",\n"}
+,{"stream_name":"stderr","time":90.700179245,"data":"\n"}
+,{"stream_name":"stderr","time":90.700183961,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_client.py in request(self, method, url, content, data, files, json, params, headers, cookies, auth, follow_redirects, timeout, extensions)\n"}
+,{"stream_name":"stderr","time":90.700188668,"data":"    824         )\n"}
+,{"stream_name":"stderr","time":90.700192669,"data":"--\u003e 825         return self.send(request, auth=auth, follow_redirects=follow_redirects)\n"}
+,{"stream_name":"stderr","time":90.700197232,"data":"    826 \n"}
+,{"stream_name":"stderr","time":90.700201794,"data":"\n"}
+,{"stream_name":"stderr","time":90.700206182,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_client.py in send(self, request, stream, auth, follow_redirects)\n"}
+,{"stream_name":"stderr","time":90.700210677,"data":"    913 \n"}
+,{"stream_name":"stderr","time":90.700215891,"data":"--\u003e 914         response = self._send_handling_auth(\n"}
+,{"stream_name":"stderr","time":90.700220421,"data":"    915             request,\n"}
+,{"stream_name":"stderr","time":90.700225064,"data":"\n"}
+,{"stream_name":"stderr","time":90.700229386,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_client.py in _send_handling_auth(self, request, auth, follow_redirects, history)\n"}
+,{"stream_name":"stderr","time":90.700234469,"data":"    941             while True:\n"}
+,{"stream_name":"stderr","time":90.700239069,"data":"--\u003e 942                 response = self._send_handling_redirects(\n"}
+,{"stream_name":"stderr","time":90.700243796,"data":"    943                     request,\n"}
+,{"stream_name":"stderr","time":90.700253129,"data":"\n"}
+,{"stream_name":"stderr","time":90.700257899,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_client.py in _send_handling_redirects(self, request, follow_redirects, history)\n"}
+,{"stream_name":"stderr","time":90.700262441,"data":"    978 \n"}
+,{"stream_name":"stderr","time":90.700266988,"data":"--\u003e 979             response = self._send_single_request(request)\n"}
+,{"stream_name":"stderr","time":90.700271552,"data":"    980             try:\n"}
+,{"stream_name":"stderr","time":90.700275771,"data":"\n"}
+,{"stream_name":"stderr","time":90.700279851,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_client.py in _send_single_request(self, request)\n"}
+,{"stream_name":"stderr","time":90.700284044,"data":"   1013         with request_context(request=request):\n"}
+,{"stream_name":"stderr","time":90.700288052,"data":"-\u003e 1014             response = transport.handle_request(request)\n"}
+,{"stream_name":"stderr","time":90.700292479,"data":"   1015 \n"}
+,{"stream_name":"stderr","time":90.700296578,"data":"\n"}
+,{"stream_name":"stderr","time":90.700300282,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_transports/default.py in handle_request(self, request)\n"}
+,{"stream_name":"stderr","time":90.700305172,"data":"    248         )\n"}
+,{"stream_name":"stderr","time":90.700309601,"data":"--\u003e 249         with map_httpcore_exceptions():\n"}
+,{"stream_name":"stderr","time":90.700314112,"data":"    250             resp = self._pool.handle_request(req)\n"}
+,{"stream_name":"stderr","time":90.700318704,"data":"\n"}
+,{"stream_name":"stderr","time":90.700323991,"data":"/usr/lib/python3.13/contextlib.py in __exit__(self, typ, value, traceback)\n"}
+,{"stream_name":"stderr","time":90.700328779,"data":"    161             try:\n"}
+,{"stream_name":"stderr","time":90.70033327,"data":"--\u003e 162                 self.gen.throw(value)\n"}
+,{"stream_name":"stderr","time":90.700337864,"data":"    163             except StopIteration as exc:\n"}
+,{"stream_name":"stderr","time":90.700342336,"data":"\n"}
+,{"stream_name":"stderr","time":90.700346497,"data":"/usr/local/lib/python3.13/dist-packages/httpx/_transports/default.py in map_httpcore_exceptions()\n"}
+,{"stream_name":"stderr","time":90.700351047,"data":"    117         message = str(exc)\n"}
+,{"stream_name":"stderr","time":90.700354998,"data":"--\u003e 118         raise mapped_exc(message) from exc\n"}
+,{"stream_name":"stderr","time":90.700359187,"data":"    119 \n"}
+,{"stream_name":"stderr","time":90.700363505,"data":"\n"}
+,{"stream_name":"stderr","time":90.700367666,"data":"ConnectError: [Errno -3] Temporary failure in name resolution\n"}
+,{"stream_name":"stderr","time":90.700372605,"data":"\n"}
+,{"stream_name":"stderr","time":90.700377201,"data":"The above exception was the direct cause of the following exception:\n"}
+,{"stream_name":"stderr","time":90.700381936,"data":"\n"}
+,{"stream_name":"stderr","time":90.700386177,"data":"LocalEntryNotFoundError                   Traceback (most recent call last)\n"}
+,{"stream_name":"stderr","time":90.700390925,"data":"/tmp/ipykernel_16/2800058257.py in \u003ccell line: 0\u003e()\n"}
+,{"stream_name":"stderr","time":90.700396027,"data":"     18                     copy_function=lambda s, d: os.path.exists(d) or shutil.copy2(s, d))\n"}
+,{"stream_name":"stderr","time":90.700400827,"data":"     19     print(\"resumed from\", prev)\n"}
+,{"stream_name":"stderr","time":90.700405479,"data":"---\u003e 20 E.pin_revisions(cfg)      # record the model commits actually used\n"}
+,{"stream_name":"stderr","time":90.700410027,"data":"     21 E.check_resume(cfg)\n"}
+,{"stream_name":"stderr","time":90.700418622,"data":"     22 cfg.save(os.path.join(cfg.out_dir, \"config.json\"))\n"}
+,{"stream_name":"stderr","time":90.700423839,"data":"\n"}
+,{"stream_name":"stderr","time":90.700428117,"data":"/kaggle/working/e1_reversion.py in pin_revisions(cfg)\n"}
+,{"stream_name":"stderr","time":90.700432734,"data":"    326         repo = getattr(cfg, f\"{side}_id\")\n"}
+,{"stream_name":"stderr","time":90.700463714,"data":"    327         if not os.path.isdir(repo) and getattr(cfg, f\"{side}_revision\") is None:\n"}
+,{"stream_name":"stderr","time":90.700480114,"data":"--\u003e 328             setattr(cfg, f\"{side}_revision\", os.path.basename(snapshot(repo).rstrip(\"/\")))\n"}
+,{"stream_name":"stderr","time":90.700485805,"data":"    329 \n"}
+,{"stream_name":"stderr","time":90.700490733,"data":"    330 \n"}
+,{"stream_name":"stderr","time":90.700495325,"data":"\n"}
+,{"stream_name":"stderr","time":90.700499725,"data":"/kaggle/working/e1_reversion.py in snapshot(repo_id, revision)\n"}
+,{"stream_name":"stderr","time":90.700504574,"data":"    305         return repo_id\n"}
+,{"stream_name":"stderr","time":90.700509135,"data":"    306     from huggingface_hub import snapshot_download\n"}
+,{"stream_name":"stderr","time":90.700514031,"data":"--\u003e 307     return snapshot_download(repo_id, revision=revision,\n"}
+,{"stream_name":"stderr","time":90.700519052,"data":"    308                              allow_patterns=[\"*.safetensors\", \"*.json\", \"tokenizer*\", \"*.model\", \"*.txt\"])\n"}
+,{"stream_name":"stderr","time":90.700522911,"data":"    309 \n"}
+,{"stream_name":"stderr","time":90.700525864,"data":"\n"}
+,{"stream_name":"stderr","time":90.700530059,"data":"/usr/local/lib/python3.13/dist-packages/huggingface_hub/utils/_validators.py in _inner_fn(*args, **kwargs)\n"}
+,{"stream_name":"stderr","time":90.700534661,"data":"     87         kwargs = smoothly_deprecate_legacy_arguments(fn_name=fn.__name__, kwargs=kwargs)\n"}
+,{"stream_name":"stderr","time":90.700539309,"data":"     88 \n"}
+,{"stream_name":"stderr","time":90.700543474,"data":"---\u003e 89         return fn(*args, **kwargs)\n"}
+,{"stream_name":"stderr","time":90.700547912,"data":"     90 \n"}
+,{"stream_name":"stderr","time":90.700552236,"data":"     91     return _inner_fn  # type: ignore\n"}
+,{"stream_name":"stderr","time":90.700556717,"data":"\n"}
+,{"stream_name":"stderr","time":90.700560682,"data":"/usr/local/lib/python3.13/dist-packages/huggingface_hub/utils/_http.py in _inner(*args, **kwargs)\n"}
+,{"stream_name":"stderr","time":90.700565842,"data":"    264         token = _IS_DOWNLOAD_CALL.set(True)\n"}
+,{"stream_name":"stderr","time":90.70057209,"data":"    265         try:\n"}
+,{"stream_name":"stderr","time":90.700576575,"data":"--\u003e 266             return fn(*args, **kwargs)\n"}
+,{"stream_name":"stderr","time":90.700581247,"data":"    267         finally:\n"}
+,{"stream_name":"stderr","time":90.700585704,"data":"    268             _IS_DOWNLOAD_CALL.reset(token)\n"}
+,{"stream_name":"stderr","time":90.700590294,"data":"\n"}
+,{"stream_name":"stderr","time":90.700595134,"data":"/usr/local/lib/python3.13/dist-packages/huggingface_hub/_snapshot_download.py in snapshot_download(repo_id, repo_type, revision, cache_dir, local_dir, library_name, library_version, user_agent, etag_timeout, force_download, token, local_files_only, allow_patterns, ignore_patterns, max_workers, tqdm_class, headers, endpoint, dry_run)\n"}
+,{"stream_name":"stderr","time":90.70060143,"data":"    379         else:\n"}
+,{"stream_name":"stderr","time":90.700605826,"data":"    380             # Otherwise: most likely a connection issue or Hub downtime =\u003e let's warn the user\n"}
+,{"stream_name":"stderr","time":90.700615189,"data":"--\u003e 381             raise LocalEntryNotFoundError(\n"}
+,{"stream_name":"stderr","time":90.700620296,"data":"    382                 f\"Got: {api_call_error.__class__.__name__}: {api_call_error}\"\n"}
+,{"stream_name":"stderr","time":90.700625311,"data":"    383                 \"\\nAn error happened while trying to locate the files on the Hub, and we cannot find the appropriate\"\n"}
+,{"stream_name":"stderr","time":90.700630333,"data":"\n"}
+,{"stream_name":"stderr","time":90.700634938,"data":"LocalEntryNotFoundError: Got: ConnectError: [Errno -3] Temporary failure in name resolution\n"}
+,{"stream_name":"stderr","time":90.700639627,"data":"An error happened while trying to locate the files on the Hub, and we cannot find the appropriate snapshot folder for the specified revision on the local disk. Please check your internet connection and try again.\n"}
+,{"stream_name":"stderr","time":90.700644909,"data":"\n"}
+,{"stream_name":"stderr","time":93.819183395,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":93.819222609,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":94.02728639,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":94.027322963,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":94.966566317,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":95.082788635,"data":"[NbConvertApp] Writing 120977 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":98.528732001,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":99.317561076,"data":"[NbConvertApp] Writing 495328 bytes to __results__.html\n"}
+]
