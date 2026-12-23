@@ -167,6 +167,10 @@ toy tokenizer, 16 traces, CPU). These are pipeline checks, not results about any
   band, damage matched (T2), the null not saturated, and the T3 positive control below the band; the sanity
   gate still applies. It replaces "S's CI includes 1 and rho within +/-0.03 of the noise control", which pure
   noise could not meet. The GO rule is unchanged.
+- **A5, run in float32** (2026-12-23, after the 4-trace T4 smoke run, before the full run). The T6 check failed
+  in fp16: the fp16 delta has cosine 0.986 with the stored RL delta (bound 0.99). Both models, the quantizers
+  and the parent weights now run in float32; the threshold is unchanged. This is the remedy the design review
+  named. The smoke run's function-level numbers were seen (4 traces, 256 tokens); no rule is set from them.
 - **Proposed loosenings still NOT adopted** (`topic/review/e1-design-review.md`): L2 drop the flip-to-parent
   condition from GO; L3 compare GPTQ-W3 only with the dithered-GPTQ null.
 
