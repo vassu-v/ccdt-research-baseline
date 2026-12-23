@@ -131,6 +131,12 @@ toy tokenizer, 16 traces, CPU). These are pipeline checks, not results about any
   evidence, pure noise may not meet that, which would leave a true H-noise outcome labelled ambiguous. Not
   changed, because loosening a rule needs the owner's decision.
 
+- **A2, exploratory weight-level measure** (added before any real-model data, after opening 2611.38614):
+  T = <Q(W_RL) - Q(W_P), d>/||d||^2, the same for the dither control, and T split by |W_P|/s. 2611.38614
+  argues that the dither protection fails for updates on near-zero weights, which a grid with an exact zero maps
+  to one value. If T for RTN is clearly below T for dither, mostly at small |W_P|/s, that mechanism applies to
+  this RL delta. It changes no kill/go rule.
+
 ## 2. E2: generation on MATH-500 / AIME (24 GB GPU, vLLM)
 
 **Goal:** does the E1 signal show up in accuracy and length, and is it reversion or noise?

@@ -283,6 +283,7 @@ def gptq_quantize_weight(W: torch.Tensor, H: torch.Tensor, bits: int, group: int
 # ----------------------------------------------------------------------------------------------
 LINEAR_RE = re.compile(r"model\.layers\.(\d+)\.(self_attn|mlp)\.(q_proj|k_proj|v_proj|o_proj|gate_proj|up_proj|down_proj)\.weight$")
 RATIO_BINS = (0.0, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0, float("inf"))
+W0_BINS = (0.0, 0.25, 0.5, 1.0, 2.0, float("inf"))     # |parent weight| / step (exploratory, A2)
 
 
 def snapshot(repo_id: str, revision: Optional[str] = None) -> str:
@@ -362,6 +363,19 @@ def delta_retention_stats(Wp: torch.Tensor, Wr: torch.Tensor, qname: str, group:
         key = f"transmit_{lo:g}_{hi:g}"
         out[key] = float((dq[m] * torch.sign(d[m])).sum() / d[m].abs().sum()) if m.any() else float("nan")
         out[f"frac_{lo:g}_{hi:g}"] = float(m.float().mean())
+    # Exploratory (A2): delta transmitted relative to the *quantized* parent, T = <Q(W_R) - Q(W_P), d>/|d|^2,
+    # split by parent weight size. Near-zero weights sit inside the zero cell, where the dither argument fails.
+    out["T"] = float((dq * d).sum() / dd)
+    w0 = Wp.abs() / step
+    for lo, hi in zip(W0_BINS[:-1], W0_BINS[1:]):
+        m = (w0 >= lo) & (w0 < hi)
+        e2 = (d[m] * d[m]).sum()
+        out[f"Tw0_{lo:g}_{hi:g}"] = float((dq[m] * d[m]).sum() / e2) if e2 > 0 else float("nan")
+        out[f"dsq_w0_{lo:g}_{hi:g}"] = float(e2 / dd)
+    if qname.startswith("int"):
+        g1, g2 = torch.Generator().manual_seed(1), torch.Generator().manual_seed(1)
+        dq_dith = dither_rtn(Wr, int(qname[3:]), group, g1) - dither_rtn(Wp, int(qname[3:]), group, g2)
+        out["dither_T"] = float((dq_dith * d).sum() / dd)
     # Control A: permuted delta (within each row) added to the parent
     perm = torch.rand(d.shape, generator=gen, device="cpu").to(d.device).argsort(dim=1)
     dperm = d.gather(1, perm)
@@ -430,6 +444,10 @@ def summarize_weight_rows(rows: List[Dict]) -> List[Dict]:
                "frac_substep": navg("frac_substep"), "frac_delta_zero": navg("frac_delta_zero")}
         for lo, hi in zip(RATIO_BINS[:-1], RATIO_BINS[1:]):
             row[f"transmit_{lo:g}_{hi:g}"] = wavg(f"transmit_{lo:g}_{hi:g}")
+        row["T"], row["dither_T"] = wavg("T"), wavg("dither_T")
+        for lo, hi in zip(W0_BINS[:-1], W0_BINS[1:]):
+            row[f"Tw0_{lo:g}_{hi:g}"] = wavg(f"Tw0_{lo:g}_{hi:g}")
+            row[f"dsq_w0_{lo:g}_{hi:g}"] = wavg(f"dsq_w0_{lo:g}_{hi:g}")
         out.append(row)
     return out
 
