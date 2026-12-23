@@ -9,7 +9,8 @@
 - [x] T6a Smoke run version 3 (float32) passed on a T4, about 31 min. `results/qr-topic-a-e1-smoke/`
 - [x] T12 E2 now defaults to float32, as E1 (A5). Its cost estimate (T10) predates this and is likely low
 - [x] T13 `scripts/e1_report.py`: writes VERDICT.md from a run's summary
-- [x] T14 Replication pair P4 configs (`kaggle/topic-a-e1-p4*.json`, `E1_PAIR`); not run, models not loaded yet
+- [x] T14 Replication pair P4 configs (`kaggle/topic-a-e1-p4*.json`, `E1_PAIR`); not run. Configs and tokenizers checked (2026-12-23): P4 parent and child
+      share the template; C1 (R1-Distill child) uses its own template, which the parent then sees. Weights not loaded
 - [x] T15 `topic/PAPER_SKELETON.md` (subagent draft; result slots are placeholders, claims need a re-check)
 - [ ] T6b (queued 2026-12-23) Run full E1, `kaggle/topic-a-e1.json`, only after the smoke run is clean
 - [x] T9 E2 generation harness (`scripts/e2_generate.py`, `notebooks/E2_generation.ipynb`, two configs):
