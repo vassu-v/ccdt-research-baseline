@@ -18,9 +18,15 @@ Updated 2026-12-23.
 - No logit-space or accuracy results on real models yet (needs a GPU).
 
 ## Running
-- Full E1 run on Kaggle (pair P1), queued after smoke version 3 passed. Estimated 4.5-8 h, extrapolated
-  from the smoke log, not measured.
+- Full E1 run on Kaggle (pair P1), queued 13:05 UTC, still running at 18:26 UTC (5 h 20 min). Estimated 4.5-8 h.
 - Rule L1 adopted by the owner: a clean noise result now counts as a verdict (PIVOT). GO rule unchanged.
+
+## Ready, not queued
+- E1 add-on: GPTQ calibrated on the model's own traces (report-only), after E1 completes.
+- Replication on P4 (fixed in advance), only after P1 gives GO or PIVOT. P4's stored update is mostly bfloat16
+  rounding, so it is a weak replication.
+- E2 rule changed before any E2 data (approved by the owner): noise scaled to GPTQ's damage, paired test, and a
+  noise control on the parent; "specific" needs the RL model to be hit harder than its parent.
 
 ## Changed after review (before any model-output data)
 - Fixed: scoring now averages per trace as planned; a GPTQ seed was being dropped.
@@ -29,9 +35,11 @@ Updated 2026-12-23.
 
 ## Kaggle GPU time (topic A, 2026-12-23, from kernel logs and clocks, not from Kaggle's quota page)
 - Smoke v1 about 2 min, v2 29 min, v3 31 min: about 1 h.
-- Full E1 (pushed 13:05 UTC): at most 1 h 50 min by 14:55; projected total 4.5-8 h (estimate).
+- Full E1 (pushed 13:05 UTC): at most 5 h 20 min by 18:26; projected total 5.5-8 h (estimate).
 - So topic A today: about 5.5-9 h of the shared ~30 h week. A possible add-on (trace-calibrated GPTQ,
   1-1.5 h estimated) is not queued.
 
 ## Needs Shorya
-- Before E2: decide the cost question (`topic/TASKS.md` T10).
+- Before E2: decide its cost (`topic/TASKS.md` T10). With the added parent control it is eight variants, about
+  87 T4-hours by scaling the old estimate (not measured; float32 probably adds more). That is about three weeks of
+  the whole shared quota. The first gate (`rl,p` only) alone is about 22 T4-hours.

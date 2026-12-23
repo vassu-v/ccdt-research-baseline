@@ -26,7 +26,7 @@ real models or on Kaggle. Waiting on the owner for T6a.
 - [ ] T16 Trace-calibrated GPTQ arm (A6): coded and toy-tested; add-on run `kaggle/topic-a-e1-gptqt.json` after full E1.
       Resume tested on the toy pair against the running code (75b200d): earlier variants and verdict unchanged
 - [x] T17 `scripts/e1_report.py` also draws the main E1 figure (VERDICT.png)
-- [ ] T18 Replication pair: P4's stored update is mostly bfloat16 rounding (FINDINGS). Before queuing P4, look for an RL pair
+- [x] T18 (resolved by A7: P4, limit stated) Replication pair: P4's stored update is mostly bfloat16 rounding (FINDINGS). Before queuing P4, look for an RL pair
       stored in float32, or state this limit with the P4 result. Candidate: P2 (MODELS.md: parent and child stored float32)
 - [ ] T19 Before any E2 GPU shard: one full-length batch test (batch 8) and a new cost; run `rl,p` first and go on only if
       the parent-to-RL accuracy gap excludes 0; noise control damage-matched per E2-A1 (approved by Shorya 2026-12-23)
