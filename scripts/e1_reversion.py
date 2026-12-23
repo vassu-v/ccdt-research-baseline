@@ -65,6 +65,7 @@ class E1Config:
     dither_seeds: Tuple[int, ...] = tuple(range(19))   # A3 null band for RTN
     gptqd_seeds: Tuple[int, ...] = tuple(range(5))     # A3 null band for GPTQ (dithered GPTQ)
     inject_keep: float = 0.75                          # A3 positive control: share of the RL update kept
+    time_budget_h: float = 0.0                         # 0 = none; else stop cleanly and resume later
     calib_traces_n: int = 64                           # A6: held-out problems traced for gptqt calibration
     accept_code_hash: str = ""                         # resume records written by exactly this older code
     null_scale: Dict[str, float] = field(default_factory=dict)   # A3 T2: dither amplitude, e.g. {"gptq_w3": 1.2}
@@ -341,7 +342,7 @@ def check_resume(cfg: "E1Config") -> None:
     # seeds are part of each record's file name, so more can be added on resume
     skip = {"out_dir", "bootstrap", "gen_batch_size", "lm_head_chunk", "dtype", "tf_variants",
             "noise_seeds", "gptq_seeds", "dither_seeds", "gptqd_seeds", "null_scale",
-            "calib_traces_n", "accept_code_hash"}
+            "calib_traces_n", "accept_code_hash", "time_budget_h"}
     if cfg.accept_code_hash and old.get("code_hash") == cfg.accept_code_hash:
         skip.add("code_hash")
     diff = sorted(k for k in new if k not in skip and k in old and old[k] != new[k])
@@ -1242,6 +1243,21 @@ def self_trace_calibration(model, tok, cfg: E1Config) -> List[torch.Tensor]:
             (rng.randrange(0, len(stream) - cfg.calib_len) for _ in range(cfg.calib_n))]
 
 
+_STARTED = time.time()                                   # the library is imported at the start of a session
+
+
+def out_of_time(cfg: E1Config) -> bool:
+    return cfg.time_budget_h > 0 and time.time() - _STARTED > cfg.time_budget_h * 3600
+
+
+def pending_records(cfg: E1Config) -> List[str]:
+    """Records the plan still lacks (empty when the function level is complete)."""
+    want = ["RL.pt", "P.pt"]
+    for name, *_ in variant_plan(cfg):
+        want += [f"RL@{name}.pt"] + ([] if name.endswith("_inj") else [f"P@{name}.pt"])
+    return [f for f in want if not os.path.exists(os.path.join(cfg.out_dir, "tf", f))]
+
+
 def run_function_level(cfg: E1Config, traces: List[Dict], which: str, ref_ids=None,
                        parent_weights: Optional[Dict[str, torch.Tensor]] = None) -> Tuple[Optional[list], List[Dict]]:
     """Load one model ('child' or 'parent'), record FP and every quantized variant.
@@ -1278,6 +1294,10 @@ def run_function_level(cfg: E1Config, traces: List[Dict], which: str, ref_ids=No
     calib_cache = {}
     injected = None
     for name, kind, bits, seed in todo:
+        if out_of_time(cfg):
+            print(f"[{tag}] time budget of {cfg.time_budget_h} h reached; stopping before {name}. "
+                  "Rerun with this output attached to resume.")
+            break
         t0 = time.time()
         source = saved
         if kind.endswith("_inj"):
@@ -1403,6 +1423,9 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         _, rows_p = run_function_level(cfg, traces, "parent", ref_ids=ref_ids)
         save_jsonl(rows_c + rows_p, os.path.join(cfg.out_dir, "gptq_rows.jsonl"))
     if "metrics" in steps:
+        if pending_records(cfg):
+            print(f"{len(pending_records(cfg))} records still missing; run again to resume. No verdict.")
+            return
         summ = compute_all_metrics(cfg)
         readout = full_readout(summ, cfg.bootstrap, run_delta_cosine(cfg))
         json.dump({"summary": strip_sums(summ), "readout": readout},

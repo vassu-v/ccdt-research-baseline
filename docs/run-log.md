@@ -38,3 +38,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-A) | E2-A2: parent noise control and parent-vs-child requirement, round-wise sampling, no partial verdicts | toy test passes; no GPU run | topic/EXPERIMENTS.md 2
 2026-12-23 | Claude (topic-A) | Updated STATUS with E2 cost after the added control; asked a helper to bring the paper draft up to date | no GPU run queued | STATUS.md
 2026-12-23 | Claude (topic-A, with helper) | Paper draft brought to A7/E2-A2 and three-pair weight results; numeric rule for choosing k in E2 | no function-level results | topic/PAPER_SKELETON.md
+2026-12-23 | Claude (topic-A) | Added a clean time limit (default 10.5 h) to E1 for any rerun; stop-then-resume matches an uninterrupted toy run. The running job does not have it | tested; nothing queued | scripts/e1_reversion.py
