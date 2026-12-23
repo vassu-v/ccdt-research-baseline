@@ -41,5 +41,10 @@ Updated 2026-12-23, about 09:30 UTC. **No GPU results yet.**
 `scripts/e1_lib.py` changed after S1 was bundled. If S1 is cut and must resume, bundle it from commit `b95b171`,
 or finished arms are redone.
 
+## GPU order after S1 (weekly free quota shared with topic A, usually about 30 h; remaining not readable from here)
+Topic A: about 3.3 T4-h used by about 14:50 UTC, full E1 projected 4.5-8 h (as reported by the coordinating session).
+If S1's gap passes: swap diagnostic, then E2 smoke and resume smoke; E2's full run only if what is left after topic A
+clearly covers it, otherwise ask. If S1 fails: fallback study inside the leftover quota.
+
 ## Needs Shorya
 Nothing right now.
