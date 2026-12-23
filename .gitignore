@@ -5,3 +5,4 @@ __pycache__/
 runs/
 wandb/
 .ipynb_checkpoints/
+__pycache__/

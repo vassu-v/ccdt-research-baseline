@@ -1,0 +1,80 @@
+# Push a notebook to Kaggle (free GPU), check its status, or pull its outputs back into the repo.
+# One-time setup (owner only): repo secret KAGGLE_API_TOKEN and repo variable KAGGLE_USERNAME. See README.
+name: kaggle
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "push | status | output"
+        required: true
+        default: push
+        type: choice
+        options: [push, status, output]
+      config:
+        description: "Experiment config, e.g. kaggle/topic-a-e1.json"
+        required: true
+        type: string
+
+permissions:
+  contents: write   # only used by 'output' to commit results back to this branch
+
+jobs:
+  kaggle:
+    runs-on: ubuntu-latest
+    env:
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+      KAGGLE_USERNAME: ${{ vars.KAGGLE_USERNAME }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Kaggle CLI
+        run: pip install --upgrade kaggle
+
+      - name: Read config
+        id: cfg
+        run: |
+          python3 - "${{ inputs.config }}" >> "$GITHUB_OUTPUT" <<'PY'
+          import json, sys
+          c = json.load(open(sys.argv[1]))
+          print("slug=" + c["slug"])
+          print("notebook=" + c["notebook"])
+          print("scripts=" + " ".join(c.get("scripts", [])))
+          print("gpu=" + str(c.get("gpu", True)).lower())
+          PY
+
+      - name: Check setup
+        run: |
+          if [ -z "$KAGGLE_API_TOKEN" ]; then echo "::error::Repo secret KAGGLE_API_TOKEN is not set (see README)"; exit 1; fi
+          if [ -z "$KAGGLE_USERNAME" ]; then echo "::error::Repo variable KAGGLE_USERNAME is not set (see README)"; exit 1; fi
+
+      - name: Push notebook to Kaggle
+        if: inputs.action == 'push'
+        run: |
+          python3 scripts/kaggle_bundle.py "${{ steps.cfg.outputs.notebook }}" \
+            --scripts ${{ steps.cfg.outputs.scripts }} \
+            --slug "${{ steps.cfg.outputs.slug }}" --user "$KAGGLE_USERNAME" \
+            --gpu "${{ steps.cfg.outputs.gpu }}" --out build/kaggle
+          kaggle kernels push -p build/kaggle
+
+      - name: Kernel status
+        if: inputs.action == 'status'
+        run: kaggle kernels status "$KAGGLE_USERNAME/${{ steps.cfg.outputs.slug }}"
+
+      - name: Pull outputs and commit them to results/
+        if: inputs.action == 'output'
+        run: |
+          OUT="results/${{ steps.cfg.outputs.slug }}"
+          mkdir -p "$OUT"
+          kaggle kernels output "$KAGGLE_USERNAME/${{ steps.cfg.outputs.slug }}" -p "$OUT"
+          # keep the repo light: drop files over 50 MB (model weights belong on Hugging Face)
+          find "$OUT" -type f -size +50M -print -delete
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$OUT"
+          git commit -m "Kaggle outputs: ${{ steps.cfg.outputs.slug }}" || echo "No new outputs"
+          git push

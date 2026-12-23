@@ -38,7 +38,9 @@ Suggested parallel split for a survey round:
 
 ## Research skills (in `.claude/skills/`)
 
-Load the skill before the step it covers and say which skills you used.
+Load the skill before the step it covers. After each session, add an entry to
+`SKILLS_USED.md`: skills, the methods inside them you applied, and best practices
+followed. Full catalog with sources and licenses: `SKILLS_CATALOG.md`.
 
 | Step | Skill |
 | --- | --- |
@@ -51,6 +53,20 @@ Load the skill before the step it covers and say which skills you used.
 | RL baselines | llm-rl-frameworks, fine-tuning-with-trl |
 | Logging | experiment-tracking |
 | Writing | ml-paper-writing, reproducibility-statement |
+| Long autonomous loops | autoresearch |
+| Reading PDFs | anthropic-pdf |
+| Second-opinion review by another model | google-gemini-api-dev |
+| Making new project skills | anthropic-skill-creator |
+| Recovering low-bit models | knowledge-distillation, ml-training-recipes |
+
+## Running experiments
+
+GPU runs happen on Kaggle's free GPU via `.github/workflows/kaggle.yml`
+(push / status / output). Write each experiment as a notebook plus a
+`kaggle/<name>.json` config; the owner triggers the run, and outputs land in
+`results/<slug>/` on the branch. Notebooks must checkpoint and resume, since
+Kaggle sessions stop at 12 hours. Record every run in `SKILLS_USED.md` and
+`docs/run-log.md`.
 
 ## Rules
 
