@@ -1,0 +1,19 @@
+{
+ "slug": "qr-topic-a-e2",
+ "notebook": "notebooks/E2_generation.ipynb",
+ "scripts": [
+  "scripts/e1_reversion.py",
+  "scripts/e2_generate.py"
+ ],
+ "gpu": true,
+ "accelerator": "NvidiaTeslaT4",
+ "env": {
+  "E2_SMOKE": "0",
+  "E2_PAIR": "P1",
+  "E2_VARIANTS": "rl,p",
+  "E2_DATASETS": "math500",
+  "E2_TIME_BUDGET_H": "11"
+ },
+ "kernel_sources": [],
+ "note": "Shard 1 of E2 on P1 (MATH-500, k=4). Next shard: E2_VARIANTS=rl_gptq_w3,rl_noise_w3. To resume, set kernel_sources to the slug of the run that holds the earlier output. Estimated 7-9 h on two T4s, twice that on one (not measured)."
+}

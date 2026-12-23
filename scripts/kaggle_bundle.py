@@ -25,7 +25,7 @@ def main():
     ap.add_argument("--gpu", default="true", choices=["true", "false"])
     ap.add_argument("--internet", default="true", choices=["true", "false"])
     ap.add_argument("--out", default="build/kaggle")
-    ap.add_argument("--config", help="kaggle/<name>.json; reads optional 'env' and 'accelerator'")
+    ap.add_argument("--config", help="kaggle/<name>.json; reads optional 'env', 'accelerator', '*_sources'")
     a = ap.parse_args()
 
     with open(a.notebook) as f:
@@ -63,9 +63,10 @@ def main():
         "is_private": True,
         "enable_gpu": a.gpu == "true",       # Kaggle's free GPU (T4 x2 or P100)
         "enable_internet": a.internet == "true",  # needed to download models from Hugging Face
-        "dataset_sources": [],
+        # optional in the config; earlier outputs attached here are how a notebook resumes
+        "dataset_sources": [x if "/" in x else f"{a.user}/{x}" for x in cfg.get("dataset_sources", [])],
         "competition_sources": [],
-        "kernel_sources": [],
+        "kernel_sources": [x if "/" in x else f"{a.user}/{x}" for x in cfg.get("kernel_sources", [])],
     }
     if a.gpu == "true":
         # Without this Kaggle may hand out a GPU its PyTorch build no longer supports (P100).

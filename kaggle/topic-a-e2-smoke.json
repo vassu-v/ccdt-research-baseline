@@ -1,0 +1,14 @@
+{
+ "slug": "qr-topic-a-e2-smoke",
+ "notebook": "notebooks/E2_generation.ipynb",
+ "scripts": [
+  "scripts/e1_reversion.py",
+  "scripts/e2_generate.py"
+ ],
+ "gpu": true,
+ "accelerator": "NvidiaTeslaT4",
+ "env": {
+  "E2_SMOKE": "1"
+ },
+ "note": "Pipeline and throughput check on the real models: all 10 variants, a few problems, 1024 new tokens. Run first; its numbers are not results. Estimated under 1 h (not measured)."
+}

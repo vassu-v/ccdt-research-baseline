@@ -11,3 +11,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-A, round 2) | Opened 2611.38614; added measure A2; tried local weight-level E1 on P1 | weight download blocked (cas-server.xethub.hf.co); no real-model data yet | topic/FINDINGS.md
 2026-12-23 | Claude (topic-A, round 2) | Tried to start the kaggle smoke run (workflow dispatch) | refused, HTTP 403; no run, no GPU time. Workflow steps pass with a stand-in kaggle command | .github/workflows/kaggle.yml
 2026-12-23 | Claude (topic-A, round 2) | GPTQ vs gptqmodel 7.15.0 on synthetic layers | error ratio 1.0000 in 4 of 4 cases | topic/EXPERIMENTS.md 1.7
+2026-12-23 | Claude (topic-A, subagent, checked by orchestrator) | Built E2 generation harness; kaggle_bundle.py now passes optional dataset/kernel sources | toy CPU test passes, E1 bundle unchanged; not run on GPU, Kaggle or real models; no results | scripts/e2_generate.py, scripts/test_e2_toy.py

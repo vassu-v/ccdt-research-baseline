@@ -55,3 +55,10 @@ the full KalarisLabs skills, since replaced (see SKILLS_CATALOG.md).
 ## 2026-12-22: First scouting round (broad CS topics)
 
 See `docs/scouting/` and the earlier Doc; same skills, broader fields.
+
+### 2026-12-23: E2 harness (subagent build, orchestrator check)
+- **experiment-design**: sharded arms (one config per shard), resume, time budget, a smoke config whose numbers are declared not results.
+- **quant-eval-gate**: reused E1's quantizers so E1 and E2 quantize the same way.
+- **openai-jupyter-notebook**: notebook kept thin over a script that can be tested offline.
+- Best practices: offline toy test before any GPU time; orchestrator reran the test, read the diff to the shared bundler and confirmed the E1 bundle is unchanged.
+- Not tested: GPU/fp16, Kaggle, real models, batch-32 memory, AIME24 loading, resume through kernel_sources. vLLM backend not implemented.
