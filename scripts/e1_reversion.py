@@ -26,6 +26,7 @@ Nothing here downloads data unless you call it. No package is installed by this 
 from __future__ import annotations
 
 import gc
+import hashlib
 import json
 import math
 import os
@@ -56,10 +57,11 @@ class E1Config:
     # Quantization
     group_size: int = 128
     weight_quantizers: Tuple[str, ...] = ("int8", "int4", "int3", "int2", "mxfp4", "nvfp4")
-    tf_variants: Tuple[str, ...] = ("rtn_w4", "rtn_w3", "gptq_w4", "gptq_w3", "noise_w4", "noise_w3")
+    tf_variants: Tuple[str, ...] = ("rtn_w4", "rtn_w3", "gptq_w4", "gptq_w3", "noise_w4", "noise_w3", "rtn_w8", "dither_w3")
     noise_seeds: Tuple[int, ...] = (0, 1, 2)
     gptq_seeds: Tuple[int, ...] = (0,)          # extra calibration draws, e.g. (0, 1, 2) for W3
     gptq_damp: float = 0.01
+    code_hash: str = field(default_factory=lambda: hashlib.sha1(open(__file__, "rb").read()).hexdigest()[:12])
 
     # Calibration (generic text by default; set calib_source="traces" for RL-trace calibration)
     calib_source: str = "wikitext2"             # or "traces" (held-out RL traces; RAC/RECAP-style)
@@ -322,7 +324,9 @@ def check_resume(cfg: "E1Config") -> None:
     with open(path) as f:
         old = json.load(f)
     new = json.loads(json.dumps(asdict(cfg)))
-    skip = {"out_dir", "bootstrap", "gen_batch_size", "lm_head_chunk", "dtype", "tf_variants"}
+    # seeds are part of each record's file name, so more can be added on resume
+    skip = {"out_dir", "bootstrap", "gen_batch_size", "lm_head_chunk", "dtype", "tf_variants",
+            "noise_seeds", "gptq_seeds"}
     diff = sorted(k for k in new if k not in skip and k in old and old[k] != new[k])
     if diff:
         raise RuntimeError(f"{path} was written with different settings for {diff}; use a new out_dir")
@@ -342,6 +346,8 @@ def delta_retention_stats(Wp: torch.Tensor, Wr: torch.Tensor, qname: str, group:
     dd = (d * d).sum().clamp(min=1e-30)
     Qr, cr, step = quantize_weight(Wr, qname, group)
     Qp, cp, _ = quantize_weight(Wp, qname, group)
+    if qname.startswith("int"):                      # grid level = code - zero point
+        cr, cp = torch.round(Qr / step), torch.round(Qp / quantize_weight(Wp, qname, group)[2])
     e = Qr - Wp                                      # deployed child relative to FP parent
     out = {
         "delta_rel_norm": float(d.norm() / Wp.norm()),
@@ -380,6 +386,8 @@ def delta_retention_stats(Wp: torch.Tensor, Wr: torch.Tensor, qname: str, group:
     perm = torch.rand(d.shape, generator=gen, device="cpu").to(d.device).argsort(dim=1)
     dperm = d.gather(1, perm)
     Qperm, cperm, _ = quantize_weight(Wp + dperm, qname, group)
+    if qname.startswith("int"):
+        cperm = torch.round(Qperm / quantize_weight(Wp + dperm, qname, group)[2])
     eperm = Qperm - Wp
     out["perm_pi"] = float((eperm * dperm).sum() / dd)
     out["perm_cos"] = float(F.cosine_similarity(eperm.flatten(), dperm.flatten(), dim=0))
@@ -542,7 +550,7 @@ def generate_traces(model, tok, problems: List[Dict], cfg: E1Config) -> List[Dic
         for r, p in enumerate(prompts):
             ids[r, L - len(p):] = torch.tensor(p)
             att[r, L - len(p):] = 1
-        out = model.generate(input_ids=ids.to(device), attention_mask=att.to(device), do_sample=True,
+        out = model.generate(input_ids=ids.to(device), attention_mask=att.to(device), do_sample=True, top_k=0,
                              temperature=cfg.temperature, top_p=cfg.top_p,
                              max_new_tokens=cfg.max_new_tokens, pad_token_id=tok.pad_token_id,
                              use_cache=True)
@@ -834,22 +842,27 @@ def token_metrics(R: Dict, Pm: Dict, Q: Dict, QP: Optional[Dict], i: int) -> Dic
 
 
 def _bootstrap_ratio(num: np.ndarray, den: np.ndarray, B: int, seed: int = 0) -> Tuple[float, float, float]:
-    """Pooled ratio sum(num)/sum(den) over traces with a trace-level bootstrap 95% CI."""
+    """Mean over traces of the per-trace ratio num/den, with a trace-level bootstrap 95% CI (plan 1.3).
+
+    Traces with den = 0 (no positions in the bucket) are left out."""
+    ok = den > 1e-30
+    if not ok.any():
+        return float("nan"), float("nan"), float("nan")
+    return _bootstrap_mean(num[ok] / den[ok], B, seed)
+
+
+def _bootstrap_mean(r: np.ndarray, B: int, seed: int = 0) -> Tuple[float, float, float]:
     rng = np.random.default_rng(seed)
-    n = len(num)
-    est = num.sum() / max(den.sum(), 1e-30)
-    idx = rng.integers(0, n, size=(B, n))
-    boots = num[idx].sum(1) / np.maximum(den[idx].sum(1), 1e-30)
-    return float(est), float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))
+    boots = r[rng.integers(0, len(r), size=(B, len(r)))].mean(1)
+    return float(r.mean()), float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))
 
 
 def _bootstrap_paired_diff(n1, d1, n2, d2, B: int, seed: int = 0):
-    rng = np.random.default_rng(seed)
-    n = len(n1)
-    est = n1.sum() / d1.sum() - n2.sum() / d2.sum()
-    idx = rng.integers(0, n, size=(B, n))
-    boots = n1[idx].sum(1) / np.maximum(d1[idx].sum(1), 1e-30) - n2[idx].sum(1) / np.maximum(d2[idx].sum(1), 1e-30)
-    return float(est), float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))
+    """Same, for the per-trace difference of two ratios on the same traces."""
+    ok = (d1 > 1e-30) & (d2 > 1e-30)
+    if not ok.any():
+        return float("nan"), float("nan"), float("nan")
+    return _bootstrap_mean(n1[ok] / d1[ok] - n2[ok] / d2[ok], B, seed)
 
 
 def entropy_deciles(R: Dict) -> np.ndarray:
@@ -929,6 +942,8 @@ def pool_seeds(summ: Dict[str, Dict], name: str, B: int) -> Optional[Dict]:
     seeds = [v for k, v in summ.items() if re.fullmatch(re.escape(name) + r"_s\d+", k)]
     if not seeds:
         return None
+    if name in summ:        # GPTQ seed 0 is saved under the bare name
+        seeds.append(summ[name])
     out = {}
     for b in seeds[0]:
         if not all(b in d for d in seeds):
@@ -949,7 +964,7 @@ def paired_vs_control(sumA: Dict, sumC: Dict, key: str, B: int) -> Tuple[float, 
     if key == "toP_share_of_flips":
         fa = np.array(a["toP"]) + np.array(a["other"])
         fc = np.array(c["toP"]) + np.array(c["other"])
-        return _bootstrap_paired_diff(np.array(a["toP"]), np.maximum(fa, 1e-9), np.array(c["toP"]), np.maximum(fc, 1e-9), B)
+        return _bootstrap_paired_diff(np.array(a["toP"]), fa, np.array(c["toP"]), fc, B)
     raise ValueError(key)
 
 
@@ -980,8 +995,8 @@ def kill_go_readout(summ: Dict[str, Dict], primary: str = "gptq_w3", control: st
     if "toP_share_of_flips" in dis and "toP_share_of_flips" in cdis:
         out["d_toP_share_vs_control"] = paired_vs_control(dis, cdis, "toP_share_of_flips", B)
     go = (S[0] <= 0.8 and S[2] < 1.0) and (d_rho[0] >= 0.05 and d_rho[1] > 0) and d_S[2] < 0
-    if "d_toP_share_vs_control" in out:
-        go = go and out["d_toP_share_vs_control"][0] >= 0.10
+    # a flip condition that cannot be computed is not passed
+    go = go and "d_toP_share_vs_control" in out and out["d_toP_share_vs_control"][0] >= 0.10
     if dither in summ:      # amendment A1: S must also sit below the unbiased dither null
         D = summ[dither]["all"]
         out["S_dither"], out["d_S_vs_dither"] = D.get("S"), paired_vs_control(A, D, "S", B)

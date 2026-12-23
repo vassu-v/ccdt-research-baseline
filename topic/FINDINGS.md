@@ -229,4 +229,7 @@ Intervals are 95% bootstrap over the 196 matrices; they do not cover pair-to-pai
   so rounding error is far larger than it (INT4: 85x). "pi near 1" means preserved on average,
   buried in noise; it does not show the behaviour survives.
 - pi near 1 is what dithering predicts in this regime, so this was a weak test of erasure.
-- MXFP4 pi of 1.59 is also seen with the permuted delta, so it is not specific to RL. Cause not checked.
+- **MXFP4 pi of 1.59 is a storage artifact, not retention.** The parent is stored in bf16 and MXFP4 block
+  scales are powers of two, so many parent values sit exactly on rounding midpoints. Spreading each parent
+  value within its own bf16 spacing (delta unchanged) gives pi = 1.006 on 9 matrices (layers 0, 13, 27),
+  against 1.594 without. Do not use the MXFP4 row on this pair.
