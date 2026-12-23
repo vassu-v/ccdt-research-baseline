@@ -12,7 +12,8 @@ Updated 2026-12-23.
 - Our GPTQ matches `gptqmodel` 7.15.0 on synthetic layers.
 
 ## What didn't
-- Starting the kaggle workflow from the agent session: GitHub answers 403. No Kaggle run yet.
+- First queued Kaggle run (E1 smoke, 2026-12-23 10:10 UTC) failed at the setup check: the repo variable
+  `KAGGLE_USERNAME` is empty. Nothing reached Kaggle, no GPU time used.
 - No logit-space or accuracy results on real models yet (needs a GPU).
 
 ## Changed after review (before any model-output data)
@@ -21,8 +22,8 @@ Updated 2026-12-23.
 - Cost of the full E1 run is now an estimated 4-6 T4-hours (not measured), up from 2-4.
 
 ## Needs Shorya
-- Actions > kaggle > Run workflow: branch `topic-a-quant-undoes-rl`, action `push`,
-  config `kaggle/topic-a-e1-smoke.json`. Then `status`, then `output`.
+- Set the repo **variable** `KAGGLE_USERNAME` (Settings > Secrets and variables > Actions > Variables tab).
+  The secret `KAGGLE_API_TOKEN` is there. Sessions can then start runs by pushing `kaggle/queue/request.json`.
 - Before the full run, decide three proposed loosenings (`topic/EXPERIMENTS.md` 1.7). Most important, L1:
   as written the "it is just noise" verdict can almost never fire.
 - Before E2: decide the cost question (`topic/TASKS.md` T10).
