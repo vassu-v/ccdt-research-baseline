@@ -202,6 +202,11 @@ assert ro["gptq_w3_accuracy_is_noise"]["fires"] is False
 # a quantizer that behaves like the noise control reads as noise; no P-RL gap leaves B undefined
 d = synthetic("syn_noise", dict(correct, rl_gptq_w3=rl), dict(lengths, rl_gptq_w3=lengths["rl"]))
 assert G.compute_metrics(d, 2000)["readout"]["gptq_w3_accuracy_is_noise"]["fires"] is True
+assert G.paired_noise_verdict([0.0, -0.5, 0.5]).startswith("inconclusive")
+assert G.paired_noise_verdict([0.0, -0.1, 0.1]) == "noise" and G.paired_noise_verdict([0.4, 0.2, 0.6]).startswith("specific")
+m = json.load(open(f"{run}/noise_match_w3.json"))
+assert 0.95 <= m["ratio"] <= 1.05 and json.load(open(f"{run}/rl_noise_w3/meta.json"))["noise_match"] == m, m
+print("noise amplitude matched:", round(m["amplitude"], 3), "ratio", round(m["ratio"], 3))
 d = synthetic("syn_flat", dict(correct, p=rl), lengths)
 r = G.compute_metrics(d, 2000)
 assert str(r["readout"]["gptq_w3_accuracy_is_noise"]).startswith("undefined")

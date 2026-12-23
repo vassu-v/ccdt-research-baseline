@@ -86,6 +86,7 @@ class E2Config:
 
     group_size: int = 128
     noise_seed: int = 0
+    match_n: int = 16                            # parent traces used to match noise damage to GPTQ (E2-A1)
     gptq_seed: int = 0
     gptq_damp: float = 0.01
     calib_n: int = 64
@@ -241,11 +242,68 @@ def weights_checksum(model) -> str:
     return h.hexdigest()[:16]
 
 
+def apply_scaled_noise(model, saved: Dict, bits: int, group: int, seed: int, amp: float) -> None:
+    """W + amp * (RTN-variance uniform noise); amp = 1 is E1's noise control."""
+    gen = torch.Generator(device="cpu").manual_seed(seed)
+    with torch.no_grad():
+        for n, m in E.block_linears(model).items():
+            W = saved[n].to(m.weight.device, torch.float32)
+            m.weight.copy_((W + amp * (E.noise_matched(W, bits, group, gen) - W)).to(m.weight.dtype))
+
+
+def match_noise_amplitude(cfg: E2Config, tok, device, bits: int, cache: Dict) -> Dict:
+    """Amendment E2-A1: scale the noise control until it damages the PARENT as much as GPTQ does.
+
+    Damage = mean per-token KL(FP parent || quantized parent) on traces the FP parent samples for 16 GSM8K test
+    problems (none of them is evaluated; the RL child and its accuracy are not looked at). The amplitude is
+    computed once, saved to noise_match_w<bits>.json and reused."""
+    path = os.path.join(cfg.out_dir, f"noise_match_w{bits}.json")
+    if os.path.exists(path):
+        return _load_json(path, {})
+    from datasets import load_dataset
+    ds = load_dataset("openai/gsm8k", "main", split="test")
+    idx = list(range(len(ds)))
+    random.Random(cfg.seed).shuffle(idx)
+    problems = [dict(problem_id=int(i), problem=ds[i].get("question") or ds[i]["problem"], answer=str(ds[i]["answer"]))
+                for i in idx[:cfg.match_n]]
+    model, _ = E.load_model(cfg.parent_id, cfg.parent_revision, cfg.dtype, device)
+    model.eval()
+    tc = E.E1Config(temperature=cfg.temperature, top_p=cfg.top_p, max_new_tokens=min(cfg.max_new_tokens, 1024),
+                    gen_batch_size=cfg.batch_size, prompt_suffix=cfg.prompt_suffix, trace_seed=cfg.seed)
+    traces = E.generate_traces(model, tok, problems, tc)
+    ref = E.teacher_forced_record(model, traces, 32, 256)
+    saved = E.snapshot_weights(model)
+    kl = lambda: E.parent_kl(ref, E.teacher_forced_record(model, traces, 32, 256, ref["ids"]))
+    quantize_variant(model, tok, saved, f"p_gptq_w{bits}", cfg, cache)
+    target = kl()
+    lo, hi, tried = 0.05, 4.0, []
+    amp = 1.0
+    for _ in range(14):
+        E.restore_weights(model, saved)
+        apply_scaled_noise(model, saved, bits, cfg.group_size, cfg.noise_seed, amp)
+        ratio = kl() / target
+        tried.append([amp, ratio])
+        if 0.95 <= ratio <= 1.05:
+            break
+        lo, hi = (amp, hi) if ratio < 1 else (lo, amp)
+        amp = (lo * hi) ** 0.5
+    else:
+        raise RuntimeError(f"could not match noise damage to GPTQ-W{bits}: (amplitude, ratio) tried {tried}")
+    out = dict(amplitude=amp, ratio=ratio, kl_gptq_parent=target, bits=bits, tried=tried,
+               n_problems=len(problems), n_tokens=sum(t["n_gen"] for t in traces))
+    atomic_write(path, json.dumps(out, indent=2))
+    del model, saved
+    E.free_memory()
+    return out
+
+
 def quantize_variant(model, tok, saved: Dict, variant: str, cfg: E2Config, cache: Dict) -> None:
     _, kind, bits = parse_variant(variant)
     if kind == "fp":
         return
-    if kind in ("rtn", "noise", "dither"):
+    if kind == "noise":
+        apply_scaled_noise(model, saved, bits, cfg.group_size, cfg.noise_seed, cache["noise_match"][bits]["amplitude"])
+    elif kind in ("rtn", "dither"):
         E.apply_rtn(model, saved, kind, bits, cfg.group_size, cfg.noise_seed)
     elif kind in ("mxfp4", "nvfp4"):
         E.apply_fp4(model, saved, kind)
@@ -308,6 +366,10 @@ def run_generate(cfg: E2Config, worker: int = 0, n_workers: int = 1, deadline: O
     loaded = {"side": None, "model": None, "saved": None, "fp_sha": None}
     cache: Dict = {}
     longest, stopped = 0.0, False
+    for v in variants:                           # before any noise batch: match its damage to GPTQ (E2-A1)
+        side, kind, bits = parse_variant(v)
+        if kind == "noise":
+            cache.setdefault("noise_match", {})[bits] = match_noise_amplitude(cfg, tok, device, bits, cache)
     for d in cfg.datasets:
         info = data[d]
         for v in variants:
@@ -355,6 +417,8 @@ def run_generate(cfg: E2Config, worker: int = 0, n_workers: int = 1, deadline: O
                         weights_sha=sorted(set(old) | {sha}), sessions=meta.get("sessions", []) + [session],
                         parent_template_matches=info["parent_template_matches"])
             meta.setdefault("n_batches", {})[d] = len(info["batches"])
+            if parse_variant(v)[1] == "noise":
+                meta["noise_match"] = cache["noise_match"][parse_variant(v)[2]]
             atomic_write(meta_path, json.dumps(meta, indent=2))
 
             tok_sum, sec_sum, n_sum = 0, 0.0, 0
@@ -578,6 +642,19 @@ def compare_group(data: Dict[str, Dict], variants: Sequence[str], B: int) -> Dic
     return res
 
 
+NOISE_MARGIN = 0.25                              # E2-A1: a quarter of the parent-to-RL gap
+
+
+def paired_noise_verdict(diff: Sequence[float]) -> str:
+    """diff = (estimate, low, high) of B_GPTQ - B_noise, paired by problem."""
+    _, lo, hi = diff
+    if lo > 0:
+        return "specific: GPTQ reverts more than damage-matched noise"
+    if hi < 0:
+        return "GPTQ reverts less than damage-matched noise"
+    return "noise" if lo >= -NOISE_MARGIN and hi <= NOISE_MARGIN else "inconclusive: add samples"
+
+
 def kill_go(math: Dict, pair: str) -> Dict:
     """The kill/go rules of EXPERIMENTS.md 2, on MATH-500."""
     out = {}
@@ -590,18 +667,18 @@ def kill_go(math: Dict, pair: str) -> Dict:
     n = math.get("rl_noise_w3", {}).get("metrics", {})
     if g and n:
         rg, rn = g["acc"].get("reversion", {}), n["acc"].get("reversion", {})
-        if "B" in rg and "B" in rn:
-            inside = rn["B"][1] <= rg["B"][0] <= rn["B"][2]
-            out["gptq_w3_accuracy_is_noise"] = {"B_gptq": rg["B"], "B_noise": rn["B"],
-                                                "B_minus_noise": rg.get("B_minus_noise"), "fires": bool(inside)}
+        if "B" in rg and "B_minus_noise" in rg:
+            verdict = paired_noise_verdict(rg["B_minus_noise"])
+            out["gptq_w3_accuracy_is_noise"] = {"B_gptq": rg["B"], "B_noise": rn["B"], "B_minus_noise": rg["B_minus_noise"],
+                                                "verdict": verdict, "fires": verdict == "noise"}
         else:
             out["gptq_w3_accuracy_is_noise"] = "undefined: P and RL do not differ in accuracy (B has no denominator)"
         if pair == "P2":
             lg, ln = g["length"].get("reversion", {}), n["length"].get("reversion", {})
-            if "B" in lg and "B" in ln:
+            if "B" in lg and "B_minus_noise" in lg:
                 out["length_reversion_supports_H_erase"] = {
-                    "B_gptq": lg["B"], "B_noise": ln["B"], "B_minus_noise": lg.get("B_minus_noise"),
-                    "fires": bool(lg["B"][0] > 0.3 and lg["B"][0] > ln["B"][0])}
+                    "B_gptq": lg["B"], "B_noise": ln["B"], "B_minus_noise": lg["B_minus_noise"],
+                    "fires": bool(lg["B"][0] > 0.3 and lg["B_minus_noise"][1] > 0)}
     return out
 
 

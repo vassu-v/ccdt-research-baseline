@@ -191,7 +191,7 @@ toy tokenizer, 16 traces, CPU). These are pipeline checks, not results about any
 **Goal:** does the E1 signal show up in accuracy and length, and is it reversion or noise?
 
 - **Models:** P1, P2, P4, C1; P5 (Olmo-3-7B Think DPO -> Think) as a 7B replicate on 48-80 GB.
-- **Variants (core 7):** P, RL, RL-GPTQ-W4, RL-GPTQ-W3, RL-RTN-W3, RL-noise-W3 (matched), P-GPTQ-W3.
+- **Variants (core 7):** P, RL, RL-GPTQ-W4, RL-GPTQ-W3, RL-RTN-W3, RL-noise-W3 (damage-matched, E2-A1), P-GPTQ-W3.
   Optional: NVFP4/MXFP4 RTN, W2 GPTQ. Fake-quantized weights are saved as fp16 safetensors and
   served by vLLM as ordinary dense models (accuracy is kernel-independent; speed is not measured).
 - **Data:** MATH-500 (all 500), k = 4 samples per problem (k = 8 for the E3 final table);
@@ -219,6 +219,18 @@ toy tokenizer, 16 traces, CPU). These are pipeline checks, not results about any
   variant, so the core 7 variants of one pair ≈ 6-8 h (one rented session); on an A100/H100
   roughly 2-3x faster. AIME adds ~1M tokens per variant. These throughputs are assumptions to
   check in the first 10 minutes of the run.
+
+**E2 amendment E2-A1** (2026-12-23 ~18:15 UTC, before any E2 data exists; approved by Shorya). Reason: the noise
+control damaged the model less than GPTQ, so GPTQ could look RL-specific only because it hurts more; and the old
+"is noise" test ignored the pairing, so too few samples could read as noise.
+- **Damage match:** the noise amplitude is scaled until the mean per-token KL(FP parent || noisy parent) equals
+  that of GPTQ on the parent within 5%, on traces the FP parent samples for 16 GSM8K test problems (not evaluated;
+  the RL child is not used). The same amplitude is applied to the RL child. One noise seed: noise-draw variance is
+  not covered (limitation).
+- **"Is noise" test:** on the paired difference D = B_GPTQ - B_noise (problem bootstrap, MATH-500 accuracy):
+  *specific* if D's 95% CI is above 0; *less than noise* if below 0; *noise (H-noise)* only if the CI includes 0
+  and lies within ±0.25; otherwise *inconclusive*, add samples. P2 length: B_length > 0.3 and the CI of D above 0.
+- E2 runs `rl,p` first and goes on only if the parent-to-RL accuracy gap excludes 0.
 
 ## 3. E3: PAQ vs baselines (only after a GO or a PIVOT decision)
 
