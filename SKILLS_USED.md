@@ -80,3 +80,4 @@ See `docs/scouting/` and the earlier Doc; same skills, broader fields.
 ## 2026-12-23 | Topic B, standing review loop
 - **research-loop**: fixed roles (skeptical advisor before GPU time, blind reviewer, code review) in topic/REVIEW_LOOP.md;
   findings in topic/reviews/ with a "What changed" section.
+- **quant-eval-gate** / **experiment-design**: S1 read against the pre-written table; partial arms not quoted or compared.

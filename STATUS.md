@@ -20,9 +20,21 @@ Updated 2026-12-23, about 09:30 UTC. **No GPU results yet.**
 2. Run E1 smoke, then core.
 3. Only then write the E2 training code. The draft `scripts/e2_scale_opd.py` is untested and crashes on first call.
 
-## Kaggle runs
-- Start a run by pushing `kaggle/queue/request.json` (`{"action": "push|status|output", "config": ..., "note": ...}`).
-- **S1** (`kaggle/topic-b-s1.json`) pushed 11:43 UTC, still running at 13:44 UTC.
+## S1 first session (ended 2026-12-23 about 22:25 UTC, about 10.5 h after submission)
+| Arm | Problems | Result |
+| --- | --- | --- |
+| Full precision | 200 | 80.0% |
+| Calibrated 2-bit start | 200 | 0.0% strict (98.5% of answers loop); 33.5% with a forced answer |
+| Rotated GPTQ 2-bit | 200 | 7.0% (+7.0 points over the start, 95% CI 3.5 to 10.5) |
+| Recovered (OnQ) | 113 of 200 | unfinished; partial figure is biased upward, not quoted |
+| Swap: recovered scales | 74 of 100 | unfinished |
+| Refit / swap: recovered codes | 0 | refit crashed (GPU linear solve); codes swap not started |
+
+- The gate (OnQ minus start) cannot be judged yet. Per `topic/S1_DECISIONS.md`: resume S1, nothing else.
+- Decoding was far slower than planned (about 40 tok/s per GPU on long answers, against 400 assumed): the key-value
+  cache is copied at every token. This must be fixed before any further generation-heavy run, the swap test and
+  distillation included.
+- The refit crash (`cudaErrorNoKernelImageForDevice` in `torch.linalg.solve`) also affects `scripts/s2_swap.py`.
 
 ## While S1 runs (no GPU used)
 - **S0 done on CPU** (`results/s0-local/`): 7.1% of codes differ, scales differ by 5.1% (median), zero points are

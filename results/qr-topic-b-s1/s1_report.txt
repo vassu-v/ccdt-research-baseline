@@ -1,0 +1,35 @@
+S1 report for results/qr-topic-b-s1/e1_results (fingerprint 154a048cbdd4, 200 problems)
+
+VERDICT
+  Gate arms unfinished (A_onq): Resume S1. Nothing else.
+
+ARMS
+  arm            status           done     acc    term    loop   trunc  tokens  tok/s (log, per GPU)
+  A_fp16         finished      200/200   80.0%   83.0%   26.0%   17.0%    4070  65
+  A_start        finished      200/200    0.0%    0.0%   98.5%  100.0%    4867  74
+  A_onq          PARTIAL       113/200   58.4%   66.4%   43.4%   33.6%    4657  75
+  A_rot_gptq     finished      200/200    7.0%   16.0%   84.5%   81.0%     965  130
+  A_refit        not started     0/200       -       -       -       -       -  -
+  A_swap_scales  PARTIAL        74/100    0.0%    0.0%  100.0%  100.0%    4165  75
+  A_swap_codes   not started     0/100       -       -       -       -       -  -
+
+PAIRED DIFFERENCES (finished arms; arm minus reference, over shared problems)
+  A_rot_gptq - A_start               +7.0 points  95% CI [+3.5 points, +10.5 points]  n=200
+  forced - A_start                  +33.5 points  95% CI [+27.0 points, +40.0 points]  n=200
+
+NOTES
+  A_fp16 finish reasons: {'stop': 166, 'loop_stop': 3, 'length': 31}
+  A_fp16: gen_tokens/gen_seconds = 39 tok/s (too high if the arm was resumed).
+  A_fp16 tok/s by generation pass: [65, 39]
+  A_start finish reasons: {'loop_stop': 161, 'length': 39}
+  A_start: gen_tokens/gen_seconds = 39 tok/s (too high if the arm was resumed).
+  A_start tok/s by generation pass: [74, 40, 12]
+  A_onq finish reasons: {'stop': 75, 'loop_stop': 9, 'length': 29}
+  A_onq tok/s by generation pass: [75, 39]
+  A_rot_gptq finish reasons: {'loop_stop': 162, 'stop': 38}
+  A_rot_gptq: gen_tokens/gen_seconds = 129 tok/s (too high if the arm was resumed).
+  A_refit: the log holds a traceback; read logs/A_refit.log.
+  A_swap_scales finish reasons: {'loop_stop': 70, 'length': 4}
+  A_swap_scales tok/s by generation pass: [75, 47]
+  A_start forced answers: 200 traces, accuracy with them 33.5%.
+  PARTIAL accuracies are biased: traces are saved as they finish, so the missing ones are mostly the long ones. Do not quote them or compare them across arms.

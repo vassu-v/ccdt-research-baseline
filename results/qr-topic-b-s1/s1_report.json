@@ -1,0 +1,271 @@
+{
+ "results_dir": "results/qr-topic-b-s1/e1_results",
+ "fingerprint": "154a048cbdd4",
+ "math_n": 200,
+ "verdict": [
+  "Gate arms unfinished (A_onq): Resume S1. Nothing else."
+ ],
+ "onq_minus_start": null,
+ "paired": {
+  "A_rot_gptq-A_start": {
+   "n": 200,
+   "mean_diff": 0.07,
+   "ci95": [
+    0.035,
+    0.105
+   ]
+  },
+  "forced-A_start": {
+   "n": 200,
+   "mean_diff": 0.335,
+   "ci95": [
+    0.27,
+    0.4
+   ]
+  }
+ },
+ "swap_shares": {},
+ "notes": [
+  "A_fp16 finish reasons: {'stop': 166, 'loop_stop': 3, 'length': 31}",
+  "A_fp16: gen_tokens/gen_seconds = 39 tok/s (too high if the arm was resumed).",
+  "A_fp16 tok/s by generation pass: [65, 39]",
+  "A_start finish reasons: {'loop_stop': 161, 'length': 39}",
+  "A_start: gen_tokens/gen_seconds = 39 tok/s (too high if the arm was resumed).",
+  "A_start tok/s by generation pass: [74, 40, 12]",
+  "A_onq finish reasons: {'stop': 75, 'loop_stop': 9, 'length': 29}",
+  "A_onq tok/s by generation pass: [75, 39]",
+  "A_rot_gptq finish reasons: {'loop_stop': 162, 'stop': 38}",
+  "A_rot_gptq: gen_tokens/gen_seconds = 129 tok/s (too high if the arm was resumed).",
+  "A_refit: the log holds a traceback; read logs/A_refit.log.",
+  "A_swap_scales finish reasons: {'loop_stop': 70, 'length': 4}",
+  "A_swap_scales tok/s by generation pass: [75, 47]",
+  "A_start forced answers: 200 traces, accuracy with them 33.5%.",
+  "PARTIAL accuracies are biased: traces are saved as they finish, so the missing ones are mostly the long ones. Do not quote them or compare them across arms."
+ ],
+ "arms": {
+  "A_fp16": {
+   "finished": true,
+   "stale_result": false,
+   "expected": 200,
+   "log": {
+    "log": true,
+    "passes": [
+     {
+      "step": 6500,
+      "done": 19,
+      "total": 200,
+      "tok_s": 65
+     },
+     {
+      "step": 105000,
+      "done": 179,
+      "total": 180,
+      "tok_s": 39
+     }
+    ],
+    "traceback": false
+   },
+   "math": {
+    "n": 200,
+    "accuracy": 0.8,
+    "terminated": 0.83,
+    "truncated": 0.17,
+    "loop_rate": 0.26,
+    "mean_tokens": 4070.44,
+    "mean_tokens_correct": 3184.46875
+   },
+   "n": 200,
+   "build": {},
+   "json_tok_s": 38.98069079529922,
+   "finish_reasons": {
+    "stop": 166,
+    "loop_stop": 3,
+    "length": 31
+   }
+  },
+  "A_start": {
+   "finished": true,
+   "stale_result": false,
+   "expected": 200,
+   "log": {
+    "log": true,
+    "passes": [
+     {
+      "step": 6000,
+      "done": 7,
+      "total": 200,
+      "tok_s": 74
+     },
+     {
+      "step": 127000,
+      "done": 191,
+      "total": 192,
+      "tok_s": 40
+     },
+     {
+      "step": 2500,
+      "done": 156,
+      "total": 184,
+      "tok_s": 12
+     }
+    ],
+    "traceback": false
+   },
+   "math": {
+    "n": 200,
+    "accuracy": 0.0,
+    "terminated": 0.0,
+    "truncated": 1.0,
+    "loop_rate": 0.985,
+    "mean_tokens": 4866.56,
+    "mean_tokens_correct": 0.0
+   },
+   "n": 200,
+   "build": {
+    "rel_weight_error_vs_fp": 0.16127011572472533
+   },
+   "json_tok_s": 39.13575285959848,
+   "finish_reasons": {
+    "loop_stop": 161,
+    "length": 39
+   },
+   "generations_complete": true,
+   "forced_rows": 200,
+   "unterminated": 200
+  },
+  "A_onq": {
+   "finished": false,
+   "stale_result": false,
+   "expected": 200,
+   "log": {
+    "log": true,
+    "passes": [
+     {
+      "step": 5500,
+      "done": 11,
+      "total": 200,
+      "tok_s": 75
+     },
+     {
+      "step": 68500,
+      "done": 101,
+      "total": 188,
+      "tok_s": 39
+     }
+    ],
+    "traceback": false
+   },
+   "math": {
+    "n": 113,
+    "accuracy": 0.584070796460177,
+    "terminated": 0.6637168141592921,
+    "truncated": 0.336283185840708,
+    "loop_rate": 0.4336283185840708,
+    "mean_tokens": 4657.238938053098,
+    "mean_tokens_correct": 3152.242424242424
+   },
+   "n": 113,
+   "finish_reasons": {
+    "stop": 75,
+    "loop_stop": 9,
+    "length": 29
+   }
+  },
+  "A_rot_gptq": {
+   "finished": true,
+   "stale_result": false,
+   "expected": 200,
+   "log": {
+    "log": true,
+    "passes": [
+     {
+      "step": 14500,
+      "done": 199,
+      "total": 200,
+      "tok_s": 130
+     }
+    ],
+    "traceback": false
+   },
+   "math": {
+    "n": 200,
+    "accuracy": 0.07,
+    "terminated": 0.16,
+    "truncated": 0.81,
+    "loop_rate": 0.845,
+    "mean_tokens": 964.8,
+    "mean_tokens_correct": 437.0
+   },
+   "n": 200,
+   "build": {
+    "arm": "A3_had_gptq_int2",
+    "n_params_q": 1409286144,
+    "n_bits_q": 3016753152.0,
+    "avg_bpw_linear": 2.140625,
+    "seconds": 724.5427477359772
+   },
+   "json_tok_s": 128.7932566951121,
+   "finish_reasons": {
+    "loop_stop": 162,
+    "stop": 38
+   }
+  },
+  "A_refit": {
+   "finished": false,
+   "stale_result": false,
+   "expected": 200,
+   "log": {
+    "log": true,
+    "passes": [],
+    "traceback": true
+   },
+   "n": 0
+  },
+  "A_swap_scales": {
+   "finished": false,
+   "stale_result": false,
+   "expected": 100,
+   "log": {
+    "log": true,
+    "passes": [
+     {
+      "step": 6000,
+      "done": 13,
+      "total": 100,
+      "tok_s": 75
+     },
+     {
+      "step": 36500,
+      "done": 60,
+      "total": 86,
+      "tok_s": 47
+     }
+    ],
+    "traceback": false
+   },
+   "math": {
+    "n": 74,
+    "accuracy": 0.0,
+    "terminated": 0.0,
+    "truncated": 1.0,
+    "loop_rate": 1.0,
+    "mean_tokens": 4165.189189189189,
+    "mean_tokens_correct": 0.0
+   },
+   "n": 74,
+   "finish_reasons": {
+    "loop_stop": 70,
+    "length": 4
+   }
+  },
+  "A_swap_codes": {
+   "finished": false,
+   "stale_result": false,
+   "expected": 100,
+   "log": {
+    "log": false
+   },
+   "n": 0
+  }
+ }
+}

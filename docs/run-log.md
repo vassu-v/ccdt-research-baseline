@@ -21,3 +21,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-B) | Fixed six code-review findings in the distillation and swap code; all six test suites pass; nothing queued | done | topic/reviews/e2_s2_code_review.md
 2026-12-23 | Claude (topic-B) | Read five closest papers not opened before (subagent) | verdict unchanged: partly done; T5a closed | topic/survey/closest_two.md
 2026-12-23 | Claude (topic-B) | S1 report script, re-rounding script (reproduces saved numbers), power note for the S1 gates | done | scripts/s1_report.py, topic/reviews/power_s1.md
+2026-12-23 | Claude (topic-B) | S1 session 1 on Kaggle T4 x2 | partial: FP16 80.0%, start 0.0% (forced 33.5%), rotated GPTQ 7.0%; OnQ 113/200; refit crashed | results/qr-topic-b-s1/
