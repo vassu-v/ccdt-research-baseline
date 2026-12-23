@@ -137,3 +137,32 @@ Review: `topic/reviews/e1_code_review.md`.
 - E1b: termination positions now include the high-entropy positions of plan section 1.2; diagnostic traces that finished thinking are preferred.
 - Smoke uses 24 problems (was 8). `core` runs A3 first.
 - The GO rule has about 50% power at a true +10 points (review, finding 10, simulation).
+
+## S2-swap: pre-registered rules (written 2026-12-23, before any S1 result was seen)
+
+Seen when writing: S0's weight comparison (`results/s0-local/`). Not seen: any accuracy from S1. This is the
+evaluation-only factorial in `scripts/s2_swap.py`, not the training screen called S2 above. It does not change
+S1's or that S2's gates.
+
+- **Cells:** codes x scales x RMSNorm gains, each from the calibrated start (0) or OnQ (1); zero points follow the
+  codes. Same MATH problems, sampler and scorer as S1; S1's results are reused, not rerun. Pairing is by problem
+  only: the sampler is seeded per batch run, not per problem, so arms do not share random numbers.
+- **Run condition:** S1's `A_onq - A_start` is at least 15 points (S1's own "stop and fix the harness" line).
+- **Attribution:** Shapley value of each factor over the eight cells (the three sum to the gap), as a share of the
+  gap; 95% CI by resampling problems (10k). `codes x scales` is the 2x2 interaction averaged over gains, over the gap.
+  No attribution if the gap on the factorial's problems is under 15 points or its CI touches 0. Then, in order:
+  1. |interaction| >= 0.5 with CI excluding 0: **co-adapted** (positive) or **redundant** (negative). No single location.
+  2. A share >= 2/3 with CI lower bound >= 0.5: **codes** or **scales**.
+  3. Both CI lower bounds above 0: **split**. Anything else: **inconclusive**.
+- **Gains:** "matter" if their Shapley effect is at least 5 points with CI excluding 0; "negligible" if the whole CI is
+  within +/-5 points; else undetermined.
+- **Refit control:** the closed-form scale refit on OnQ codes against S1's same refit on start codes (start gains),
+  as a share of the gap. ">= 0.5 with CI above 0": OnQ's codes help even with scales that never saw OnQ's training.
+  "CI upper bound below 1/3": they do not suffice under a generic fit. Else inconclusive. A refit beating the raw
+  codes swap by 10 points (CI above 0) means that swap failed partly from scale mismatch.
+- **Claim:** "codes carry it" needs rule 2 and a refit that does not say "do not suffice"; "scales carry it" needs
+  rule 2 and a refit that does not say "codes help". A disagreement is reported as one, with no location claim.
+- **Limits, fixed in advance:** a failed refit cannot show that codes hold nothing, because least-squares scales may
+  simply be a weak fit. Termination rate is reported per cell beside accuracy. One checkpoint pair, one model
+  (Qwen3-1.7B), one sampling run: a result is a statement about this pair, not about 2-bit recovery in general.
+- **Cost (estimate):** eight arms, about 3.8 T4-h. `A_s2_refit_c0g1` (about 0.6 T4-h) is defined but off.

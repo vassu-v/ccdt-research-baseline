@@ -1,0 +1,18 @@
+{
+  "slug": "qr-topic-b-s2-swap",
+  "notebook": "notebooks/S2_swap_factorial.ipynb",
+  "gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "params": {
+    "stage": "s2-swap",
+    "expect_s0": {
+      "codes_unchanged": 0.9288842117502576,
+      "median_rel_scale_change": 0.0512998104095459
+    }
+  },
+  "resume_from": [
+    "results/qr-topic-b-s1/e1_results",
+    "results/qr-topic-b-s2-swap/e1_results"
+  ],
+  "note": "Codes x scales x gains swap factorial, no training. Run only after S1's outputs are pulled. About 3.8 T4-hours (estimate)."
+}
