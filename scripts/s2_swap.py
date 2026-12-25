@@ -477,6 +477,17 @@ def analyse(cfg):
     return d
 
 
+def prepare_with_retry(cmd, deadline: float, limit: float = 900.0, tries: int = 3):
+    """Run the setup step with a time limit: a dataset stream can hang for hours after a network error."""
+    for i in range(tries):
+        try:
+            return subprocess.run(cmd, check=True, timeout=max(1.0, min(limit, deadline - time.time())))
+        except (subprocess.TimeoutExpired, subprocess.CalledProcessError) as e:
+            print(f"setup attempt {i + 1}/{tries} failed: {type(e).__name__}", flush=True)
+            if i == tries - 1 or time.time() >= deadline:
+                raise
+
+
 def watchdog(deadline: float, grace: float = 900.0):
     """Kill worker processes still alive `grace` seconds past the deadline, so a hung arm cannot hold the GPU.
     Returns an Event that is set once it has fired."""
@@ -538,8 +549,8 @@ def main(argv=None):
     print(env)
     if not all(os.path.exists(S.data(cfg, n)) for n in ("pack.pt", "eval.json", "calib.pt")):
         L.save_json(cfg, S.data(cfg, "cfg.json"))
-        subprocess.run([sys.executable, os.path.abspath(__file__), "--prepare", "--params", S.data(cfg, "cfg.json")],
-                       check=True)
+        prepare_with_retry([sys.executable, os.path.abspath(__file__), "--prepare", "--params",
+                            S.data(cfg, "cfg.json")], deadline)
     check_problems(cfg, s1)
     if cfg["expect_s0"]:                                    # the OnQ checkpoint must match what S0 read
         got = json.load(open(E.path(cfg, "s0_report.json")))
