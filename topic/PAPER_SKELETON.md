@@ -234,9 +234,9 @@ Brackets are 95% trace bootstraps; they do not include the quantizer's random dr
 | Variant | S [CI] | rho [CI] | parent KL | S / null mean | null band (K) | parent KL, primary/null | injected S (/ primary) |
 |---|---|---|---|---|---|---|---|
 | RTN-W3 | 0.708 [0.692, 0.724] | 0.139 [0.106, 0.171] | 0.118 | 1.09 | [0.537, 0.764] (19) | 0.88 | 0.493 (0.70), below band |
-| GPTQ-W3, draw 0 | 0.684 [0.660, 0.707] | 0.190 [0.159, 0.218] | 0.120 | 1.00 | [0.447, 0.920] (5) | 0.92 | 0.467 (0.68), **not** below |
+| GPTQ-W3, mean of 3 draws | 0.684 [0.660, 0.707] | 0.190 [0.159, 0.218] | 0.120 | 1.00 | [0.447, 0.920] (5) | 0.92 | 0.467 (0.68), **not** below |
 | RTN-W4 | 0.951 [0.941, 0.960] | -0.006 [-0.019, 0.007] | 0.020 | none | none | none | none |
-| GPTQ-W4, draw 0 | 0.926 [0.918, 0.935] | 0.041 [0.030, 0.052] | 0.022 | none | none | none | none |
+| GPTQ-W4, mean of 3 draws | 0.926 [0.918, 0.935] | 0.041 [0.030, 0.052] | 0.022 | none | none | none | none |
 
 - Other GPTQ calibration draws: W3 S 0.749 and 0.652; W4 S 0.933 and 0.924.
 - Weight noise, pooled over 3 seeds: W3 S 0.665 [0.646, 0.684] (seeds 0.634, 0.634, 0.729), rho 0.168, parent KL 0.131;
@@ -250,12 +250,12 @@ Brackets are 95% trace bootstraps; they do not include the quantizer's random dr
 | Variant | keeps RL token | of the changed, share moving to the parent's token |
 |---|---|---|
 | RTN-W3 | 0.547 [0.533, 0.561] | 0.500 [0.481, 0.519] |
-| GPTQ-W3, draw 0 | 0.518 [0.509, 0.528] | 0.544 [0.531, 0.558] |
+| GPTQ-W3, mean of 3 draws | 0.518 [0.509, 0.528] | 0.544 [0.531, 0.558] |
 | weight noise W3 | 0.518 [0.508, 0.528] | 0.513 [0.499, 0.527] |
 | dithered RTN-W3 | 0.499 [0.491, 0.506] | 0.521 [0.510, 0.532] |
 | dithered GPTQ-W3 | 0.506 [0.497, 0.516] | 0.531 [0.519, 0.543] |
 | RTN-W4 | 0.704 [0.692, 0.716] | 0.685 [0.666, 0.705] |
-| GPTQ-W4, draw 0 | 0.695 [0.686, 0.704] | 0.687 [0.671, 0.703] |
+| GPTQ-W4, mean of 3 draws | 0.695 [0.686, 0.704] | 0.687 [0.671, 0.703] |
 
 **Table 4: decision conditions.** Differences are primary minus control.
 
@@ -311,7 +311,7 @@ function-level permuted-delta arm; share of the update in unquantized parameters
 - Seed spread is larger than the trace intervals (dithered RTN sd 0.053, dithered GPTQ 0.078): do not compare single
   runs or methods using trace intervals.
 - The 3-bit drop is not shown to be specific to rounding: weight noise gives a similar S (0.665).
-- The GPTQ band uses one calibration draw, so it omits calibration variance. The verdict uses GPTQ draw 0 of three.
+- The GPTQ band uses one calibration draw, so it omits calibration variance. The verdict uses the mean of the three GPTQ draws; the injected control and the null band use one draw.
 - GPTQ is slightly above weight noise in rho and flip-to-parent share. Weight noise is not shaped like GPTQ's error and
   these intervals omit seed spread, so this is not evidence of reversion.
 - There is no function-level control with a permuted update, so nothing here is shown to be special to RL.
@@ -336,7 +336,7 @@ The GO (H-erase) and joint PIVOT (H-noise) outcome texts are retired: neither ru
   below it. The Table 1 weight-level results stand as descriptive observations.
 - **Abstract sentence:** "Our pre-registered test did not separate erasure from noise because one of its two primaries,
   GPTQ, could not have detected removal of 25% of the weight update."
-- **4 bits, descriptive only:** S was 0.951 (RTN), 0.924-0.933 (GPTQ, three draws) and 0.918-0.978 (weight noise).
+- **4 bits, descriptive only:** S was 0.951 (RTN), 0.921-0.933 (GPTQ, three draws; mean 0.926) and 0.918-0.978 (weight noise).
 - **Follow-up:** no extra seeds were added. The pre-registered step for an ambiguous result (N = 128 once, add
   P4) has not been run, and the paper must say so. N = 128 needs a fresh run that does not fit one session as coded.
 - **Do not claim:** "no erasure", "quantization only adds noise", or anything about accuracy. Do not move thresholds

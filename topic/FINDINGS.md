@@ -313,3 +313,7 @@ over traces; quantizer-seed spread is what the null bands cover. One model pair.
 - Caveats from blind review (`review/blind-2026-12-23-e1-p1.md`): every dithered-RTN seed damages the parent more
   than plain RTN (ratio 0.88, inside the pre-set 0.8-1.25 window); a tighter match could close part of the 0.71 vs
   0.65 gap. There is no dithered run at 4 bits. S is a share of the output difference, not a measure of behaviour.
+
+**Correction (2026-12-25).** In the E1 tables `gptq_w3` and `gptq_w4` are the mean of three calibration draws, not one
+draw. Single draws at W3 are about 0.650, 0.749 and 0.652; at W4 0.921, 0.933 and 0.924 (mean 0.926). The injected
+control and the dithered null use draw 0 only. Verdicts are unchanged.

@@ -43,3 +43,4 @@ date | who | what | result | output
 2026-12-25 | Claude (topic-A, with helper) | E1 P1 numbers written into the paper draft with blind-review caveats; E2 'core' alias now includes p_noise_w3; no GPU | ambiguous-outcome step (N=128, add P4) not run | topic/PAPER_SKELETON.md
 2026-12-25 | Claude (topic-A, with advisor) | E2 gate re-costed from E1's timing: 30-50 session hours, earlier estimates wrong; fixed unequal-k crash and added gate readout | nothing queued; on hold | topic/E2_GATE_PLAN.md
 2026-12-25 | Claude (topic-A, with helpers) | Short E1 paper drafted; venue shortlist from search summaries only (venue sites blocked, fees unconfirmed) | blind review pending; nothing submitted | topic/PAPER.md, topic/VENUES.md
+2026-12-25 | Claude (topic-A, with helpers) | Paper fixed against blind peer review (15 items); corrected GPTQ pooled-draws wording | citations other than four unchecked; no code/data link yet | topic/PAPER.md
