@@ -74,5 +74,10 @@ This week's remaining Kaggle time goes to topic B (quota not known; about 9 h is
 1. Advisor check, then a short decoder speed test on the T4 (about 1 session-hour), then re-estimate the hours.
 2. Idea: a small RL round after 2-bit quantization. Prior work and GPU cost first; no GPU run without the owner's yes.
 
+- Speed test: advisor says go (`topic/reviews/advisor_2026-12-25_speed_test.md`), about 1.1 session-hours. Waiting on the hold.
+- RL idea (`topic/survey/rl_after_quant.md`): partly done. RL recovering 2-bit reasoning exists; the narrow version
+  (frozen 2-bit codes, only LoRA or scales and norms, termination reward) was not found (low-medium confidence). Its
+  cheapest test generates about 4.4M tokens: about 16 GPU hours of generation at 75 tok/s, so decoder speed decides it.
+
 ## Needs Shorya
 Nothing right now. The exact Kaggle hours left would still help.

@@ -35,7 +35,7 @@ def resume_files(folder):
     """{path in the run directory: text} to restore from an earlier session's outputs.
 
     Finished results, the fixed eval set and traces, and the scores of unfinished runs.
-    Generated text is dropped to keep the notebook small.
+    Generated text is dropped, and the traces of finished runs are skipped, to keep the notebook small.
     """
     files = {}
     wanted = sorted(glob.glob(os.path.join(folder, "*.json")))
@@ -48,6 +48,11 @@ def resume_files(folder):
             with open(path) as f:
                 files[os.path.join("e1_results", name)] = f.read()
     for path in sorted(glob.glob(os.path.join(folder, "A*.jsonl")) + glob.glob(os.path.join(folder, "E1b*.jsonl"))):
+        arm = os.path.basename(path)[:-len(".jsonl")]
+        for suffix in ("_generations", "_forced"):
+            arm = arm[:-len(suffix)] if arm.endswith(suffix) else arm
+        if os.path.join("e1_results", arm + ".json") in files:     # finished arm: its result has the scores
+            continue
         rows = []
         with open(path) as f:
             for line in f:
