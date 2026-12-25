@@ -1,25 +1,26 @@
 # Paper skeleton (topic A)
 
-Status 2026-12-23: skeleton only. **No function-level result exists.** Text in `[[...]]` is a placeholder; fill it only
-from our own full-run outputs (not smoke or toy runs), with seeds and intervals. `EXPERIMENTS.md` 1.5 with A1-A7 decides
-the E1 outcome section (delete the other two); E2 follows section 2 with E2-A1 and E2-A2.
+Status 2026-12-25: draft skeleton. The full E1 output-level run on P1 is done; the joint verdict is **AMBIGUOUS**.
+No E2 or E3 result exists. Text in `[[...]]` is a placeholder; fill it only from our own full-run outputs (not smoke or
+toy runs), with seeds and intervals. `EXPERIMENTS.md` 1.5 with A1-A7 decides the E1 outcome (section 6); E2 follows
+section 2 with E2-A1 and E2-A2. E1 numbers: `results/qr-topic-a-e1-reversion/results/e1/P1_r1distill_to_deepscaler/`.
 
 ## Working title
-*Does Low-Bit Quantization Undo Reinforcement Learning? A Controlled Test on Reasoning Models*
+*How Much of an RL Update Survives Low-Bit Quantization?* ("Survives" means the share S of 3.4, not behaviour.)
 
-- GO: *Low-Bit Quantization Partly Reverts RL Fine-Tuning in Reasoning Models* (only after replication)
-- PIVOT: *No Detected Extra Loss of the RL Update Beyond Unbiased Noise Under 3-Bit Quantization*
-- Ambiguous: *How Much of an RL Update Survives Low-Bit Quantization?*
-
-## Abstract template
+## Abstract
 RL fine-tuning changes the weights of a reasoning model by amounts that can be far smaller than a low-bit quantization
-step. We ask whether 3-bit and 4-bit post-training quantization removes that change and moves the model back toward its
-pre-RL parent, or only adds noise. On the same reasoning traces we compare the RL model and its parent, each quantized
-the same way, against unbiased null quantizers and a positive control with part of the update removed. We measure how
-much of the RL-vs-parent output difference survives (S), the pull toward the parent (rho) and argmax flips at positions
-where the two models disagree. On [[pair(s)]], with RTN and GPTQ at 3 bits, S was [[value, CI]] against a null band of
-[[low, high]], and rho was [[value, CI]] against [[null]]. [[Outcome sentence from the matching section below.]] [[If E2
-is run: generation accuracy against damage-matched noise.]] [[One sentence on scope: pairs, traces, seeds.]]
+step. We ask whether 3-bit post-training quantization removes that change and moves the model back toward its pre-RL
+parent, or only adds noise (4-bit is reported descriptively). On the same reasoning traces we compare the RL model and
+its parent, each quantized the same way, against unbiased null quantizers and a positive control with part of the update
+removed. We measure how much of the RL-vs-parent difference in next-token distributions is kept (S), the pull toward
+the parent (rho) and argmax flips where the two models disagree. On one pair of 1.5B models and 64 traces sampled from
+the RL model, S at 3 bits was 0.708 [0.692, 0.724] for round-to-nearest (RTN; null band [0.537, 0.764], 19 seeds) and
+0.684 [0.660, 0.707] for GPTQ (null band [0.447, 0.920], 5 seeds). rho was 0.139 [0.106, 0.171] and 0.190
+[0.159, 0.218], against 0.168 [0.136, 0.198] for weight noise. Our pre-registered test did not separate erasure from
+noise: RTN alone reads as noise, but the GPTQ test could not be decided, because its null band was too wide to detect
+removal of 25% of the weight update. At 4 bits, descriptively, 92-95% of the difference was kept by RTN and GPTQ. These
+are next-token distributions, not accuracy. [[If E2 is run: generation accuracy against damage-matched noise.]]
 
 ## 1. Introduction (outline)
 1. RL fine-tuning is used to build reasoning models, and quantization is used to deploy them.
@@ -32,11 +33,13 @@ is run: generation accuracy against damage-matched noise.]] [[One sentence on sc
 5. Question: relative to an unbiased quantizer doing the same damage, is the RL update lost more?
 6. Contributions (keep only those the results support):
    - An output-space measurement for RL-tuned reasoning models with the parent quantized the same way.
-   - Comparison with unbiased null bands, a damage-match check and an injected-erasure positive control.
+   - Comparison with unbiased null bands, a damage-match check and an injected-erasure positive control (the control
+     was detected for RTN-W3, not for GPTQ-W3).
    - [[If E2 is run: generation accuracy read against damage-matched noise on both the RL model and its parent.]]
    - Flip-to-parent counts at RL-vs-parent disagreement positions.
-   - [[RL vs SFT from the same parent: at function level ONLY if P4 and C1 are run. Not in the P1 run.]]
-7. Result in one paragraph: [[from the outcome section]].
+   - No function-level RL vs SFT claim: P4 and C1 have not been run at output level.
+7. Result in one paragraph: the joint verdict is ambiguous. RTN-W3 meets every PIVOT (noise) condition; GPTQ-W3 cannot
+   be decided. Neither primary meets the GO (erasure) rule. This is one pair, and not a finding that nothing is lost.
 
 Wording rule: say "we found no paper doing this in a logged search", never "no prior work exists".
 
@@ -119,6 +122,7 @@ is P1's child. Report the pinned revisions of each run.
 ### 3.4 E1 output level
 64 MATH-500 problems, one trace each from the full-precision RL child (its chat template, T 0.6, top-p 0.95, top-k off,
 up to 4,096 tokens; 3,584 for P4 and C1). All variants are teacher-forced on these tokens, in float32 (A5).
+In the P1 run, 17 of the 64 traces hit the 4,096-token cap; there are 163,001 positions, 11,164 of them disagreements.
 Distributions are stored on the RL child's top-256 tokens plus a tail bin.
 
 With c = log-probs centred under the RL child's distribution and qR, qP the quantized child and parent:
@@ -142,7 +146,7 @@ deciles, disagreement positions.
 | dithered GPTQ-W3 (calibration draw 0) | 5 | null band for GPTQ-W3 |
 | RTN-W3, GPTQ-W3 on child with 25% of update removed | as primary | positive control |
 | RTN-W8; second full-precision pass | - | sanity |
-| GPTQ-W3 calibrated on held-out RL traces (A6) | [[1, if the add-on run is made]] | report only, no null of its own |
+| GPTQ-W3 calibrated on held-out RL traces (A6) | not run | report only, no null of its own |
 
 Noise and dithered RTN give the same error distribution for one model; passing both is not two independent tests.
 
@@ -161,39 +165,23 @@ Noise and dithered RTN give the same error distribution for one model; passing b
   rescaled null.
 
 ### 3.7 E2: generation (planned; no E2 data exists)
-- **Variants:** RL, P, RL-GPTQ-W3, RL-noise-W3, RL-RTN-W3, RL-GPTQ-W4, P-GPTQ-W3, P-noise-W3. GPTQ is calibrated on
-  WikiText-2, one calibration draw.
-- **Data and decoding:** MATH-500 (primary) and AIME 2024/2025 (secondary), same prompt, T 0.6, top-p 0.95, up to 8,192
-  new tokens (to be capped for the 4K-context P4 and C1); float32 generation with fake-quantized weights.
-- **Damage-matched noise (E2-A1):** the noise amplitude is scaled until mean per-token KL(FP parent || noisy parent) is
-  within 5% of GPTQ-W3's on the parent. It is measured on traces the full-precision parent samples for 16 GSM8K
-  problems, and the same amplitude is applied to the child. One noise draw.
-- **Order and sampling (E2-A2):** run RL and P first; go on only if the accuracy gap's 95% CI excludes 0. Samples are
-  drawn one round (one per problem) at a time; k is chosen from the observed gap and may only be raised (planned k = 4
-  for MATH-500, 16 for AIME). No accuracy verdict while MATH-500 is incomplete.
-- **Readout:** B = (m_Q - m_RL) / (m_P - m_RL) for accuracy and length, with a paired problem bootstrap, and D = B_GPTQ
-  - B_noise on MATH-500 accuracy. Problem-level flip-to-parent and marker counts are also reported.
-- **Three-way verdict on D:**
-  - *specific*: CI of D above 0 **and** the CI of (RL_GPTQ - RL_noise) - (P_GPTQ - P_noise) on accuracy below 0. If only
-    the first holds: "not shown RL-specific".
-  - *less than noise*: CI of D below 0.
-  - *noise (H-noise)*: CI includes 0 and lies within +/-0.25.
-  - Anything else is inconclusive: add samples.
-- **Other rules:** if RL-GPTQ-W4 loses under 1 point (CI within +/-2.4), W4 has nothing to fix. For the length-RL pair
-  P2 only: B_length > 0.3 with the CI of D above 0 supports H-erase.
+Full plan: `EXPERIMENTS.md` section 2 with E2-A1 and E2-A2; restate it here from there when E2 is run.
+- MATH-500 (primary) and AIME 2024/2025; RL and P first, then GPTQ-W3, RTN-W3, GPTQ-W4 and damage-matched noise.
+- Verdict on D = B_GPTQ - B_noise (MATH-500 accuracy): specific / less than noise / noise / inconclusive, where
+  "specific" also needs the RL-minus-parent interaction below 0.
+- `[[E2 variants, k, noise amplitude and verdict: not run]]`
 
 ### 3.8 Amendment history (details in an appendix)
-A1-A3 tightened E1's rules before function-level data on a real model (P1 weight-level numbers were seen; no threshold
-comes from them). A4 loosened PIVOT, by the owner's decision, before the full run, because pure noise could not meet the
-old rule. A5 moved to float32 after a smoke run failed a sanity check (its output had been seen; it sets no rule). A6
-added a report-only arm; A7 fixed P4 as replication. Two further loosenings (drop the flip condition; GPTQ only against
-dithered GPTQ) were not adopted. E2-A1 and E2-A2 predate any E2 data.
+A1-A3 tightened E1's rules and A4 loosened PIVOT (owner's decision), all before the full run. A5 moved to float32 after
+a smoke run failed a sanity check (it sets no rule). A6 added a report-only arm; A7 fixed P4 as replication. Two further
+loosenings were not adopted. E2-A1 and E2-A2 predate any E2 data.
 
 ### 3.9 Deviations from the plan (keep this list current)
 pi_H uses calibration (WikiText) activations, not RL traces. GPTQ is our own minimal implementation (matched against
 `gptqmodel` on synthetic layers only). The 16 parent-generated traces are not implemented. The trace-calibrated arm is
 an add-on run. MXFP4 and NVFP4 are weight-level only in E1. The E2 plan text names vLLM and fp16; the harness generates
-with `transformers` in float32. [[Record torch and transformers versions of each run.]]
+with `transformers` in float32. E1 on P1: torch 2.11.0+cu130, transformers 5.20.2, Tesla T4, code a75b2a4e4b39.
+The ambiguous rule's follow-up (N = 128, add P4) has not been run.
 
 ## 4. Experiments
 ### 4.1 Weight level: P1 (RL), P4 (RL), C1 (SFT), measured
@@ -237,18 +225,60 @@ MXFP4 is left out of the tables. On P1 its pi (1.59) is a storage artifact (bf16
 On P4 the permuted-delta pi is 1.25 against 1.00 for the real delta, not checked for the same artifact. C1 gives pi
 0.992 and T 0.977.
 
-### 4.2 Output level (all placeholders)
-- **Table 2 (main):** variant | S [CI], each seed | S / null mean | null band | rho [CI] | parent KL ratio | S_injected
-  / S_primary. Rows: RTN-W3, GPTQ-W3, then W4. `[[...]]`
-- **Table 3:** disagreement positions: share keeping RL token / moving to parent / moving elsewhere, primary and nulls.
-  `[[...]]`
-- **Table 4:** GO/PIVOT conditions, pass or fail per primary (including the second primary's damage match and
-  saturation); sanity gate values. `[[...]]`
+### 4.2 Output level: P1 only
+Sanity gate passed: INT8 S 0.999, rho -0.0002; second full-precision pass S 1.000, rho 0.000; delta cosine 1.0.
+Brackets are 95% trace bootstraps; they do not include the quantizer's random draw (that is what the null bands cover).
+
+**Table 2 (main).**
+
+| Variant | S [CI] | rho [CI] | parent KL | S / null mean | null band (K) | parent KL, primary/null | injected S (/ primary) |
+|---|---|---|---|---|---|---|---|
+| RTN-W3 | 0.708 [0.692, 0.724] | 0.139 [0.106, 0.171] | 0.118 | 1.09 | [0.537, 0.764] (19) | 0.88 | 0.493 (0.70), below band |
+| GPTQ-W3, draw 0 | 0.684 [0.660, 0.707] | 0.190 [0.159, 0.218] | 0.120 | 1.00 | [0.447, 0.920] (5) | 0.92 | 0.467 (0.68), **not** below |
+| RTN-W4 | 0.951 [0.941, 0.960] | -0.006 [-0.019, 0.007] | 0.020 | none | none | none | none |
+| GPTQ-W4, draw 0 | 0.926 [0.918, 0.935] | 0.041 [0.030, 0.052] | 0.022 | none | none | none | none |
+
+- Other GPTQ calibration draws: W3 S 0.749 and 0.652; W4 S 0.933 and 0.924.
+- Weight noise, pooled over 3 seeds: W3 S 0.665 [0.646, 0.684] (seeds 0.634, 0.634, 0.729), rho 0.168, parent KL 0.131;
+  W4 S 0.943 [0.936, 0.949] (seeds 0.918-0.978).
+- Dithered RTN-W3, 19 seeds: S mean 0.650, sd 0.053, range 0.515-0.750; pooled rho 0.210; parent KL 0.125-0.146.
+- Dithered GPTQ-W3, 5 seeds: S 0.713, 0.690, 0.790, 0.643, 0.582 (mean 0.683); pooled rho 0.183.
+- The 4-bit rows are descriptive only: no null band, so no verdict, and no dithered run at 4 bits.
+
+**Table 3: disagreement positions** (RL and parent argmax differ).
+
+| Variant | keeps RL token | of the changed, share moving to the parent's token |
+|---|---|---|
+| RTN-W3 | 0.547 [0.533, 0.561] | 0.500 [0.481, 0.519] |
+| GPTQ-W3, draw 0 | 0.518 [0.509, 0.528] | 0.544 [0.531, 0.558] |
+| weight noise W3 | 0.518 [0.508, 0.528] | 0.513 [0.499, 0.527] |
+| dithered RTN-W3 | 0.499 [0.491, 0.506] | 0.521 [0.510, 0.532] |
+| dithered GPTQ-W3 | 0.506 [0.497, 0.516] | 0.531 [0.519, 0.543] |
+| RTN-W4 | 0.704 [0.692, 0.716] | 0.685 [0.666, 0.705] |
+| GPTQ-W4, draw 0 | 0.695 [0.686, 0.704] | 0.687 [0.671, 0.703] |
+
+**Table 4: decision conditions.** Differences are primary minus control.
+
+| Condition | RTN-W3 | GPTQ-W3 |
+|---|---|---|
+| GO: S <= 0.8, CI excluding 1 | pass | pass |
+| GO: rho minus weight noise >= 0.05 | fail: -0.029 [-0.048, -0.010] | fail: +0.022 [0.005, 0.038] |
+| GO: S below weight noise (paired) | fail: +0.042 [0.030, 0.054] | fail: +0.018 [0.004, 0.032] |
+| GO: S below dithered RTN-W3 (paired) | fail: +0.057 [0.048, 0.066] | fail: +0.033 [0.020, 0.047] |
+| GO: flip-to-parent share minus noise >= 10 points | fail: -1.3 [-3.1, 0.5] | fail: +3.1 [1.8, 4.4] |
+| GO: S below null band; S / null mean <= 0.8 | fail; fail | fail; fail |
+| Both rules: damage matched (0.8-1.25); null mean >= 0.5 | pass (0.88); pass (0.650) | pass (0.92); pass (0.683) |
+| PIVOT: S inside null band | pass | pass |
+| PIVOT: injected S below null band | pass | **fail** |
+| Verdict for this primary | PIVOT (noise) | AMBIGUOUS |
+
+**Joint verdict: AMBIGUOUS.**
+
 - **Figure 1:** setup diagram (parent, child, quantized pair, traces).
-- **Figure 2:** per-seed S of each null, with primary and positive control marked. `[[...]]`
+- **Figure 2:** per-seed S of each null, with primary and positive control marked. `[[figure not made]]`
 - **Figure 3:** S and rho by entropy decile and KL(RL||P) decile, with the same nulls. No "concentrates at forks" claim
-  without a null per decile. `[[...]]`
-- **Table 5 (if run):** replication on P4, shown with its stored-precision limit; C1 at matched |d|/step. `[[...]]`
+  without a null per decile. `[[figure not made; per-decile data not yet analysed]]`
+- **Replication:** P4 and C1 have no output-level result.
 - **Table 6 / Figure 4 (E2, if run):** accuracy and length for the E2 variants, B, D, the parent-versus-child difference
   and the verdict, with k and the noise amplitude. `[[...]]`
 
@@ -258,27 +288,35 @@ function-level permuted-delta arm; share of the update in unquantized parameters
 
 ## 5. Limitations
 **Scope.**
-- One main pair of 1.5B models from one family; [[replications]]. P4 has the stored-precision limit of 3.1.
-- E1 traces come from the full-precision RL child, so claims hold on child-generated contexts only. Teacher forcing
-  measures next-token distributions, not accuracy or length on free generation.
+- One pair of 1.5B models from one family, no replication. 64 traces from one sampling seed.
+- E1 traces are sampled from the full-precision RL child, so claims hold on these outputs only; this may favour
+  positions where the child differs. 17 of 64 hit the length cap. Teacher forcing measures next-token distributions,
+  not accuracy or length on free generation.
+- S is a share of the output difference that remains, not evidence that the same behaviour survives. 1 - S is not all
+  movement toward the parent (RTN-W3: 1 - S = 0.29, rho = 0.14).
 - Only block linear weights are quantized; updates in embeddings, norms, biases and head stay and put a floor on S.
 - Weight-only fake quantization; no activation or KV-cache quantization; no claim about speed.
 - GPTQ is calibrated on WikiText-2; calibration text can change output length (2612.01177).
 - P1's child is stored in float32 and its parent in bf16, so d includes precision differences. The two P1 models' own
   chat templates also differ, and the parent is run on the child's prompts.
 
-**What the E1 verdict can get wrong.**
-- PIVOT does not exclude small erasure: the control shows only that removing 25% of the weight update is detected.
-  Removing 25% of the weights' update is not the same as removing 25% of the output difference.
-- The primary is deterministic and its null is dithered; an offset between them can hide or fake a small effect.
-- A GO would not show the loss is special to RL: generic rounding could shrink any update of this size, and no
-  function-level control with a permuted update exists.
-- The GPTQ band uses one calibration draw, so it omits calibration variance.
-- GPTQ is also compared with weight noise that is not GPTQ-shaped, which may make its GO hard to reach (the looser rule
-  was not adopted).
+**What the E1 results can and cannot say.**
+- The RTN-W3 noise reading does not exclude small erasure: the control shows only that removing 25% of the weight update
+  is detected, which is not the same as removing 25% of the output difference.
+- **The RTN-W3 comparison is not tightly damage-matched.** Every dithered seed damages the parent more than plain RTN
+  (parent KL 0.125-0.146 against 0.118), inside the pre-set window. A tighter match could close part of the gap between
+  0.708 and the dithered mean of 0.650; no damage-matched dithered run was made.
+- RTN-W3 is inside the one-seed prediction band but above the t-interval of the dithered mean ([0.625, 0.676]). No
+  non-inferiority margin was set, so this is not an equivalence test.
+- Seed spread is larger than the trace intervals (dithered RTN sd 0.053, dithered GPTQ 0.078): do not compare single
+  runs or methods using trace intervals.
+- The 3-bit drop is not shown to be specific to rounding: weight noise gives a similar S (0.665).
+- The GPTQ band uses one calibration draw, so it omits calibration variance. The verdict uses GPTQ draw 0 of three.
+- GPTQ is slightly above weight noise in rho and flip-to-parent share. Weight noise is not shaped like GPTQ's error and
+  these intervals omit seed spread, so this is not evidence of reversion.
+- There is no function-level control with a permuted update, so nothing here is shown to be special to RL.
 - Unbiased nulls do not reproduce the structure of real rounding error (2611.22186).
-- Flip-to-parent is confounded by margins (the parent's token may simply be the RL child's runner-up) and is noisy
-  across seeds. So a missed GO does not prove there is no erasure.
+- Flip-to-parent is confounded by margins (the parent's token may simply be the RL child's runner-up).
 
 **E2.**
 - One noise draw and one GPTQ calibration; intervals cover problems (and their samples) only.
@@ -290,37 +328,20 @@ function-level permuted-delta arm; share of the update in unquantized parameters
 
 **Search.** Preprints appear often; rerun the prior-art search before submission.
 
-## 6. Outcome A: GO (H-erase)
-Use only if a primary passes every condition **and** the replication passes.
-- **Claim:** at 3 bits, [[quantizer]] loses more of the RL-vs-parent output difference than damage-matched unbiased
-  nulls, and moves toward the parent, on P1 and on P4 (state P4's stored-precision limit in the same paragraph).
-- **Abstract sentence:** "S was [[S / null mean]] times that of the unbiased null at matched damage."
-- **Do not claim:** that all RL gains are lost, that this holds for all quantizers, that the loss is special to RL, or
-  an accuracy effect without E2. A passing RTN with a non-passing GPTQ is a claim about RTN only.
-- **Next:** E2; then E3, a parent-referenced method (GPTQ weighted by KL(RL||parent), INT scale search preserving the
-  update). It must beat RTN, AWQ, GPTQ (generic and self-trace), QWER-style weights (2612.01177 v1; W3-cl in v2),
-  FisherQuant (2612.33476), QuantLRM and DAQ ported to INT. The method is a small step from existing ones.
-- One pair passing and replication failing is **not** a GO: report it as ambiguous.
-
-## 7. Outcome B: PIVOT (H-noise)
-- **Claim:** on [[pair]], both 3-bit primaries keep as much of the RL-vs-parent difference as unbiased nulls of matched
-  damage, within [[band width]]; the same test detected the injected erasure (25% of the weight update). The PIVOT rule
-  tests S only: report rho against the nulls, and claim no pull (or lack of it) that rho does not show.
-- **Abstract sentence:** "We detected no loss of the RL update beyond what unbiased quantization noise produces, at the
-  resolution of a control that removes 25% of the weight update."
-- **Do not claim:** "no erasure" (only nothing this test can resolve), or that quantization "drowns" RL behavior. The
-  drowning framing needs E2 to show that accuracy or length gains are actually lost.
-- **Next:** E2 with the damage-matched noise control. If gains are lost, study the update's signal-to-noise ratio and
-  allocate precision by it (E3 SNR variant; baselines include QuantLRM and QWER-style weights).
-
-## 8. Outcome C: ambiguous
-Follow the rule first: N = 128 once, add P4. If still ambiguous:
-- N = 128 forces a fresh run and does not fit one session as coded; shard it first, without changing settings.
-- **Claim:** measurements only, with every condition's pass or fail, and which one blocked a verdict (effect between
-  thresholds, primaries disagree, unmatched damage, saturated null, positive control not detected, failed replication).
-  The Table 1 weight-level results stand as descriptive observations.
-- **Abstract sentence:** "Our pre-registered test did not separate erasure from noise because [[condition]]."
-- **Do not:** move thresholds after seeing data, or present secondary or exploratory numbers as the verdict.
-- **Venue:** short paper or workshop paper on the protocol and its limits, if the positive control worked.
-
-If the sanity gate fails, none of A-C applies: debug and report no result.
+## 6. Outcome: ambiguous
+The GO (H-erase) and joint PIVOT (H-noise) outcome texts are retired: neither rule was met on P1.
+- **Claim:** measurements only, with every condition's pass or fail (Table 4). On these 64 outputs of this pair, at
+  3 bits about 70% of the RL-vs-parent output difference is kept. RTN-W3 reads as noise; GPTQ-W3 could not be decided,
+  because with 5 dithered seeds its null band (single seeds 0.58-0.79) was too wide for the injected erasure to fall
+  below it. The Table 1 weight-level results stand as descriptive observations.
+- **Abstract sentence:** "Our pre-registered test did not separate erasure from noise because one of its two primaries,
+  GPTQ, could not have detected removal of 25% of the weight update."
+- **4 bits, descriptive only:** S was 0.951 (RTN), 0.924-0.933 (GPTQ, three draws) and 0.918-0.978 (weight noise).
+- **Follow-up:** no extra seeds were added. The pre-registered step for an ambiguous result (N = 128 once, add
+  P4) has not been run, and the paper must say so. N = 128 needs a fresh run that does not fit one session as coded.
+- **Do not claim:** "no erasure", "quantization only adds noise", or anything about accuracy. Do not move thresholds
+  after seeing data, or present secondary or exploratory numbers as the verdict.
+- **Venue:** short paper or workshop paper on the protocol and its limits. The positive control was detected for one of
+  the two primaries only.
+- **Next:** `[[E2: generation with damage-matched noise; not run]]` `[[E3: method; not designed or run, and E1 shows no
+  erasure that would motivate the parent-referenced variant]]`
