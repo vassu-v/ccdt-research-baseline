@@ -1,0 +1,42 @@
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<03:42,  1.39it/s]Loading weights:   1%|          | 2/311 [00:07<20:41,  4.02s/it]Loading weights:  67%|██████▋   | 208/311 [00:07<00:02, 41.77it/s]Loading weights:  84%|████████▍ | 261/311 [00:08<00:01, 41.27it/s]Loading weights:  95%|█████████▍| 295/311 [00:08<00:00, 46.88it/s]Loading weights: 100%|██████████| 311/311 [00:08<00:00, 34.89it/s]
+fastgen check: 4/4 greedy probes identical to e1_lib
+  step 500: 0/26 done, 159 tok/s
+  step 1000: 0/26 done, 159 tok/s
+  step 1500: 0/26 done, 159 tok/s
+  step 2000: 0/26 done, 160 tok/s
+  step 2500: 0/26 done, 160 tok/s
+  step 3000: 0/26 done, 161 tok/s
+  step 3500: 0/26 done, 160 tok/s
+  step 4000: 1/26 done, 158 tok/s
+  step 4500: 2/26 done, 157 tok/s
+  step 5000: 2/26 done, 157 tok/s
+  step 5500: 2/26 done, 157 tok/s
+  step 6000: 2/26 done, 157 tok/s
+  step 6500: 2/26 done, 157 tok/s
+  step 7000: 3/26 done, 156 tok/s
+  step 7500: 3/26 done, 154 tok/s
+  step 8000: 5/26 done, 153 tok/s
+  step 8500: 8/26 done, 153 tok/s
+  step 9000: 8/26 done, 153 tok/s
+  step 9500: 8/26 done, 153 tok/s
+  step 10000: 10/26 done, 153 tok/s
+  step 10500: 13/26 done, 153 tok/s
+  step 11000: 13/26 done, 153 tok/s
+  step 11500: 14/26 done, 153 tok/s
+  step 12000: 16/26 done, 153 tok/s
+  step 12500: 17/26 done, 153 tok/s
+  step 13000: 17/26 done, 153 tok/s
+  step 13500: 18/26 done, 153 tok/s
+  step 14000: 18/26 done, 152 tok/s
+  step 14500: 18/26 done, 152 tok/s
+  step 15000: 19/26 done, 151 tok/s
+  step 15500: 19/26 done, 151 tok/s
+  step 16000: 22/26 done, 150 tok/s
+  step 16500: 24/26 done, 147 tok/s
+  step 17000: 24/26 done, 144 tok/s
+  step 17500: 24/26 done, 141 tok/s
+  step 18000: 24/26 done, 139 tok/s
+  step 18500: 25/26 done, 136 tok/s
+  step 19000: 25/26 done, 130 tok/s
+  step 19500: 25/26 done, 124 tok/s

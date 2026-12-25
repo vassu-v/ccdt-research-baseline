@@ -20,7 +20,7 @@
  "refit_n": 32,
  "refit_damp": 0.0001,
  "delete_start_cache": true,
- "budget_hours": 1.0,
+ "budget_hours": 1.2,
  "arms": [
   "A_s2_refit_c1g0",
   "A_s2_top_swap_scales",

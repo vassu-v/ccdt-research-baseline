@@ -1,1 +1,1 @@
-{"stage": "s2-swap", "expect_s0": {"codes_unchanged": 0.9288842117502576, "median_rel_scale_change": 0.0512998104095459}, "budget_hours": 1.0, "batch_size": 8}
+{"stage": "s2-swap", "expect_s0": {"codes_unchanged": 0.9288842117502576, "median_rel_scale_change": 0.0512998104095459}, "budget_hours": 1.2, "batch_size": 8}
