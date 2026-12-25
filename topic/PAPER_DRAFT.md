@@ -163,9 +163,23 @@ only if it finishes with the right answer. Source: `results/qr-topic-b-s1/` (202
 - Rotated GPTQ minus the calibrated start: +7.0 points (paired 95% CI 3.5 to 10.5).
 - Forced answer minus free generation on the start: +33.5 points (95% CI 27.0 to 40.0). The forced answer is a
   diagnostic, not a usable decoding method.
-- The recovered checkpoint did not finish (113 of 200). It has 66 correct, so its accuracy is at least 33.0% and its
-  gap over the start at least 33 points. Its partial accuracy is biased upward and is not reported.
-- The closed-form refit crashed on the GPU and the code swap did not start; both are pending.
+- The recovered checkpoint (completed later, `results/qr-topic-b-s2-swap/`): 115 of 200 (57.5%), 57.5 points above
+  the calibrated start.
+- Closed-form refit of the scales on the start's codes: 0 of 200, no trace finishes.
+
+**Which part of the recovery matters** (same protocol, one seed). "Codes" are the INT2 values; "scales and gains" the
+group scales and norm gains.
+
+| Codes | Scales and gains | n | Correct | Finished | Recovered checkpoint on the same problems |
+| --- | --- | --- | --- | --- | --- |
+| start | start | 200 | 0 | 0 | 115 of 200 |
+| start | recovered | 100 | 0 | 0 | |
+| recovered | start | 92 of 100 | 37 | 45 | 53 |
+| recovered | closed-form refit (start gains) | 93 of 200 | 11 | 27 | 52 |
+
+The last two rows are unfinished: the problems left out are mostly long traces, so compare only within the same
+problems. Preliminary reading: changing about 7% of the codes recovers much of the ability to finish, while changing
+only scales and gains recovers none of it. The full factorial has not been run.
 
 Where traces end (`results/qr-topic-b-s1/termination.json`): FP16 finishes 166 of 200 and is right on 96% of those.
 The calibrated start finishes none (161 stopped as loops, median 3,840 tokens; 39 reached the cap). Rotated GPTQ

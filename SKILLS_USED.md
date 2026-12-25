@@ -88,3 +88,7 @@ See `docs/scouting/` and the earlier Doc; same skills, broader fields.
 - research-loop: advisor check before the rerun (GO); git as ledger.
 - experiment-design: hard limits before rerunning (setup time limit with retries, watchdog, Kaggle --timeout).
 - Practice: read the live log and quota before changing code; termination analysis on CPU while waiting.
+
+## 2026-12-25 (topic B): S1 completion
+- research-loop: advisor GO before each run; resumed from saved traces.
+- experiment-design: compared arms on the same problem ids because unfinished arms are biased toward short traces.

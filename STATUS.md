@@ -89,3 +89,11 @@ Partial, one seed; counts are S1 traces plus this run's, merged by problem id.
 - A_swap_scales 74/100 done, 0 correct, 0 finished. A_swap_codes not started.
 - v1 hung in setup on a dataset stream and could not be stopped; setup now has time limits.
 
+## S1 complete; first swap cells (2026-12-25 18:45 UTC)
+- S1 arms: FP16 160/200, start 0/200, rotated GPTQ 14/200, OnQ 115/200, refit 0/200, scales swap 0/100.
+- Codes swap (OnQ codes, start scales and gains): 37/92 (OnQ 53 on the same problems). OnQ codes + refit scales:
+  11/93 (OnQ 52). Both unfinished, one seed.
+- **This challenges the plan:** recovery training on scales and norms only may not be enough, since the recovered
+  scales and gains alone restore nothing. Do not start scales-only training without revisiting this.
+- No more GPU runs before the quota reset at 00:00 UTC.
+
