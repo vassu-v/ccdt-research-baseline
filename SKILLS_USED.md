@@ -92,3 +92,6 @@ See `docs/scouting/` and the earlier Doc; same skills, broader fields.
 ### 2026-12-25: E1 write-up and E2 gate (no GPU)
 - **experiment-design**: kill rules on the plan; advisor review before GPU time re-costed it from our own log and stopped it.
 - Skills otherwise: none loaded; review loop in topic/review/LOOP.md.
+
+### 2026-12-25: paper and venues
+- lit-style sourcing rule kept: unopened venue pages marked as not opened; blind review of the draft (topic/review/LOOP.md).
