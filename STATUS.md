@@ -80,3 +80,12 @@ This week's remaining Kaggle time goes to topic B (quota not known; about 9 h is
 
 ## Needs Shorya
 Nothing right now. The exact Kaggle hours left would still help.
+
+## Swap run v2 (2026-12-25, `results/qr-topic-b-s2-swap/`)
+Partial, one seed; counts are S1 traces plus this run's, merged by problem id.
+- Decoder speed: 149 tok/s per GPU (fastgen, batch 8, T4 x2), about 3.7x S1's rate. Its greedy self-check matched 4/4.
+- A_onq 198/200 done, 115 correct (final 115 to 117 of 200, so OnQ minus the calibrated start is at least 57.5 points).
+- A_refit (closed-form scale refit on the start's codes) 183/200 done, 0 correct, 0 finished (final at most 17 of 200).
+- A_swap_scales 74/100 done, 0 correct, 0 finished. A_swap_codes not started.
+- v1 hung in setup on a dataset stream and could not be stopped; setup now has time limits.
+
