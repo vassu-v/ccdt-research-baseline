@@ -83,3 +83,8 @@ See `docs/scouting/` and the earlier Doc; same skills, broader fields.
 - **quant-eval-gate** / **experiment-design**: S1 read against the pre-written table; partial arms not quoted or compared.
 - **quant-eval-gate**: new decoder checked token-for-token against the old one before any use.
 - **novelty-check** (RL after quantization) and the advisor step of the review loop, 2026-12-25; no GPU spent.
+
+## 2026-12-25 (topic B): hung speed test
+- research-loop: advisor check before the rerun (GO); git as ledger.
+- experiment-design: hard limits before rerunning (setup time limit with retries, watchdog, Kaggle --timeout).
+- Practice: read the live log and quota before changing code; termination analysis on CPU while waiting.

@@ -1,1 +1,1 @@
-{"action": "logs", "config": "kaggle/topic-b-s2-swap.json", "note": "2026-12-25 live log of stuck run"}
+{"action": "push", "config": "kaggle/topic-b-s2-swap.json", "note": "2026-12-25 speed test v2, fixed"}
