@@ -95,3 +95,4 @@ See `docs/scouting/` and the earlier Doc; same skills, broader fields.
 
 ### 2026-12-25: paper and venues
 - lit-style sourcing rule kept: unopened venue pages marked as not opened; blind review of the draft (topic/review/LOOP.md).
+- Citation recheck of the paper; submission checklist with anonymisation; fee claims labelled by how they were checked.

@@ -3,13 +3,14 @@
 *Anonymous submission. Language-model assistance was used in this work.*
 
 ## Abstract
-RL fine-tuning can change a reasoning model's weights by very little (on the pair studied here, a median relative change of 0.12% per matrix). We ask whether 3-bit post-training quantization removes
+An RL fine-tuned reasoning model can differ very little in its weights from the model it started from (on the pair studied here, a median relative difference of 0.12% per matrix). We ask whether 3-bit post-training quantization removes
 the difference between the RL model and its pre-RL parent, or only adds noise. On the same reasoning traces we compare the two models, each quantized the same way, against unbiased null quantizers and
 a positive control with 25% of the weight update removed. On one pair of 1.5B models and 64 traces sampled from the RL model, the share S of the RL-vs-parent output difference that was kept at 3 bits
 was 0.708 [0.692, 0.724] for round-to-nearest (RTN; null band [0.537, 0.764], 19 seeds) and 0.684 [0.660, 0.707] for GPTQ (3 calibration draws pooled; null band [0.447, 0.920], 5 seeds). The pull
 toward the parent, rho, was 0.139 [0.106, 0.171] and 0.190 [0.159, 0.218], against 0.168 [0.136, 0.198] for weight noise. The joint pre-registered verdict is ambiguous: the GPTQ arm had no power to
 detect the injected removal, and RTN meets the PIVOT (noise) criteria only under a rule that was loosened before the run. The pre-registered follow-up was not run. At 4 bits, descriptively, 92-95% of
-the difference was kept by RTN and GPTQ, and 94% by weight noise. All results concern next-token distributions under teacher forcing, not accuracy or behaviour.
+the difference was kept by RTN and GPTQ, and 94% by weight noise. The two released checkpoints also differ in storage precision and chat template, so the difference is not the RL update
+alone. All results concern next-token distributions under teacher forcing, not accuracy or behaviour.
 
 ## 1. Introduction
 RL fine-tuning is used to build reasoning models, and quantization is used to deploy them. RL updates are reported to be sparse [2505.11711, 2507.17107] and to favour low-magnitude weights
@@ -33,8 +34,11 @@ claim that any effect is, or is not, specific to RL.
 Our reading depth varied across these papers (full, partial or abstract only). We found no paper doing exactly this comparison for RL-tuned reasoning models in a logged search, which is not
 exhaustive.
 
-**Quantized reasoning models.** Low-bit damage is reported to depend on bit width and model size, often with longer outputs [2504.04823, 2505.11574, 2606.25519, 2612.11997], to concentrate on
-hesitation or branch positions [2606.00206], and calibration data affects output length [2612.01177]. We add the pre-RL parent as a second reference.
+**Quantized reasoning models.** Low-bit damage is reported to depend on bit width and model size [2504.04823,
+2505.11574]. Longer outputs or failures to terminate are reported at aggressive settings [2504.04823, 2606.25519,
+2612.11997], and calibration data affects output length [2612.01177]. Divergence from the full-precision model is
+reported to be largest where next-token entropy is high, with quantized models over-sampling hesitation words there
+[2606.00206]. We add the pre-RL parent as a second reference.
 
 **RL, then quantization.** Part of a GRPO reward gain is reported lost after quantization [2511.15694]; we found no quantized parent or weight-change analysis in what we read. A length-control RL
 model has been quantized [2509.18382]. Quantization loss has been compared for an RL and a distilled model said to share a base, on accuracy [2504.04823], so an RL-versus-SFT contrast is not wholly
@@ -43,16 +47,17 @@ new.
 **Does quantization undo fine-tuning?** The question and design have precedents, and we do not claim them. Whether 3-bit quantization partly undoes instruction tuning has been tested on 3-bit
 whether-to-call decisions with matched base builds, and rejected as a general account [2608.06564], although its authors leave reversal open as a contribution in some models. A style-score drop under
 FP8 has been read as movement toward the base [2603.22324]. Original and edited (abliterated) models have both been quantized and compared against noise floors [2612.06673]. A study with quantized
-base and fine-tuned models and a size-matched noise control reports that the weight update is almost entirely kept in direction while behaviour still shifts [2611.00665]. Loss of small updates is
-studied for unlearning [2410.16454, 2605.15138, 2602.13151, 2605.02196].
+base and fine-tuned models and a size-matched noise control reports that the weight update is almost entirely kept in direction while behaviour still shifts [2611.00665]. Loss of unlearning
+under low-bit quantization is studied, and attributed to small weight changes in [2410.16454, 2605.15138,
+2602.13151]; recovery of forgotten content under INT4 is also reported for adapter-based unlearning [2605.02196].
 
-**Why small updates may survive or vanish.** The dither argument is not ours: it appears as Lemma A.1 of [2611.38614]. For an update smaller than one step, with a rounding phase that is uniform and
+**Why small updates may survive or vanish.** The dither argument is not ours: it is classical dither theory, restated as Lemma A.1 of [2611.38614]. For an update smaller than one step, with a rounding phase that is uniform and
 independent of the update, the expected change in the quantized weight equals the update. That work also shows a failure case, where updates on near-zero weights fall into one quantization cell.
 Shuffled or Gaussian copies of a quantization error do not reproduce the real error's effect [2611.22186], which limits what an unbiased null can show. Random weight changes also alter outputs mostly
 where the base is uncertain [2612.00364], so matched nulls are needed.
 
-**Baselines.** Our GPTQ is a minimal implementation of [2210.17323], calibrated on WikiText-2, not the paper's setup. Quantizers that use the fine-tuning change already exist [2602.02581, 2603.22324,
-2511.07842].
+**Baselines.** Our GPTQ is a minimal implementation of [2210.17323], calibrated on WikiText-2, not the paper's setup. Quantizers that use the fine-tuning weight change [2602.02581, 2603.22324]
+or the pre-alignment model as a reference [2511.07842] already exist.
 
 ## 3. Method
 ### 3.1 Models and traces
@@ -61,8 +66,7 @@ full-precision child (temperature 0.6, top-p 0.95, up to 4,096 tokens). Every va
 disagreements between RL model and parent; 17 traces hit the length cap. Appendix A gives the details.
 
 ### 3.2 Quantities
-Let c be log-probabilities centred under the RL child's distribution, R and P the full-precision child and parent, and qR and qP their quantized versions (inner product in Appendix A). centred under
-the RL child's distribution, R and P the full-precision child and parent, and qR and qP their quantized versions.
+Let c be log-probabilities centred under the RL child's distribution, R and P the full-precision child and parent, and qR and qP their quantized versions (inner product in Appendix A).
 
 - **S** = <c_qR - c_qP, c_R - c_P> / ||c_R - c_P||^2. A value of 1 means the difference is kept.
 - **rho** = <c_qR - c_R, c_P - c_R> / ||c_P - c_R||^2. A value of 0 means no pull toward the parent.
@@ -87,6 +91,7 @@ so passing both is not two independent tests.
 
 ### 3.4 Pre-registered decision rules
 The rules were written in an experiment plan on 2026-12-23, before any real-model data, and then amended (Table 0).
+"Pre-registered" here means written in this dated plan, not filed with a public registry.
 
 - **Sanity gate:** INT8 S >= 0.95 and |rho| <= 0.02; second pass |S - 1| and |rho| <= 0.001; the run-precision update has cosine >= 0.99 with the stored update.
 - **GO (erasure), per primary, all of:** S <= 0.8 with its interval excluding 1; rho at least 0.05 above weight noise (paired interval excluding 0); S below weight noise and below dithered RTN
@@ -119,7 +124,7 @@ For d = W_child - W_parent on 196 block linear matrices (group size 128) we comp
 ### 4.1 Output level, P1
 The sanity gate passed (INT8 S 0.999, rho -0.0002; second pass S 1.000, rho 0.000; update cosine 1.0). Brackets are trace bootstraps and do not include the quantizer's random draw.
 
-**Table 1.** Source: `function_summary.json`. GPTQ rows pool 3 calibration draws.
+**Table 1.** GPTQ rows pool 3 calibration draws.
 
 
 | Variant | S | rho | parent KL | S / null mean | null band (K) | KL ratio to null | injected S |
@@ -154,7 +159,7 @@ Neither primary meets the GO rule. **RTN meets the PIVOT criteria** as amended. 
 that edge by only 0.044, from a single injection. **The GPTQ arm had no power in either direction at 25% removal:** both GO and a passed positive control needed S below 0.447, and the injected control
 only reached 0.467. The comparator for GPTQ in the "dithered RTN" row is the pre-registered one; post hoc, pooled dithered GPTQ had S 0.683 against GPTQ's 0.684. **The joint verdict is ambiguous.**
 
-**Table 3: disagreement positions** (source: `function_summary.json`).
+**Table 3: disagreement positions**.
 
 | Variant | keeps RL token | of changed, share moving to parent's token |
 |---|---|---|
@@ -172,7 +177,7 @@ Similar S under weight noise means these figures are not evidence that rounding 
 ### 4.2 Weight level
 These are CPU measurements, one run per pair, on which no rule rests. Intervals are bootstraps over matrices and cover neither pair-to-pair variation nor noise draws.
 
-**Table 4.** Sources: `results/e1-weights-local/*/weights_rows.jsonl`; 196 matrices per pair.
+**Table 4.** 196 matrices per pair.
 
 
 | Quantizer | P1 pi | P1 T | P4 pi | P4 T | C1 pi | C1 T |
@@ -228,9 +233,14 @@ is a storage artifact, and P4 was not checked for the same problem.
 ## 6. Conclusion
 We offer a protocol for asking whether low-bit quantization removes a fine-tuning difference: quantize child and parent alike, compare output differences with unbiased null bands, check damage
 matching, and require the test to detect an injected removal. On one pair at 3 bits, about 70% of the RL-vs-parent output difference was kept. RTN met the PIVOT (noise) criteria under an amended rule,
-but GPTQ could not be decided, so the joint verdict is ambiguous. We do not conclude that there is no erasure, or that quantization only adds noise. The main practical lesson is that a null band built
+but GPTQ could not be decided, so the joint verdict is ambiguous. We do not conclude that there is no erasure, or that quantization only adds noise. One lesson from this case is that a null band built
 from few seeds can be too wide to see the effect it is meant to test, and a positive control is what exposes this. A conclusive study needs more null seeds fixed in advance, several injection levels,
 an equivalence margin, tighter damage matching, a second pair, and generation accuracy read against damage-matched noise.
+
+## Broader Impact Statement
+This work is a measurement protocol on two publicly released checkpoints. We do not foresee a direct risk of harm. The
+main risk is misreading: the results should not be taken as evidence that quantization preserves the safety or
+capability effects of fine-tuning, since no behaviour or accuracy was tested and the joint verdict is ambiguous.
 
 ## Appendix A: Method details
 **Models and data.** Parent revision `ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562`, child `e3f524ce413a296b4d388e7560dd5c82c1c56725`. Problems: `HuggingFaceH4/MATH-500` (test), indices shuffled with
