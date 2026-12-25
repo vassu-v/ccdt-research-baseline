@@ -15,5 +15,5 @@
   "E2_TIME_BUDGET_H": "11"
  },
  "kernel_sources": [],
- "note": "Shard 1 of E2 on P1 (MATH-500, k=4). Next shard: E2_VARIANTS=rl_gptq_w3,rl_noise_w3. To resume, set kernel_sources to the slug of the run that holds the earlier output. Estimated 7-9 h on two T4s, twice that on one (not measured)."
+ "note": "Shard 1 of E2 on P1 (MATH-500, k=4). Next shard: E2_VARIANTS=rl_gptq_w3,rl_noise_w3. To resume, set kernel_sources to the slug of the run that holds the earlier output. DO NOT QUEUE: re-costed at 30-50 session hours on two T4s (topic/E2_GATE_PLAN.md)."
 }
