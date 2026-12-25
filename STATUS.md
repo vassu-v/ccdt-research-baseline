@@ -69,6 +69,7 @@ If S1's gap passes: swap diagnostic, then E2 smoke and resume smoke; E2's full r
 clearly covers it, otherwise ask. If S1 fails: fallback study inside the leftover quota.
 
 ## Plan approved 2026-12-25 (relayed from the owner)
+**HOLD (2026-12-25 06:43 UTC): the owner says do not start yet. Queue nothing on Kaggle until the owner says go.**
 This week's remaining Kaggle time goes to topic B (quota not known; about 9 h is a guess, stay well under it).
 1. Advisor check, then a short decoder speed test on the T4 (about 1 session-hour), then re-estimate the hours.
 2. Idea: a small RL round after 2-bit quantization. Prior work and GPU cost first; no GPU run without the owner's yes.

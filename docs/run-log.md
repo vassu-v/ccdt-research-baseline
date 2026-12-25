@@ -25,3 +25,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-B) | Advisor check of an S1 resume | gate already passed by bound (>= 33 points); not queued | topic/reviews/advisor_2026-12-23_s1_resume.md
 2026-12-23 | Claude (topic-B) | Faster decoding (fastgen) and CPU refit solve; swap run now finishes S1 arms | CPU tests pass; not queued | scripts/fastgen.py
 2026-12-25 | Claude (topic-B) | Owner approved: speed test first, then RL-round prior work and cost | advisor and literature helpers started | STATUS.md
+2026-12-25 | Claude (topic-B) | Owner put GPU runs on hold | nothing was queued | STATUS.md
