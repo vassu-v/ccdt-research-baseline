@@ -167,6 +167,11 @@ only if it finishes with the right answer. Source: `results/qr-topic-b-s1/` (202
   gap over the start at least 33 points. Its partial accuracy is biased upward and is not reported.
 - The closed-form refit crashed on the GPU and the code swap did not start; both are pending.
 
+Where traces end (`results/qr-topic-b-s1/termination.json`): FP16 finishes 166 of 200 and is right on 96% of those.
+The calibrated start finishes none (161 stopped as loops, median 3,840 tokens; 39 reached the cap). Rotated GPTQ
+finishes 38 (median 410 tokens), 37% of them right. With a forced answer the start is right on 39% of the problems FP16
+solves and 12.5% of those it does not.
+
 Reading: in this setting the start fails mainly by not finishing. This is one model and one protocol; the start was
 published with a different sampling protocol and token cap, which we have not reproduced.
 

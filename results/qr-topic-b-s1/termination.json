@@ -1,0 +1,50 @@
+{
+ "fp16": {
+  "length": {
+   "n": 31,
+   "median_tokens": 8192,
+   "accuracy": 0.0
+  },
+  "loop_stop": {
+   "n": 3,
+   "median_tokens": 4864,
+   "accuracy": 0.0
+  },
+  "stop": {
+   "n": 166,
+   "median_tokens": 2858.5,
+   "accuracy": 0.963855421686747
+  }
+ },
+ "start": {
+  "length": {
+   "n": 39,
+   "median_tokens": 8192,
+   "accuracy": 0.0
+  },
+  "loop_stop": {
+   "n": 161,
+   "median_tokens": 3840,
+   "accuracy": 0.0
+  }
+ },
+ "rot_gptq": {
+  "loop_stop": {
+   "n": 162,
+   "median_tokens": 1024.0,
+   "accuracy": 0.0
+  },
+  "stop": {
+   "n": 38,
+   "median_tokens": 409.5,
+   "accuracy": 0.3684210526315789
+  }
+ },
+ "forced_start": {
+  "n": 200,
+  "accuracy": 0.335,
+  "where_fp16_right": 0.3875,
+  "n_fp16_right": 160,
+  "where_fp16_wrong": 0.125
+ }
+}
