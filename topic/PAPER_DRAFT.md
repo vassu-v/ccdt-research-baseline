@@ -150,11 +150,25 @@ The quantized layers take 377 MB (codes, scales, zero points); with one fp16 emb
 - One checkpoint pair at one model size.
 
 ## 5. Harness validity and free controls
+One seed, MATH problems (level-stratified subset of 200), temperature 0.6, top-p 0.95, 8,192-token cap, a trace counts
+only if it finishes with the right answer. Source: `results/qr-topic-b-s1/` (2026-12-23, Kaggle T4 x2).
 
-*Empty. Filled by S1 (`scripts/s1_run.py`, `kaggle/topic-b-s1.json`; about 3 T4-hours, estimate; not run).*
-Planned: full-precision teacher, start and recovered accuracy; termination; a closed-form scale refit of the start;
-forced answers on unfinished traces; a rotated GPTQ start; two first code/scale swaps.
-Gate: if recovered minus start is under 15 points, stop and fix the harness.
+| Model | n | Accuracy | Traces that loop |
+| --- | --- | --- | --- |
+| Full precision (FP16) | 200 | 80.0% | |
+| Calibrated 2-bit start | 200 | 0.0% | 98.5% |
+| Same traces, answer forced | 200 | 33.5% | |
+| Rotated GPTQ 2-bit | 200 | 7.0% | 84.5% |
+
+- Rotated GPTQ minus the calibrated start: +7.0 points (paired 95% CI 3.5 to 10.5).
+- Forced answer minus free generation on the start: +33.5 points (95% CI 27.0 to 40.0). The forced answer is a
+  diagnostic, not a usable decoding method.
+- The recovered checkpoint did not finish (113 of 200). It has 66 correct, so its accuracy is at least 33.0% and its
+  gap over the start at least 33 points. Its partial accuracy is biased upward and is not reported.
+- The closed-form refit crashed on the GPU and the code swap did not start; both are pending.
+
+Reading: in this setting the start fails mainly by not finishing. This is one model and one protocol; the start was
+published with a different sampling protocol and token cap, which we have not reproduced.
 
 ## 6. Where the recovery is stored
 
