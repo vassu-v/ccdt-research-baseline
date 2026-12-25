@@ -45,3 +45,4 @@ date | who | what | result | output
 2026-12-25 | Claude (topic-A, with helpers) | Short E1 paper drafted; venue shortlist from search summaries only (venue sites blocked, fees unconfirmed) | blind review pending; nothing submitted | topic/PAPER.md, topic/VENUES.md
 2026-12-25 | Claude (topic-A, with helpers) | Paper fixed against blind peer review (15 items); corrected GPTQ pooled-draws wording | citations other than four unchecked; no code/data link yet | topic/PAPER.md
 2026-12-25 | Claude (topic-A, with helper) | Citations rechecked (27 opened, 5 sentences fixed); venues updated (fee pages unverified); TMLR submission checklist | nothing submitted; open: public repo vs double-blind, TMLR LLM-use expectations | topic/SUBMISSION_PLAN.md
+2026-12-25 | Claude (topic-A, with helper) | Paper typeset in TMLR LaTeX (anonymous), 11 pages, figures and BibTeX; page overview checked | nothing submitted | topic/paper/main.pdf
