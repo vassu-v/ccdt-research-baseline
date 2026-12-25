@@ -2,6 +2,7 @@
  "slug": "qr-topic-b-s2-swap",
  "notebook": "notebooks/S2_swap_factorial.ipynb",
  "gpu": true,
+ "timeout_s": 7200,
  "machine_shape": "NvidiaTeslaT4",
  "params": {
   "stage": "s2-swap",

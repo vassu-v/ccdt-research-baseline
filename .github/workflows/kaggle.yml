@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "push | status | output"
+        description: "push | status | output | logs"
         required: true
         default: push
         type: choice
-        options: [push, status, output]
+        options: [push, status, output, logs]
       config:
         description: "Experiment config, e.g. kaggle/topic-a-e1.json"
         required: true
@@ -48,7 +48,7 @@ jobs:
           import json
           r = json.load(open("kaggle/queue/request.json"))
           a = r.get("action", "push")
-          assert a in ("push", "status", "output"), a
+          assert a in ("push", "status", "output", "logs"), a
           c = r["config"]
           assert c.startswith("kaggle/") and c.endswith(".json") and ".." not in c, c
           print("action=" + a)
@@ -76,6 +76,7 @@ jobs:
           print("notebook=" + c["notebook"])
           print("scripts=" + " ".join(c.get("scripts", [])))
           print("gpu=" + str(c.get("gpu", True)).lower())
+          print("timeout=" + (str(int(c["timeout_s"])) if c.get("timeout_s") else ""))
           PY
 
       - name: Check setup
@@ -90,11 +91,21 @@ jobs:
             --scripts ${{ steps.cfg.outputs.scripts }} \
             --slug "${{ steps.cfg.outputs.slug }}" --user "$KAGGLE_USERNAME" \
             --gpu "${{ steps.cfg.outputs.gpu }}" --out build/kaggle
-          kaggle kernels push -p build/kaggle
+          # timeout_s in the config: Kaggle itself stops the run after that many seconds
+          kaggle kernels push -p build/kaggle ${TIMEOUT_S:+--timeout "$TIMEOUT_S"}
+        env:
+          TIMEOUT_S: ${{ steps.cfg.outputs.timeout }}
 
       - name: Kernel status
         if: steps.req.outputs.action == 'status'
         run: kaggle kernels status "$KAGGLE_USERNAME/${{ steps.cfg.outputs.slug }}"
+
+      - name: Quota and live log
+        if: steps.req.outputs.action == 'logs'
+        run: |
+          kaggle quota || true
+          PYTHONUNBUFFERED=1 timeout 90 kaggle kernels logs -f "$KAGGLE_USERNAME/${{ steps.cfg.outputs.slug }}" > log.txt 2>&1 || true
+          wc -l log.txt; tail -c 20000 log.txt
 
       - name: Pull outputs and commit them to results/
         if: steps.req.outputs.action == 'output'

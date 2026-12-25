@@ -26,11 +26,14 @@ Decision rules: topic/EXPERIMENTS.md, "S2-swap" section.
 from __future__ import annotations
 
 import argparse
+import faulthandler
 import contextlib
 import json
 import os
+import signal
 import subprocess
 import sys
+import threading
 import time
 
 import torch
@@ -474,6 +477,28 @@ def analyse(cfg):
     return d
 
 
+def watchdog(deadline: float, grace: float = 900.0):
+    """Kill worker processes still alive `grace` seconds past the deadline, so a hung arm cannot hold the GPU.
+    Returns an Event that is set once it has fired."""
+    fired = threading.Event()
+
+    def fire():
+        fired.set()
+        print("watchdog: past the deadline, killing workers", flush=True)
+        for pid in filter(str.isdigit, os.listdir("/proc")):
+            try:
+                with open(f"/proc/{pid}/stat") as f:
+                    if int(f.read().rsplit(")", 1)[1].split()[1]) == os.getpid():
+                        os.kill(int(pid), signal.SIGKILL)
+            except (OSError, ValueError):
+                pass
+
+    t = threading.Timer(max(1.0, deadline + grace - time.time()), fire)
+    t.daemon = True
+    t.start()
+    return fired
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--params", default="e1_params.json")
@@ -483,10 +508,16 @@ def main(argv=None):
     a = ap.parse_args(argv)
     cfg = load_cfg(a.params)
     if a.worker:
-        return worker(cfg, a.worker, a.deadline)
+        if a.deadline:                              # a stuck worker writes its stacks to the arm's log
+            faulthandler.dump_traceback_later(max(1.0, a.deadline + 600 - time.time()))
+        try:
+            return worker(cfg, a.worker, a.deadline)
+        finally:
+            faulthandler.cancel_dump_traceback_later()
     if a.prepare:
         return S.prepare(cfg)
     deadline = time.time() + cfg["budget_hours"] * 3600
+    killed = watchdog(deadline)
     assert L.answers_match("\\frac{1}{2}", "0.5"), "answer checker is not working (math-verify)"
     s1 = load_s1(cfg)                                       # fails here, before any download
     cfg["s1_fingerprint"] = s1["A_start"]["fingerprint"]
@@ -534,7 +565,7 @@ def main(argv=None):
     if all(a in done_s1 for a in S1_NEEDED):
         S.analyse({**cfg, "fingerprint": cfg["s1_fingerprint"]})    # S1's gates on its now complete arms
     analyse(cfg)
-    if failed:
+    if failed and not killed.is_set():              # after a watchdog kill, end cleanly so outputs are kept
         raise SystemExit(f"arms failed: {failed}")
 
 if __name__ == "__main__":
