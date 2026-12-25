@@ -1,0 +1,53 @@
+{
+ "cfg": {
+  "model_id": "Qwen/Qwen3-1.7B",
+  "start_id": "BoyuannnZ/w2_1.7",
+  "onq_id": "BoyuannnZ/OnQ-Qwen3-1.7B-W2",
+  "out_dir": "e1_results",
+  "seed": 0,
+  "group_size": 128,
+  "max_hadamard_block": 512,
+  "math_n": 200,
+  "swap_n": 100,
+  "math_max_tokens": 8192,
+  "forced_max_tokens": 64,
+  "temperature": 0.6,
+  "top_p": 0.95,
+  "batch_size": 8,
+  "loop_stop": true,
+  "calib_source": "openr1",
+  "calib_n": 128,
+  "calib_seqlen": 2048,
+  "refit_n": 32,
+  "refit_damp": 0.0001,
+  "delete_start_cache": true,
+  "budget_hours": 1.0,
+  "arms": [
+   "A_s2_refit_c1g0",
+   "A_s2_top_swap_scales",
+   "A_s2_top_swap_codes",
+   "A_s2_c0s1g0",
+   "A_s2_c1s0g1",
+   "A_s2_c1s1g0",
+   "A_s2_c0s0g1",
+   "A_s2_refit_c1g1"
+  ],
+  "gate_gap": 0.15,
+  "force": false,
+  "expect_s0": {
+   "codes_unchanged": 0.9288842117502576,
+   "median_rel_scale_change": 0.0512998104095459
+  },
+  "n_boot": 10000,
+  "s1_fingerprint": "154a048cbdd4",
+  "fingerprint": "b2b3e901ea58"
+ },
+ "env": {
+  "gpus": [
+   "Tesla T4",
+   "Tesla T4"
+  ],
+  "torch": "2.11.0+cu130",
+  "transformers": "5.27.1"
+ }
+}
