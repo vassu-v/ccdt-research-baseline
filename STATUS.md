@@ -42,6 +42,5 @@ Updated 2026-12-23.
 - So topic A today: about 10.5 h of the shared ~30 h week.
 
 ## Needs Shorya
-- Before E2: decide its cost (`topic/TASKS.md` T10). With the added parent control it is eight variants, about
-  87 T4-hours by scaling the old estimate (not measured; float32 probably adds more). That is about three weeks of
-  the whole shared quota. The first gate (`rl,p` only) alone is about 22 T4-hours.
+- Before E2: it is not feasible as designed. From E1's own timing, even the first step (RL vs parent) is about
+  30-50 session hours on two T4s (`topic/E2_GATE_PLAN.md`). On hold; nothing queued.

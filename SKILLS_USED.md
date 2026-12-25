@@ -88,3 +88,7 @@ See `docs/scouting/` and the earlier Doc; same skills, broader fields.
 - Review loop on E2-A1: advisor found a false-positive path (flat damage read as reversion); fixed before any E2 data.
 - Paper draft updated by a helper from repo files only; E2 sample-count rule written before E2 data.
 - E1 readout: verdict taken from the pre-registered rules; W4 and rho numbers reported as descriptive only; blind reviewer asked to judge the numbers.
+
+### 2026-12-25: E1 write-up and E2 gate (no GPU)
+- **experiment-design**: kill rules on the plan; advisor review before GPU time re-costed it from our own log and stopped it.
+- Skills otherwise: none loaded; review loop in topic/review/LOOP.md.

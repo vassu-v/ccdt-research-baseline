@@ -207,6 +207,13 @@ d = synthetic("syn_damage", dict(correct, rl_gptq_w3=np.where(hit, 0, rl), p_gpt
               dict(lengths, rl_gptq_w3=lengths["rl"]))
 v = G.compute_metrics(d, 2000)["readout"]["gptq_w3_accuracy_is_noise"]["verdict"]
 assert v.startswith("not shown RL-specific"), v
+gate = ro["gate_rl_minus_p_acc"]
+assert gate["passes"] and abs(gate["g"][0] - (rl.sum() - p.sum()) / (4 * n)) < 1e-9 and gate["k_needed"] == 4, gate
+# variants at different k load, and are never final
+dk = synthetic("syn_k", correct, lengths)
+meta = json.load(open(f"{dk}/rl/meta.json")); meta["run"]["k_math"] = 8
+json.dump(meta, open(f"{dk}/rl/meta.json", "w"))
+assert G.compute_metrics(dk, 200)["readout"]["status"].startswith("NOT FINAL: variants were run with different k")
 # a quantizer that behaves like the noise control reads as noise; no P-RL gap leaves B undefined
 d = synthetic("syn_noise", dict(correct, rl_gptq_w3=rl), dict(lengths, rl_gptq_w3=lengths["rl"]))
 assert G.compute_metrics(d, 2000)["readout"]["gptq_w3_accuracy_is_noise"]["fires"] is True

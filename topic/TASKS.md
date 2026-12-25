@@ -31,3 +31,4 @@ real models or on Kaggle. Waiting on the owner for T6a.
 - [ ] T19 Before any E2 GPU shard: one full-length batch test (batch 8) and a new cost; run `rl,p` first and go on only if
       the parent-to-RL accuracy gap excludes 0; noise control damage-matched per E2-A1 (approved by Shorya 2026-12-23)
 - [ ] T20 Owner decision: how to resolve the ambiguous GPTQ arm (more dithered-GPTQ seeds needs a written plan change)
+- [ ] T21 E2 throughput: pick an option in `topic/E2_GATE_PLAN.md` (owner); nothing on Kaggle until the owner says go

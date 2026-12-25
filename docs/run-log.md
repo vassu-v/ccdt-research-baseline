@@ -41,3 +41,4 @@ date | who | what | result | output
 2026-12-23 | Claude (topic-A) | Added a clean time limit (default 10.5 h) to E1 for any rerun; stop-then-resume matches an uninterrupted toy run. The running job does not have it | tested; nothing queued | scripts/e1_reversion.py
 2026-12-23 | Claude (topic-A) | Full E1 on P1: sanity ok; RTN-W3 PIVOT, GPTQ-W3 AMBIGUOUS (null band too wide), joint AMBIGUOUS | one pair; about 9.5 h GPU | results/qr-topic-a-e1-reversion/
 2026-12-25 | Claude (topic-A, with helper) | E1 P1 numbers written into the paper draft with blind-review caveats; E2 'core' alias now includes p_noise_w3; no GPU | ambiguous-outcome step (N=128, add P4) not run | topic/PAPER_SKELETON.md
+2026-12-25 | Claude (topic-A, with advisor) | E2 gate re-costed from E1's timing: 30-50 session hours, earlier estimates wrong; fixed unequal-k crash and added gate readout | nothing queued; on hold | topic/E2_GATE_PLAN.md

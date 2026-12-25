@@ -725,7 +725,8 @@ def compute_metrics(out_dir: str, bootstrap: Optional[int] = None) -> Dict:
     first = next(iter(metas.values()))
     shas: Dict[str, str] = {}
     for v, m in metas.items():
-        _check_meta(m, first["run"], f"{out_dir}/{v}/meta.json")
+        # k may differ while shards are being extended; everything else must match
+        _check_meta(m, {k: x for k, x in first["run"].items() if k not in ("k_math", "k_aime")}, f"{out_dir}/{v}/meta.json")
         if m["stop_ids"] != first["stop_ids"]:
             raise RuntimeError(f"{v}: stop tokens differ between variants")
         for d, s in m["prompt_sha"].items():
@@ -776,6 +777,16 @@ def compute_metrics(out_dir: str, bootstrap: Optional[int] = None) -> Dict:
         readout["status"] = f"NOT FINAL: only {run['n_math']} of the MATH-500 problems were run"
     else:
         readout["status"] = "final for MATH-500 primary (rl, p, rl_gptq_w3, rl_noise_w3)"
+    # the gate (E2-A1): RL minus parent accuracy on MATH-500, needed before any quantized variant is run
+    gap = math.get("variants", {}).get("p", {}).get("metrics", {}).get("acc", {}).get("vs_rl")
+    if gap:
+        g, lo, hi = -gap[0], -gap[2], -gap[1]
+        readout["gate_rl_minus_p_acc"] = {"g": [g, lo, hi], "complete": bool(done.get("rl") and done.get("p")),
+                                          "passes": bool(done.get("rl") and done.get("p") and lo > 0),
+                                          "k_needed": next((k for k, need in ((4, 0.096), (8, 0.068), (16, 0.048))
+                                                            if g >= need), None)}
+    if len({m["run"]["k_math"] for m in metas.values()}) > 1:      # unequal sample counts are never final
+        readout["status"] = "NOT FINAL: variants were run with different k; extend them all to the largest"
     res["readout"] = readout
     atomic_write(os.path.join(out_dir, "e2_metrics.json"), json.dumps(res, indent=2))
     return res

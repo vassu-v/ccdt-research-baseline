@@ -1,0 +1,18 @@
+{
+ "slug": "qr-topic-a-e2-lencheck",
+ "notebook": "notebooks/E2_generation.ipynb",
+ "scripts": [
+  "scripts/e1_reversion.py",
+  "scripts/e2_generate.py"
+ ],
+ "gpu": true,
+ "accelerator": "NvidiaTeslaT4",
+ "env": {
+  "E2_SMOKE": "1",
+  "E2_VARIANTS": "rl",
+  "E2_DATASETS": "math500",
+  "E2_MAX_NEW": "8192",
+  "E2_OVERRIDES": "{\"n_math\": 8, \"k_math\": 1}"
+ },
+ "note": "Gate step 0: one batch of 8 at the real length cap, for tokens/s and peak memory. Not a result. Not queued."
+}
