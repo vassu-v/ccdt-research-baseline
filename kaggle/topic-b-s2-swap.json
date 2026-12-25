@@ -2,7 +2,7 @@
  "slug": "qr-topic-b-s2-swap",
  "notebook": "notebooks/S2_swap_factorial.ipynb",
  "gpu": true,
- "timeout_s": 6000,
+ "timeout_s": 5400,
  "machine_shape": "NvidiaTeslaT4",
  "params": {
   "stage": "s2-swap",
@@ -10,7 +10,7 @@
    "codes_unchanged": 0.9288842117502576,
    "median_rel_scale_change": 0.0512998104095459
   },
-  "budget_hours": 1.0,
+  "budget_hours": 1.2,
   "batch_size": 8
  },
  "resume_from": [
