@@ -27,3 +27,4 @@ date | who | what | result | output
 2026-12-25 | Claude (topic-B) | Owner approved: speed test first, then RL-round prior work and cost | advisor and literature helpers started | STATUS.md
 2026-12-25 | Claude (topic-B) | Owner put GPU runs on hold | nothing was queued | STATUS.md
 2026-12-25 | Claude (topic-B) | Advisor check of the speed test; prior work on RL after quantization; smaller resume bundles (no GPU) | speed test ready, on hold; RL idea partly done | topic/survey/rl_after_quant.md
+2026-12-25 | Claude (topic-B) | Owner's go; queued decoder speed test (swap config, budget 1.0 h) | queued; result not yet known | kaggle/topic-b-s2-swap.json

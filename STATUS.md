@@ -69,12 +69,11 @@ If S1's gap passes: swap diagnostic, then E2 smoke and resume smoke; E2's full r
 clearly covers it, otherwise ask. If S1 fails: fallback study inside the leftover quota.
 
 ## Plan approved 2026-12-25 (relayed from the owner)
-**HOLD (2026-12-25 06:43 UTC): the owner says do not start yet. Queue nothing on Kaggle until the owner says go.**
 This week's remaining Kaggle time goes to topic B (quota not known; about 9 h is a guess, stay well under it).
 1. Advisor check, then a short decoder speed test on the T4 (about 1 session-hour), then re-estimate the hours.
 2. Idea: a small RL round after 2-bit quantization. Prior work and GPU cost first; no GPU run without the owner's yes.
 
-- Speed test: advisor says go (`topic/reviews/advisor_2026-12-25_speed_test.md`), about 1.1 session-hours. Waiting on the hold.
+- **Released 2026-12-25 12:00 UTC (owner's go). Speed test queued.** Advisor said go (`topic/reviews/advisor_2026-12-25_speed_test.md`), about 1.1 session-hours.
 - RL idea (`topic/survey/rl_after_quant.md`): partly done. RL recovering 2-bit reasoning exists; the narrow version
   (frozen 2-bit codes, only LoRA or scales and norms, termination reward) was not found (low-medium confidence). Its
   cheapest test generates about 4.4M tokens: about 16 GPU hours of generation at 75 tok/s, so decoder speed decides it.
