@@ -181,6 +181,11 @@ The last two rows are unfinished: the problems left out are mostly long traces, 
 problems. Preliminary reading: changing about 7% of the codes recovers much of the ability to finish, while changing
 only scales and gains recovers none of it. The full factorial has not been run.
 
+Where the changed codes are (CPU, weights only, `results/s0-local/code_change_map.json`): 65% of OnQ's code changes
+are among the 12.8% of weights whose start latent lies within 0.05 code steps of a rounding boundary, and 83% among
+the 21% within 0.1. This is a property of the two checkpoints; it does not yet show that those changes are the ones
+that restore behaviour.
+
 Where traces end (`results/qr-topic-b-s1/termination.json`): FP16 finishes 166 of 200 and is right on 96% of those.
 The calibrated start finishes none (161 stopped as loops, median 3,840 tokens; 39 reached the cap). Rotated GPTQ
 finishes 38 (median 410 tokens), 37% of them right. With a forced answer the start is right on 39% of the problems FP16

@@ -33,3 +33,4 @@ date | who | what | result | output
 2026-12-25 | Claude (topic-B) | Swap speed test v2 | 149 tok/s per GPU; OnQ 115/198, refit 0/183, swap_scales 0/74 (partial) | results/qr-topic-b-s2-swap/
 2026-12-25 | Claude (topic-B) | Queued S1 completion (advisor GO: budget 1.2 h, timeout 5400 s) | queued | kaggle/topic-b-s2-swap.json
 2026-12-25 | Claude (topic-B) | S1 completion + first swap cells (v3) | refit 0/200, scales swap 0/100, codes swap 37/92; codes carry the recovery (preliminary) | results/qr-topic-b-s2-swap/
+2026-12-25 | Claude (topic-B) | Code-change map (CPU) + method revision draft | 83% of code changes within 0.1 step of a boundary | topic/METHOD_REVISION.md
