@@ -167,19 +167,31 @@ only if it finishes with the right answer. Source: `results/qr-topic-b-s1/` (202
   the calibrated start.
 - Closed-form refit of the scales on the start's codes: 0 of 200, no trace finishes.
 
-**Which part of the recovery matters** (same protocol, one seed). "Codes" are the INT2 values; "scales and gains" the
-group scales and norm gains.
+**Which part of the recovery matters.** All eight codes x scales x norm-gains cells plus three refits, 200 problems each,
+one seed, sampled per batch (pairing is by problem only). Source: `results/qr-topic-b-s2-swap/e1_results/decision_s2.json`.
 
-| Codes | Scales and gains | n | Correct | Finished | Recovered checkpoint on the same problems |
-| --- | --- | --- | --- | --- | --- |
-| start | start | 200 | 0 | 0 | 115 of 200 |
-| start | recovered | 100 | 0 | 0 | |
-| recovered | start | 92 of 100 | 37 | 45 | 53 |
-| recovered | closed-form refit (start gains) | 93 of 200 | 11 | 27 | 52 |
+| Codes | Scales | Norm gains | Correct | Finished |
+| --- | --- | --- | --- | --- |
+| start | start | start | 0.0% | 0.0% |
+| start | start | OnQ | 0.0% | 0.0% |
+| start | OnQ | start | 0.0% | 0.0% |
+| start | OnQ | OnQ | 0.0% | 0.0% |
+| OnQ | start | start | 40.5% | 49.0% |
+| OnQ | start | OnQ | 40.0% | 46.5% |
+| OnQ | OnQ | start | 57.5% | 61.0% |
+| OnQ | OnQ | OnQ | 57.5% | 64.5% |
+| start | closed-form refit | start | 0.0% | 0.0% |
+| OnQ | closed-form refit | start | 12.5% | 25.0% |
+| OnQ | closed-form refit | OnQ | 9.0% | 25.5% |
 
-The last two rows are unfinished: the problems left out are mostly long traces, so compare only within the same
-problems. Preliminary reading: changing about 7% of the codes recovers much of the ability to finish, while changing
-only scales and gains recovers none of it. The full factorial has not been run.
+Pre-registered analysis (`topic/EXPERIMENTS.md`), gap 57.5 points (95% CI 50.5 to 64.5), CIs by resampling problems:
+
+- Shapley share of the gap: codes 0.85 (0.80 to 0.91), scales 0.15 (0.11 to 0.19), gains 0.00 (-0.04 to 0.03).
+  Codes x scales interaction 0.30 (0.22 to 0.38). Gains are negligible.
+- Refit control: with scales fitted by closed form, OnQ's codes give 0.22 of the gap (0.14 to 0.30).
+- Verdict under the pre-registered rule: the swaps point to the codes, but the refit says the codes do not suffice
+  under a generic scale fit. The two disagree, so **we make no single-location claim**. What the cells do show: OnQ's
+  scales or gains on the start's codes restore nothing, and OnQ's codes and scales together restore all of the gap.
 
 Where the changed codes are (CPU, weights only, `results/s0-local/code_change_map.json`): 65% of OnQ's code changes
 are among the 12.8% of weights whose start latent lies within 0.05 code steps of a rounding boundary, and 83% among

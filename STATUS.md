@@ -97,3 +97,9 @@ Partial, one seed; counts are S1 traces plus this run's, merged by problem id.
   scales and gains alone restore nothing. Do not start scales-only training without revisiting this.
 - No more GPU runs before the quota reset at 00:00 UTC.
 
+## Swap factorial complete (2026-12-26 07:10 UTC), all cells n=200
+- Codes+scales from OnQ: 57.5% (= full OnQ). Codes only: 40.5%. Refit scales on OnQ codes: 12.5%.
+  Scales and/or gains without OnQ codes: 0%.
+- Shapley: codes 0.85 (CI 0.80-0.91), scales 0.15, gains 0.00. Pre-registered verdict: swaps say codes, refit
+  disagrees; report both, no location claim.
+- Next (not started): boundary-code swap arms in `topic/METHOD_REVISION.md`; needs new code and an advisor GO.

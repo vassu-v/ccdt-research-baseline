@@ -92,3 +92,7 @@ See `docs/scouting/` and the earlier Doc; same skills, broader fields.
 ## 2026-12-25 (topic B): S1 completion
 - research-loop: advisor GO before each run; resumed from saved traces.
 - experiment-design: compared arms on the same problem ids because unfinished arms are biased toward short traces.
+
+## 2026-12-26 (topic B): swap factorial
+- experiment-design: applied the pre-registered Shapley and refit rules unchanged; reported their disagreement.
+- research-loop: advisor GO, hard time limits, resumed from saved traces.
