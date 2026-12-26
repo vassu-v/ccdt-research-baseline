@@ -1,6 +1,170 @@
 {
- "incomplete_s1": [
-  "A_swap_codes"
- ],
- "finished_s2": []
+ "cells": {
+  "c0s0g0": {
+   "n": 200,
+   "accuracy": 0.0,
+   "terminated": 0.0,
+   "loop_rate": 0.985,
+   "mean_tokens": 4866.56
+  },
+  "c0s0g1": {
+   "n": 200,
+   "accuracy": 0.0,
+   "terminated": 0.0,
+   "loop_rate": 0.975,
+   "mean_tokens": 5152.0
+  },
+  "c0s1g0": {
+   "n": 200,
+   "accuracy": 0.0,
+   "terminated": 0.0,
+   "loop_rate": 0.99,
+   "mean_tokens": 4692.48
+  },
+  "c0s1g1": {
+   "n": 200,
+   "accuracy": 0.0,
+   "terminated": 0.0,
+   "loop_rate": 1.0,
+   "mean_tokens": 4098.56
+  },
+  "c1s0g0": {
+   "n": 200,
+   "accuracy": 0.405,
+   "terminated": 0.49,
+   "loop_rate": 0.725,
+   "mean_tokens": 4959.525
+  },
+  "c1s0g1": {
+   "n": 200,
+   "accuracy": 0.4,
+   "terminated": 0.465,
+   "loop_rate": 0.725,
+   "mean_tokens": 4796.855
+  },
+  "c1s1g0": {
+   "n": 200,
+   "accuracy": 0.575,
+   "terminated": 0.61,
+   "loop_rate": 0.5,
+   "mean_tokens": 4884.825
+  },
+  "c1s1g1": {
+   "n": 200,
+   "accuracy": 0.575,
+   "terminated": 0.645,
+   "loop_rate": 0.455,
+   "mean_tokens": 4721.475
+  }
+ },
+ "refits": {
+  "c0g0": {
+   "n": 200,
+   "accuracy": 0.0,
+   "terminated": 0.0,
+   "loop_rate": 0.995,
+   "mean_tokens": 2307.84
+  },
+  "c1g0": {
+   "n": 200,
+   "accuracy": 0.125,
+   "terminated": 0.25,
+   "loop_rate": 0.935,
+   "mean_tokens": 3367.175
+  },
+  "c1g1": {
+   "n": 200,
+   "accuracy": 0.09,
+   "terminated": 0.255,
+   "loop_rate": 0.95,
+   "mean_tokens": 3136.415
+  }
+ },
+ "factorial": {
+  "n": 200,
+  "gap": {
+   "value": 0.575,
+   "ci95": [
+    0.505,
+    0.645
+   ]
+  },
+  "codes": {
+   "points": {
+    "value": 0.48916666666666664,
+    "ci95": [
+     0.4325,
+     0.545
+    ]
+   },
+   "share": {
+    "value": 0.8507246376811594,
+    "ci95": [
+     0.8002642978310918,
+     0.9075757575757574
+    ]
+   }
+  },
+  "scales": {
+   "points": {
+    "value": 0.08666666666666666,
+    "ci95": [
+     0.06166666666666666,
+     0.1125
+    ]
+   },
+   "share": {
+    "value": 0.1507246376811594,
+    "ci95": [
+     0.1106554507048721,
+     0.18989071038251365
+    ]
+   }
+  },
+  "gains": {
+   "points": {
+    "value": -0.0008333333333333343,
+    "ci95": [
+     -0.02333333333333333,
+     0.02
+    ]
+   },
+   "share": {
+    "value": -0.0014492753623188421,
+    "ci95": [
+     -0.04245360093723023,
+     0.033854695968834676
+    ]
+   }
+  },
+  "codes_x_scales": {
+   "value": 0.3,
+   "ci95": [
+    0.22330097087378642,
+    0.37826380728554637
+   ]
+  },
+  "gains_verdict": "negligible",
+  "location": "codes"
+ },
+ "refit": {
+  "n": 200,
+  "code_effect_share": {
+   "value": 0.21739130434782608,
+   "ci95": [
+    0.14285714285714285,
+    0.3008849557522124
+   ]
+  },
+  "refit_minus_raw_codes_swap": {
+   "value": -0.28,
+   "ci95": [
+    -0.35,
+    -0.21
+   ]
+  },
+  "verdict": "OnQ codes do not suffice under a generic scale fit",
+  "raw_codes_swap_was_scale_mismatch": false
+ },
+ "claim": "swaps say codes, refit disagrees: report both, no location claim"
 }

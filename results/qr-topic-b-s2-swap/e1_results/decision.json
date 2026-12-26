@@ -1,0 +1,51 @@
+{
+ "accuracy": {
+  "A_fp16": 0.8,
+  "A_start": 0.0,
+  "A_onq": 0.575,
+  "A_rot_gptq": 0.07,
+  "A_refit": 0.0,
+  "A_swap_scales": 0.0,
+  "A_swap_codes": 0.39
+ },
+ "onq_minus_start": {
+  "n": 200,
+  "mean_diff": 0.575,
+  "ci95": [
+   0.505,
+   0.645
+  ]
+ },
+ "validity": "ok",
+ "forced_answer_accuracy": 0.335,
+ "forced_closes_half_of_gap": true,
+ "rot_minus_start": {
+  "n": 200,
+  "mean_diff": 0.07,
+  "ci95": [
+   0.035,
+   0.105
+  ]
+ },
+ "rotation": "keep the claim for S3",
+ "refit_minus_start": {
+  "n": 200,
+  "mean_diff": 0.0,
+  "ci95": [
+   0.0,
+   0.0
+  ]
+ },
+ "A_swap_scales": {
+  "accuracy": 0.0,
+  "start": 0.0,
+  "onq": 0.55,
+  "share_of_gap": 0.0
+ },
+ "A_swap_codes": {
+  "accuracy": 0.39,
+  "start": 0.0,
+  "onq": 0.55,
+  "share_of_gap": 0.7090909090909091
+ }
+}
